@@ -9,7 +9,7 @@ async function setup() {
   const auth = await loginAdmin(inst.app)
   const proj = await inst.app.request(
     '/api/projects',
-    jsonReq(auth, 'POST', '/api/projects', { name: 'Casa', emoji: '🏠', color: 'sky' })
+    jsonReq(auth, 'POST', { name: 'Casa', emoji: '🏠', color: 'sky' })
   )
   const project = (await proj.json()).project
   return { ...inst, auth, project }
@@ -18,7 +18,7 @@ async function setup() {
 async function createTask(app, auth, project_id, title, extra = {}) {
   const res = await app.request(
     '/api/tasks',
-    jsonReq(auth, 'POST', '/api/tasks', { project_id, title, ...extra })
+    jsonReq(auth, 'POST', { project_id, title, ...extra })
   )
   expect(res.status).toBe(201)
   return (await res.json()).task
@@ -27,7 +27,7 @@ async function createTask(app, auth, project_id, title, extra = {}) {
 async function moveTask(app, auth, id, column, position = 0) {
   const res = await app.request(
     `/api/tasks/${id}/move`,
-    jsonReq(auth, 'POST', `/api/tasks/${id}/move`, { column, position })
+    jsonReq(auth, 'POST', { column, position })
   )
   expect(res.status).toBe(200)
   return res
@@ -114,7 +114,7 @@ describe('gamificación', () => {
     const t = await createTask(app, auth, project.id, 'Recordatorio', { priority: 'alta' })
     const res = await app.request(
       `/api/tasks/${t.id}/done-and-archive`,
-      jsonReq(auth, 'POST', `/api/tasks/${t.id}/done-and-archive`, {})
+      jsonReq(auth, 'POST', {})
     )
     expect(res.status).toBe(200)
 
@@ -126,13 +126,13 @@ describe('gamificación', () => {
     const { app, auth } = await setup()
     const bad = await app.request(
       '/api/rewards',
-      jsonReq(auth, 'POST', '/api/rewards', { title: '', cost: 0 })
+      jsonReq(auth, 'POST', { title: '', cost: 0 })
     )
     expect(bad.status).toBe(422)
 
     const created = await app.request(
       '/api/rewards',
-      jsonReq(auth, 'POST', '/api/rewards', { title: 'Cena a elegir', emoji: '🍕', cost: 30 })
+      jsonReq(auth, 'POST', { title: 'Cena a elegir', emoji: '🍕', cost: 30 })
     )
     expect(created.status).toBe(201)
     expect(created.headers.get('location')).toMatch(/^\/api\/rewards\//)
@@ -142,12 +142,12 @@ describe('gamificación', () => {
     const list = await (await app.request('/api/rewards', { headers: { cookie: auth.cookie } })).json()
     expect(list.rewards).toHaveLength(1)
 
-    const del = await app.request(`/api/rewards/${reward.id}`, jsonReq(auth, 'DELETE', `/api/rewards/${reward.id}`))
+    const del = await app.request(`/api/rewards/${reward.id}`, jsonReq(auth, 'DELETE'))
     expect(del.status).toBe(204)
     const list2 = await (await app.request('/api/rewards', { headers: { cookie: auth.cookie } })).json()
     expect(list2.rewards).toHaveLength(0)
 
-    const delAgain = await app.request(`/api/rewards/${reward.id}`, jsonReq(auth, 'DELETE', `/api/rewards/${reward.id}`))
+    const delAgain = await app.request(`/api/rewards/${reward.id}`, jsonReq(auth, 'DELETE'))
     expect(delAgain.status).toBe(404)
   })
 
@@ -158,20 +158,20 @@ describe('gamificación', () => {
 
     const created = await app.request(
       '/api/rewards',
-      jsonReq(auth, 'POST', '/api/rewards', { title: 'Café', cost: 5 })
+      jsonReq(auth, 'POST', { title: 'Café', cost: 5 })
     )
     const reward = (await created.json()).reward
 
     const redeem = await app.request(
       `/api/rewards/${reward.id}/redeem`,
-      jsonReq(auth, 'POST', `/api/rewards/${reward.id}/redeem`, {})
+      jsonReq(auth, 'POST', {})
     )
     expect(redeem.status).toBe(201)
     expect((await redeem.json()).balance).toBe(2)
 
     const again = await app.request(
       `/api/rewards/${reward.id}/redeem`,
-      jsonReq(auth, 'POST', `/api/rewards/${reward.id}/redeem`, {})
+      jsonReq(auth, 'POST', {})
     )
     expect(again.status).toBe(400)
     expect((await again.json()).error.code).toBe('INSUFFICIENT_POINTS')
@@ -211,13 +211,13 @@ describe('gamificación', () => {
 
     const created = await app.request(
       '/api/rewards',
-      jsonReq(auth, 'POST', '/api/rewards', { title: 'Caro', cost: 10 })
+      jsonReq(auth, 'POST', { title: 'Caro', cost: 10 })
     )
     const reward = (await created.json()).reward
 
     const redeem = await app.request(
       `/api/rewards/${reward.id}/redeem`,
-      jsonReq(auth, 'POST', `/api/rewards/${reward.id}/redeem`, {})
+      jsonReq(auth, 'POST', {})
     )
     expect(redeem.status).toBe(400)
     expect((await redeem.json()).error.code).toBe('INSUFFICIENT_POINTS')

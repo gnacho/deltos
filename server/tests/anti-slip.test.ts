@@ -7,7 +7,7 @@ async function setup() {
   const auth = await loginAdmin(app)
   const projRes = await app.request(
     '/api/projects',
-    jsonReq(auth, 'POST', '/api/projects', { name: 'Anti-slip', emoji: '', color: 'sky' }),
+    jsonReq(auth, 'POST', { name: 'Anti-slip', emoji: '', color: 'sky' }),
   )
   const project = (await projRes.json()).project
   return { app, auth, project }
@@ -16,7 +16,7 @@ async function setup() {
 async function mkTask(app, auth, project, title) {
   const res = await app.request(
     '/api/tasks',
-    jsonReq(auth, 'POST', '/api/tasks', { project_id: project.id, title }),
+    jsonReq(auth, 'POST', { project_id: project.id, title }),
   )
   expect(res.status).toBe(201)
   return (await res.json()).task
@@ -25,7 +25,7 @@ async function mkTask(app, auth, project, title) {
 async function patchDue(app, auth, task, due) {
   const res = await app.request(
     `/api/tasks/${task.id}`,
-    jsonReq(auth, 'PATCH', `/api/tasks/${task.id}`, { due_date: due }),
+    jsonReq(auth, 'PATCH', { due_date: due }),
   )
   expect(res.status).toBe(200)
   return (await res.json()).task
@@ -34,7 +34,7 @@ async function patchDue(app, auth, task, due) {
 async function doToday(app, auth, task) {
   const res = await app.request(
     `/api/tasks/${task.id}/do-today`,
-    jsonReq(auth, 'POST', `/api/tasks/${task.id}/do-today`, {}),
+    jsonReq(auth, 'POST', {}),
   )
   expect(res.status).toBe(200)
   return (await res.json()).task
@@ -43,7 +43,7 @@ async function doToday(app, auth, task) {
 async function move(app, auth, task, column) {
   const res = await app.request(
     `/api/tasks/${task.id}/move`,
-    jsonReq(auth, 'POST', `/api/tasks/${task.id}/move`, { column, position: 0 }),
+    jsonReq(auth, 'POST', { column, position: 0 }),
   )
   expect(res.status).toBe(200)
   return res
@@ -110,13 +110,13 @@ describe('contador de aplazamientos', () => {
     const task = await mkTask(app, auth, project, 'Privada')
     const create = await app.request(
       '/api/users',
-      jsonReq(auth, 'POST', '/api/users', { username: 'extrano', password: 'otraclave123', role: 'user' }),
+      jsonReq(auth, 'POST', { username: 'extrano', password: 'otraclave123', role: 'user' }),
     )
     expect(create.status).toBe(201)
     const stranger = await loginUser(app, 'extrano', 'otraclave123')
     const res = await app.request(
       `/api/tasks/${task.id}/do-today`,
-      jsonReq(stranger, 'POST', `/api/tasks/${task.id}/do-today`, {}),
+      jsonReq(stranger, 'POST', {}),
     )
     expect(res.status).toBe(403)
   })
@@ -130,14 +130,14 @@ describe('umbral anti-procrastination en el perfil', () => {
 
     const put = await app.request(
       '/api/auth/profile',
-      jsonReq(auth, 'PUT', '/api/auth/profile', { anti_slip_threshold: 5 }),
+      jsonReq(auth, 'PUT', { anti_slip_threshold: 5 }),
     )
     expect(put.status).toBe(200)
     expect((await put.json()).user.anti_slip_threshold).toBe(5)
 
     const bad = await app.request(
       '/api/auth/profile',
-      jsonReq(auth, 'PUT', '/api/auth/profile', { anti_slip_threshold: 11 }),
+      jsonReq(auth, 'PUT', { anti_slip_threshold: 11 }),
     )
     expect(bad.status).toBe(422)
   })

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
 
 async function createUser(app, auth, username = 'pepe', role = 'user') {
-  const res = await app.request('/api/users', jsonReq(auth, 'POST', '/api/users', {
+  const res = await app.request('/api/users', jsonReq(auth, 'POST', {
     username, password: 'pepe1234567', role,
   }))
   expect(res.status).toBe(201)
@@ -15,7 +15,7 @@ describe('users admin', () => {
     const { app } = await makeInstance()
     const admin = await loginAdmin(app)
     const u = await createUser(app, admin)
-    const res = await app.request(`/api/users/${u.id}/role`, jsonReq(admin, 'PUT', `/api/users/${u.id}/role`, { role: 'admin' }))
+    const res = await app.request(`/api/users/${u.id}/role`, jsonReq(admin, 'PUT', { role: 'admin' }))
     expect(res.status).toBe(200)
     expect((await res.json()).user.role).toBe('admin')
   })
@@ -25,9 +25,9 @@ describe('users admin', () => {
     const admin = await loginAdmin(app)
     const u = await createUser(app, admin)
     const pepe = await loginUser(app, 'pepe', 'pepe1234567')
-    const patch = await app.request(`/api/users/${u.id}/role`, jsonReq(pepe, 'PUT', `/api/users/${u.id}/role`, { role: 'admin' }))
+    const patch = await app.request(`/api/users/${u.id}/role`, jsonReq(pepe, 'PUT', { role: 'admin' }))
     expect(patch.status).toBe(403)
-    const del = await app.request(`/api/users/${u.id}`, jsonReq(pepe, 'DELETE', ''))
+    const del = await app.request(`/api/users/${u.id}`, jsonReq(pepe, 'DELETE'))
     expect(del.status).toBe(403)
   })
 
@@ -35,7 +35,7 @@ describe('users admin', () => {
     const { app, prod } = await makeInstance()
     const admin = await loginAdmin(app)
     const me = prod.prepare('SELECT id FROM users WHERE username = ?').get('admin')
-    const res = await app.request(`/api/users/${me.id}/role`, jsonReq(admin, 'PUT', `/api/users/${me.id}/role`, { role: 'user' }))
+    const res = await app.request(`/api/users/${me.id}/role`, jsonReq(admin, 'PUT', { role: 'user' }))
     expect(res.status).toBe(400)
     expect((await res.json()).error.code).toBe('USER_SELF_ROLE')
   })
@@ -44,7 +44,7 @@ describe('users admin', () => {
     const { app, prod } = await makeInstance()
     const admin = await loginAdmin(app)
     const me = prod.prepare('SELECT id FROM users WHERE username = ?').get('admin')
-    const res = await app.request(`/api/users/${me.id}/role`, jsonReq(admin, 'PUT', `/api/users/${me.id}/role`, { role: 'user' }))
+    const res = await app.request(`/api/users/${me.id}/role`, jsonReq(admin, 'PUT', { role: 'user' }))
     expect(res.status).toBe(400)
   })
 
@@ -54,7 +54,7 @@ describe('users admin', () => {
     const u = await createUser(app, admin)
     const pepe = await loginUser(app, 'pepe', 'pepe1234567')
     expect(pepe).toBeTruthy()
-    const res = await app.request(`/api/users/${u.id}`, jsonReq(admin, 'DELETE', `/api/users/${u.id}`))
+    const res = await app.request(`/api/users/${u.id}`, jsonReq(admin, 'DELETE'))
     expect(res.status).toBe(204)
     const meRes = await app.request('/api/auth/me', { headers: { cookie: pepe.cookie } })
     expect(meRes.status).toBe(401)
@@ -64,7 +64,7 @@ describe('users admin', () => {
     const { app, prod } = await makeInstance()
     const admin = await loginAdmin(app)
     const me = prod.prepare('SELECT id FROM users WHERE username = ?').get('admin')
-    const res = await app.request(`/api/users/${me.id}`, jsonReq(admin, 'DELETE', `/api/users/${me.id}`))
+    const res = await app.request(`/api/users/${me.id}`, jsonReq(admin, 'DELETE'))
     expect(res.status).toBe(400)
     expect((await res.json()).error.code).toBe('USER_SELF_DELETE')
   })
@@ -74,7 +74,7 @@ describe('users admin', () => {
     const admin = await loginAdmin(app)
     const u = await createUser(app, admin)
     const pepe = await loginUser(app, 'pepe', 'pepe1234567')
-    const res = await app.request(`/api/users/${u.id}/password`, jsonReq(admin, 'PUT', `/api/users/${u.id}/password`, { password: 'nueva-pass-1' }))
+    const res = await app.request(`/api/users/${u.id}/password`, jsonReq(admin, 'PUT', { password: 'nueva-pass-1' }))
     expect(res.status).toBe(200)
     const meRes = await app.request('/api/auth/me', { headers: { cookie: pepe.cookie } })
     expect(meRes.status).toBe(401)
@@ -86,7 +86,7 @@ describe('users admin', () => {
     const { app } = await makeInstance()
     const admin = await loginAdmin(app)
     const u = await createUser(app, admin)
-    const res = await app.request(`/api/users/${u.id}/language`, jsonReq(admin, 'PUT', `/api/users/${u.id}/language`, { language: 'en' }))
+    const res = await app.request(`/api/users/${u.id}/language`, jsonReq(admin, 'PUT', { language: 'en' }))
     expect(res.status).toBe(200)
     expect((await res.json()).user.language).toBe('en')
   })
@@ -95,7 +95,7 @@ describe('users admin', () => {
     const { app } = await makeInstance()
     const admin = await loginAdmin(app)
     const u2 = await createUser(app, admin, 'segundo', 'admin')
-    const res = await app.request(`/api/users/${u2.id}/role`, jsonReq(admin, 'PUT', `/api/users/${u2.id}/role`, { role: 'user' }))
+    const res = await app.request(`/api/users/${u2.id}/role`, jsonReq(admin, 'PUT', { role: 'user' }))
     expect(res.status).toBe(200)
   })
 })

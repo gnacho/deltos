@@ -10,7 +10,7 @@ const PASS = 'passwd1234567'
 async function createUser(app, admin, username) {
   const res = await app.request(
     '/api/users',
-    jsonReq(admin, 'POST', '/api/users', { username, password: PASS, color: 'slate', role: 'user' })
+    jsonReq(admin, 'POST', { username, password: PASS, color: 'slate', role: 'user' })
   )
   expect(res.status).toBe(201)
   return loginUser(app, username, PASS)
@@ -25,7 +25,7 @@ async function makeAttachmentsInstance() {
   const admin = await loginAdmin(inst.app)
   const projectRes = await inst.app.request(
     '/api/projects',
-    jsonReq(admin, 'POST', '/api/projects', { name: 'Casa', emoji: 'house', color: 'sky' })
+    jsonReq(admin, 'POST', { name: 'Casa', emoji: 'house', color: 'sky' })
   )
   expect(projectRes.status).toBe(201)
   const projectId = (await projectRes.json()).project.id
@@ -35,7 +35,7 @@ async function makeAttachmentsInstance() {
 async function createDecision(app, session, projectId, extra = {}) {
   const res = await app.request(
     '/api/decisions',
-    jsonReq(session, 'POST', '/api/decisions', { project_id: projectId, title: '¿Qué comemos?', ...extra })
+    jsonReq(session, 'POST', { project_id: projectId, title: '¿Qué comemos?', ...extra })
   )
   expect(res.status).toBe(201)
   return (await res.json()).decision
@@ -44,13 +44,13 @@ async function createDecision(app, session, projectId, extra = {}) {
 async function createSolution(app, session, decisionId, title = 'Pizza') {
   const res = await app.request(
     `/api/decisions/${decisionId}/solutions`,
-    jsonReq(session, 'POST', `/api/decisions/${decisionId}/solutions`, { title })
+    jsonReq(session, 'POST', { title })
   )
   expect(res.status).toBe(201)
   return (await res.json()).solution
 }
 
-function multipart(session, filename, type, content, solutionId) {
+function multipart(session, filename, type, content, solutionId?) {
   const form = new FormData()
   form.append('file', new File([content], filename, { type }))
   if (solutionId) form.append('solution_id', solutionId)
@@ -157,7 +157,7 @@ describe('decisiones - adjuntos', () => {
     const ana = await createUser(app, admin, 'ana')
     await app.request(
       `/api/projects/${projectId}/members`,
-      jsonReq(admin, 'PUT', `/api/projects/${projectId}/members`, { member_ids: [await userIdOf(app, ana)] })
+      jsonReq(admin, 'PUT', { member_ids: [await userIdOf(app, ana)] })
     )
     const d = await createDecision(app, admin, projectId)
     const sAdmin = await createSolution(app, admin, d.id, 'Solución del admin')
@@ -208,7 +208,7 @@ describe('decisiones - adjuntos', () => {
     const ana = await createUser(app, admin, 'ana')
     await app.request(
       `/api/projects/${projectId}/members`,
-      jsonReq(admin, 'PUT', `/api/projects/${projectId}/members`, { member_ids: [await userIdOf(app, ana)] })
+      jsonReq(admin, 'PUT', { member_ids: [await userIdOf(app, ana)] })
     )
     const d = await createDecision(app, admin, projectId)
 
@@ -220,7 +220,7 @@ describe('decisiones - adjuntos', () => {
     const attAna = (await upAna.json()).attachment.id
     const delByOther = await app.request(
       `/api/decisions/attachments/${attAna}`,
-      jsonReq(admin, 'DELETE', `/api/decisions/attachments/${attAna}`)
+      jsonReq(admin, 'DELETE')
     )
     // admin puede borrar el de ana
     expect(delByOther.status).toBe(204)
@@ -233,7 +233,7 @@ describe('decisiones - adjuntos', () => {
     const attAna2 = (await upAna2.json()).attachment.id
     const delByAna = await app.request(
       `/api/decisions/attachments/${attAna2}`,
-      jsonReq(ana, 'DELETE', `/api/decisions/attachments/${attAna2}`)
+      jsonReq(ana, 'DELETE')
     )
     expect(delByAna.status).toBe(204)
 
@@ -245,14 +245,14 @@ describe('decisiones - adjuntos', () => {
     const attAdmin = (await upAdmin.json()).attachment.id
     const delByAnaForbidden = await app.request(
       `/api/decisions/attachments/${attAdmin}`,
-      jsonReq(ana, 'DELETE', `/api/decisions/attachments/${attAdmin}`)
+      jsonReq(ana, 'DELETE')
     )
     expect(delByAnaForbidden.status).toBe(403)
 
     // Tras el último borrado, el detalle no incluye nada
     const delByAdmin = await app.request(
       `/api/decisions/attachments/${attAdmin}`,
-      jsonReq(admin, 'DELETE', `/api/decisions/attachments/${attAdmin}`)
+      jsonReq(admin, 'DELETE')
     )
     expect(delByAdmin.status).toBe(204)
     const detail = await (await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })).json()

@@ -95,7 +95,7 @@ describe('auth', () => {
   it('logout invalida la sesión', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const res = await app.request('/api/auth/logout', jsonReq(auth, 'POST', '/api/auth/logout'))
+    const res = await app.request('/api/auth/logout', jsonReq(auth, 'POST'))
     expect(res.status).toBe(200)
     const me = await app.request('/api/auth/me', { headers: { cookie: auth.cookie } })
     expect(me.status).toBe(401)
@@ -107,21 +107,21 @@ describe('auth', () => {
 
     const wrong = await app.request(
       '/api/auth/password',
-      jsonReq(auth, 'PUT', '/api/auth/password', { current: 'no-es', next: 'nueva1234567' })
+      jsonReq(auth, 'PUT', { current: 'no-es', next: 'nueva1234567' })
     )
     expect(wrong.status).toBe(400)
     expect((await wrong.json()).error.code).toBe('AUTH_WRONG_CURRENT_PASSWORD')
 
     const short = await app.request(
       '/api/auth/password',
-      jsonReq(auth, 'PUT', '/api/auth/password', { current: 'admin1234567', next: '123' })
+      jsonReq(auth, 'PUT', { current: 'admin1234567', next: '123' })
     )
     expect(short.status).toBe(422)
     expect((await short.json()).error.code).toBe('VALIDATION_FAILED')
 
     const ok = await app.request(
       '/api/auth/password',
-      jsonReq(auth, 'PUT', '/api/auth/password', { current: 'admin1234567', next: 'nueva1234567' })
+      jsonReq(auth, 'PUT', { current: 'admin1234567', next: 'nueva1234567' })
     )
     expect(ok.status).toBe(200)
 
@@ -138,7 +138,7 @@ describe('auth', () => {
     const auth = await loginAdmin(app)
     const res = await app.request(
       '/api/auth/profile',
-      jsonReq(auth, 'PUT', '/api/auth/profile', { color: 'teal', language: 'es' })
+      jsonReq(auth, 'PUT', { color: 'teal', language: 'es' })
     )
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -185,7 +185,7 @@ describe('auth', () => {
     const admin = await loginAdmin(app)
     const created = await app.request(
       '/api/users',
-      jsonReq(admin, 'POST', '/api/users', { username: 'pepe', password: 'pepe1234567', color: 'teal' })
+      jsonReq(admin, 'POST', { username: 'pepe', password: 'pepe1234567', color: 'teal' })
     )
     expect(created.status).toBe(201)
 
@@ -238,7 +238,7 @@ describe('auth', () => {
   it('cambiar contraseña invalida las demás sesiones del usuario (la actual sobrevive)', async () => {
     const { app } = await makeInstance()
     const admin = await loginAdmin(app)
-    await app.request('/api/users', jsonReq(admin, 'POST', '/api/users', { username: 'pepe', password: 'pepe1234567' }))
+    await app.request('/api/users', jsonReq(admin, 'POST', { username: 'pepe', password: 'pepe1234567' }))
     const pepe1 = await loginUser(app, 'pepe', 'pepe1234567')
     const pepe2 = await loginUser(app, 'pepe', 'pepe1234567')
     expect(pepe1.cookie).not.toBe(pepe2.cookie)

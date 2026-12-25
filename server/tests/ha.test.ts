@@ -8,7 +8,7 @@ async function setup() {
   const auth = await loginAdmin(inst.app)
   const proj = await inst.app.request(
     '/api/projects',
-    jsonReq(auth, 'POST', '/api/projects', { name: 'Casa', emoji: '🏠', color: 'sky' })
+    jsonReq(auth, 'POST', { name: 'Casa', emoji: '🏠', color: 'sky' })
   )
   const project = (await proj.json()).project
   return { ...inst, auth, project }
@@ -17,7 +17,7 @@ async function setup() {
 async function genToken(app, auth, username) {
   const res = await app.request(
     '/api/ha/token',
-    jsonReq(auth, 'POST', '', username ? { username } : {})
+    jsonReq(auth, 'POST', username ? { username } : {})
   )
   expect(res.status).toBe(200)
   return (await res.json()).token
@@ -35,7 +35,7 @@ describe('ha — token', () => {
     // el token en claro NO se guarda: status no lo expone
     expect(status.token).toBeUndefined()
 
-    const del = await app.request('/api/ha/token', jsonReq(auth, 'DELETE', ''))
+    const del = await app.request('/api/ha/token', jsonReq(auth, 'DELETE'))
     expect(del.status).toBe(204)
     const status2 = await (await app.request('/api/ha/status', { headers: { cookie: auth.cookie } })).json()
     expect(status2.enabled).toBe(false)
@@ -43,9 +43,9 @@ describe('ha — token', () => {
 
   it('usuario sin rol admin no puede generar token', async () => {
     const { app, auth } = await setup()
-    const res = await app.request('/api/ha/token', jsonReq(auth, 'POST', '', {}))
+    const res = await app.request('/api/ha/token', jsonReq(auth, 'POST', {}))
     // 'admin' ES admin; creamos un usuario normal para el negativo
-    const reg = await app.request('/api/users', jsonReq(auth, 'POST', '/api/users', {
+    const reg = await app.request('/api/users', jsonReq(auth, 'POST', {
       username: 'pepe',
       password: 'pepe1234567',
       role: 'user',
@@ -61,7 +61,7 @@ describe('ha — token', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: 'pepe', password: 'pepe1234567' }),
     })).headers.get('set-cookie').split(';')[0], csrfToken: pepe.csrfToken }
-    const res2 = await app.request('/api/ha/token', jsonReq(pepeAuth, 'POST', '', {}))
+    const res2 = await app.request('/api/ha/token', jsonReq(pepeAuth, 'POST', {}))
     expect(res2.status).toBe(403)
   })
 })
@@ -113,7 +113,7 @@ describe('ha — tareas públicas', () => {
   it('completar una tarea recurrente crea la siguiente instancia', async () => {
     const { app, auth, project } = await setup()
     const token = await genToken(app, auth, 'admin')
-    const t = (await (await app.request('/api/tasks', jsonReq(auth, 'POST', '/api/tasks', {
+    const t = (await (await app.request('/api/tasks', jsonReq(auth, 'POST', {
       project_id: project.id,
       title: 'Piscina',
       recurrence: { freq: 'weekly', interval: 1, mode: 'due' },
@@ -143,9 +143,9 @@ describe('ha — tareas públicas', () => {
   it('el token solo actúa en proyectos del usuario configurado (membresía #170)', async () => {
     const { app, auth, project } = await setup()
     // proyecto ajeno (admin lo crea, nadie más es miembro) + usuario pepe
-    const other = (await (await app.request('/api/projects', jsonReq(auth, 'POST', '/api/projects', { name: 'Ajeno' }))).json()).project
-    await app.request('/api/users', jsonReq(auth, 'POST', '/api/users', { username: 'pepe', password: 'pepe1234567', role: 'user' }))
-    const t = (await (await app.request('/api/tasks', jsonReq(auth, 'POST', '/api/tasks', { project_id: other.id, title: 'Secreta' }))).json()).task
+    const other = (await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Ajeno' }))).json()).project
+    await app.request('/api/users', jsonReq(auth, 'POST', { username: 'pepe', password: 'pepe1234567', role: 'user' }))
+    const t = (await (await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: other.id, title: 'Secreta' }))).json()).task
     const token = await genToken(app, auth, 'pepe')
 
     // pepe no es miembro de 'Ajeno': no puede crear ni completar ahí

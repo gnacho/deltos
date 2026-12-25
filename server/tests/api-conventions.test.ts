@@ -53,7 +53,7 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
   it('422 de zValidator → VALIDATION_FAILED con details.issues', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const res = await app.request('/api/projects', jsonReq(auth, 'POST', '', { name: '' }))
+    const res = await app.request('/api/projects', jsonReq(auth, 'POST', { name: '' }))
     expect(res.status).toBe(422)
     const body = await res.json()
     expect(body.error.code).toBe('VALIDATION_FAILED')
@@ -64,8 +64,8 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
   it('409 UNIQUE → código de dominio LABEL_NAME_TAKEN', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    await app.request('/api/labels', jsonReq(auth, 'POST', '', { name: 'casa' }))
-    const dup = await app.request('/api/labels', jsonReq(auth, 'POST', '', { name: 'casa' }))
+    await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'casa' }))
+    const dup = await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'casa' }))
     expect(dup.status).toBe(409)
     expect((await dup.json()).error.code).toBe('LABEL_NAME_TAKEN')
   })
@@ -73,9 +73,9 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
   it('409 al renombrar etiqueta a nombre existente (SQLITE_CONSTRAINT_UNIQUE en ruta)', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const a = (await (await app.request('/api/labels', jsonReq(auth, 'POST', '', { name: 'a' }))).json()).label
-    await app.request('/api/labels', jsonReq(auth, 'POST', '', { name: 'b' }))
-    const res = await app.request(`/api/labels/${a.id}`, jsonReq(auth, 'PATCH', '', { name: 'b' }))
+    const a = (await (await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'a' }))).json()).label
+    await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'b' }))
+    const res = await app.request(`/api/labels/${a.id}`, jsonReq(auth, 'PATCH', { name: 'b' }))
     expect(res.status).toBe(409)
     expect((await res.json()).error.code).toBe('LABEL_NAME_TAKEN')
   })
@@ -112,7 +112,7 @@ describe('códigos de estado: 201 + Location, 204 en DELETE', () => {
   it('POST /api/projects → 201 con Location', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const res = await app.request('/api/projects', jsonReq(auth, 'POST', '', { name: 'Casa' }))
+    const res = await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))
     expect(res.status).toBe(201)
     const { project } = await res.json()
     expect(res.headers.get('location')).toBe(`/api/projects/${project.id}`)
@@ -122,16 +122,16 @@ describe('códigos de estado: 201 + Location, 204 en DELETE', () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
     const { project } = await (
-      await app.request('/api/projects', jsonReq(auth, 'POST', '', { name: 'Casa' }))
+      await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))
     ).json()
     const created = await app.request(
       '/api/tasks',
-      jsonReq(auth, 'POST', '', { project_id: project.id, title: 'T1' })
+      jsonReq(auth, 'POST', { project_id: project.id, title: 'T1' })
     )
     expect(created.status).toBe(201)
     const { task } = await created.json()
     expect(created.headers.get('location')).toBe(`/api/tasks/${task.id}`)
-    const del = await app.request(`/api/tasks/${task.id}`, jsonReq(auth, 'DELETE', ''))
+    const del = await app.request(`/api/tasks/${task.id}`, jsonReq(auth, 'DELETE'))
     expect(del.status).toBe(204)
     expect(await del.text()).toBe('')
   })
@@ -142,11 +142,11 @@ describe('paginación keyset de /api/activity', () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
     const { project } = await (
-      await app.request('/api/projects', jsonReq(auth, 'POST', '', { name: 'Casa' }))
+      await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))
     ).json()
     // 5 tareas → 5 eventos 'created'
     for (let i = 0; i < 5; i++) {
-      await app.request('/api/tasks', jsonReq(auth, 'POST', '', { project_id: project.id, title: `T${i}` }))
+      await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: `T${i}` }))
     }
     const seen = []
     let cursor = null
@@ -339,11 +339,11 @@ describe('PATCH parcial NO resetea campos con default (regresión v1.6.0)', () =
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
     const created = await (
-      await app.request('/api/labels', jsonReq(auth, 'POST', '/api/labels', { name: 'color-ok', color: 'rose' }))
+      await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'color-ok', color: 'rose' }))
     ).json()
     const res = await app.request(
       `/api/labels/${created.label.id}`,
-      jsonReq(auth, 'PATCH', `/api/labels/${created.label.id}`, { name: 'color-ok-2' })
+      jsonReq(auth, 'PATCH', { name: 'color-ok-2' })
     )
     const body = await res.json()
     expect(body.label.color).toBe('rose')
@@ -353,11 +353,11 @@ describe('PATCH parcial NO resetea campos con default (regresión v1.6.0)', () =
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
     const created = await (
-      await app.request('/api/projects', jsonReq(auth, 'POST', '/api/projects', { name: 'P1', emoji: '🏠', color: 'violet' }))
+      await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'P1', emoji: '🏠', color: 'violet' }))
     ).json()
     const res = await app.request(
       `/api/projects/${created.project.id}`,
-      jsonReq(auth, 'PATCH', `/api/projects/${created.project.id}`, { name: 'P1b' })
+      jsonReq(auth, 'PATCH', { name: 'P1b' })
     )
     const body = await res.json()
     expect(body.project.emoji).toBe('🏠')

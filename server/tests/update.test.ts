@@ -10,7 +10,7 @@ describe('apply on-demand (flag)', () => {
   it('POST /api/update/apply escribe el flag en el dataDir y devuelve 202', async () => {
     const inst = await makeInstance()
     const admin = await loginAdmin(inst.app)
-    const res = await inst.app.request('/api/update/apply', jsonReq(admin, 'POST', ''))
+    const res = await inst.app.request('/api/update/apply', jsonReq(admin, 'POST'))
     expect(res.status).toBe(202)
     expect((await res.json()).requested).toBe(true)
     const flag = path.join(inst.dir, '.update-requested')
@@ -22,9 +22,9 @@ describe('apply on-demand (flag)', () => {
   it('un usuario no-admin no puede disparar el apply (403)', async () => {
     const inst = await makeInstance()
     const admin = await loginAdmin(inst.app)
-    await inst.app.request('/api/users', jsonReq(admin, 'POST', '/api/users', { username: 'pepe', password: 'pepe1234567' }))
+    await inst.app.request('/api/users', jsonReq(admin, 'POST', { username: 'pepe', password: 'pepe1234567' }))
     const pepe = await loginUser(inst.app, 'pepe', 'pepe1234567')
-    const res = await inst.app.request('/api/update/apply', jsonReq(pepe, 'POST', ''))
+    const res = await inst.app.request('/api/update/apply', jsonReq(pepe, 'POST'))
     expect(res.status).toBe(403)
   })
 

@@ -20,20 +20,20 @@ async function setup() {
   const auth = await loginAdmin(inst.app)
   const proj = await inst.app.request(
     '/api/projects',
-    jsonReq(auth, 'POST', '/api/projects', { name: 'Casa', emoji: '🏠', color: 'sky' })
+    jsonReq(auth, 'POST', { name: 'Casa', emoji: '🏠', color: 'sky' })
   )
   const project = (await proj.json()).project
   return { ...inst, auth, project }
 }
 
 async function createTask(app, auth, project_id, body) {
-  const res = await app.request('/api/tasks', jsonReq(auth, 'POST', '/api/tasks', { project_id, title: 'Riega', ...body }))
+  const res = await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id, title: 'Riega', ...body }))
   expect(res.status).toBe(201)
   return (await res.json()).task
 }
 
 async function moveTask(app, auth, taskId, column) {
-  const res = await app.request(`/api/tasks/${taskId}/move`, jsonReq(auth, 'POST', '', { column, position: 0 }))
+  const res = await app.request(`/api/tasks/${taskId}/move`, jsonReq(auth, 'POST', { column, position: 0 }))
   expect(res.status).toBe(200)
   return res.json()
 }
@@ -237,14 +237,14 @@ describe('recurrence — integración API', () => {
 
     const res = await app.request(
       `/api/tasks/${t.id}`,
-      jsonReq(auth, 'PATCH', '', { recurrence: { freq: 'daily', interval: 1, mode: 'due' } })
+      jsonReq(auth, 'PATCH', { recurrence: { freq: 'daily', interval: 1, mode: 'due' } })
     )
     expect(res.status).toBe(200)
     const patched = (await res.json()).task
     expect(patched.recurrence).toEqual({ freq: 'daily', interval: 1, weekdays: null, mode: 'due' })
     expect(patched.recurrence_group_id).toBe(t.id)
 
-    const res2 = await app.request(`/api/tasks/${t.id}`, jsonReq(auth, 'PATCH', '', { recurrence: null }))
+    const res2 = await app.request(`/api/tasks/${t.id}`, jsonReq(auth, 'PATCH', { recurrence: null }))
     expect(res2.status).toBe(200)
     const task2 = (await res2.json()).task
     expect(task2.recurrence).toBeNull()
@@ -288,17 +288,17 @@ describe('recurrence — integración API', () => {
       due_date: '2026-09-01',
       recurrence: { freq: 'daily', interval: 1, mode: 'due' },
     })
-    const pause = await app.request(`/api/tasks/recurring/${t.id}/pause`, jsonReq(auth, 'POST', '', {}))
+    const pause = await app.request(`/api/tasks/recurring/${t.id}/pause`, jsonReq(auth, 'POST', {}))
     expect(pause.status).toBe(204)
     const list = await (await app.request('/api/tasks/recurring', { headers: { cookie: auth.cookie } })).json()
     expect(list.series[0].status).toBe('paused')
 
-    await app.request(`/api/tasks/${t.id}/move`, jsonReq(auth, 'POST', '', { column: 'hecho', position: 0 }))
+    await app.request(`/api/tasks/${t.id}/move`, jsonReq(auth, 'POST', { column: 'hecho', position: 0 }))
     const boot = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
     const next = boot.tasks.find((x) => x.recurrence_group_id === t.id && x.column === 'nuevo')
     expect(next).toBeUndefined()
 
-    const resume = await app.request(`/api/tasks/recurring/${t.id}/resume`, jsonReq(auth, 'POST', '', {}))
+    const resume = await app.request(`/api/tasks/recurring/${t.id}/resume`, jsonReq(auth, 'POST', {}))
     expect(resume.status).toBe(204)
     const resumed = await (await app.request('/api/tasks/recurring', { headers: { cookie: auth.cookie } })).json()
     expect(resumed.series[0].status).toBe('waiting')

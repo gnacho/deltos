@@ -12,7 +12,7 @@ async function setup() {
   const auth = await loginAdmin(inst.app)
   const proj = await inst.app.request(
     '/api/projects',
-    jsonReq(auth, 'POST', '/api/projects', { name: 'Casa', emoji: '🏠', color: 'sky' })
+    jsonReq(auth, 'POST', { name: 'Casa', emoji: '🏠', color: 'sky' })
   )
   const project = (await proj.json()).project
   return { ...inst, auth, project }
@@ -21,7 +21,7 @@ async function setup() {
 async function createTask(app, auth, project_id, title, extra = {}) {
   const res = await app.request(
     '/api/tasks',
-    jsonReq(auth, 'POST', '/api/tasks', { project_id, title, ...extra })
+    jsonReq(auth, 'POST', { project_id, title, ...extra })
   )
   expect(res.status).toBe(201)
   return (await res.json()).task
@@ -30,7 +30,7 @@ async function createTask(app, auth, project_id, title, extra = {}) {
 async function move(app, auth, id, column, position = 0) {
   const res = await app.request(
     `/api/tasks/${id}/move`,
-    jsonReq(auth, 'POST', '', { column, position })
+    jsonReq(auth, 'POST', { column, position })
   )
   expect(res.status).toBe(200)
   return (await res.json()).task
@@ -49,7 +49,7 @@ describe('task archive', () => {
 
     const res = await app.request(
       `/api/tasks/${done.id}/archive`,
-      jsonReq(auth, 'POST', '', {})
+      jsonReq(auth, 'POST', {})
     )
     expect(res.status).toBe(200)
     const task = (await res.json()).task
@@ -69,7 +69,7 @@ describe('task archive', () => {
   it('rechaza archivar una tarea que no está en hecho (422 TASK_NOT_DONE)', async () => {
     const { app, auth, project } = await setup()
     const t = await createTask(app, auth, project.id, 'Abierta')
-    const res = await app.request(`/api/tasks/${t.id}/archive`, jsonReq(auth, 'POST', '', {}))
+    const res = await app.request(`/api/tasks/${t.id}/archive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(422)
     expect((await res.json()).error.code).toBe('TASK_NOT_DONE')
   })
@@ -80,12 +80,12 @@ describe('task archive', () => {
     const b = await createTask(app, auth, project.id, 'B', { column: 'hecho' })
     await move(app, auth, a.id, 'hecho', 0) // A pos 0, B pos 1
 
-    const arch = await app.request(`/api/tasks/${a.id}/archive`, jsonReq(auth, 'POST', '', {}))
+    const arch = await app.request(`/api/tasks/${a.id}/archive`, jsonReq(auth, 'POST', {}))
     expect(arch.status).toBe(200)
     // archivar compacta: B queda en pos 0
     expect((await rawTask(prod, b.id)).position).toBe(0)
 
-    const res = await app.request(`/api/tasks/${a.id}/unarchive`, jsonReq(auth, 'POST', '', {}))
+    const res = await app.request(`/api/tasks/${a.id}/unarchive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(200)
     const task = await rawTask(prod, a.id)
     expect(task.archived_at).toBeNull()
@@ -112,12 +112,12 @@ describe('task archive', () => {
     const b = await createTask(app, auth, project.id, 'B', { column: 'hecho' })
     const c = await createTask(app, auth, project.id, 'C', { column: 'hecho' })
     // A(0) B(1) C(2) → archivar B → A(0) C(1)
-    await app.request(`/api/tasks/${b.id}/archive`, jsonReq(auth, 'POST', '', {}))
+    await app.request(`/api/tasks/${b.id}/archive`, jsonReq(auth, 'POST', {}))
 
     // Reactivar B moviéndola a 'nuevo'
     const res = await app.request(
       `/api/tasks/${b.id}/move`,
-      jsonReq(auth, 'POST', '', { column: 'nuevo', position: 0 })
+      jsonReq(auth, 'POST', { column: 'nuevo', position: 0 })
     )
     expect(res.status).toBe(200)
     const rb = await rawTask(prod, b.id)

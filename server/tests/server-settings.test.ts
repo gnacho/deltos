@@ -23,7 +23,7 @@ describe('ajustes del servidor', () => {
   it('GET /api/settings/server → 403 para usuario no-admin', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    await app.request('/api/users', jsonReq(auth, 'POST', '/api/users', { username: 'pepe', password: 'pepe1234567' }))
+    await app.request('/api/users', jsonReq(auth, 'POST', { username: 'pepe', password: 'pepe1234567' }))
     const pepe = await loginUser(app, 'pepe', 'pepe1234567')
     const res = await app.request('/api/settings/server', { headers: { cookie: pepe.cookie } })
     expect(res.status).toBe(403)
@@ -32,7 +32,7 @@ describe('ajustes del servidor', () => {
   it('PUT /api/settings/server actualiza backup, adjuntos y archivado', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const res = await app.request('/api/settings/server', jsonReq(auth, 'PUT', '/api/settings/server', {
+    const res = await app.request('/api/settings/server', jsonReq(auth, 'PUT', {
       backup_enabled: false,
       backup_retention_days: 30,
       max_attachments_per_task: 20,
@@ -50,7 +50,7 @@ describe('ajustes del servidor', () => {
   it('PUT /api/settings/server valida límites', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const bad1 = await app.request('/api/settings/server', jsonReq(auth, 'PUT', '/api/settings/server', {
+    const bad1 = await app.request('/api/settings/server', jsonReq(auth, 'PUT', {
       backup_enabled: true,
       backup_retention_days: 0,
       max_attachments_per_task: 50,
@@ -59,7 +59,7 @@ describe('ajustes del servidor', () => {
     }))
     expect(bad1.status).toBe(422)
 
-    const bad2 = await app.request('/api/settings/server', jsonReq(auth, 'PUT', '/api/settings/server', {
+    const bad2 = await app.request('/api/settings/server', jsonReq(auth, 'PUT', {
       backup_enabled: true,
       backup_retention_days: 7,
       max_attachments_per_task: 999,
@@ -68,7 +68,7 @@ describe('ajustes del servidor', () => {
     }))
     expect(bad2.status).toBe(422)
 
-    const bad3 = await app.request('/api/settings/server', jsonReq(auth, 'PUT', '/api/settings/server', {
+    const bad3 = await app.request('/api/settings/server', jsonReq(auth, 'PUT', {
       backup_enabled: true,
       backup_retention_days: 7,
       max_attachments_per_task: 50,
@@ -81,7 +81,7 @@ describe('ajustes del servidor', () => {
   it('POST /api/settings/backup/run ejecuta un backup manual', async () => {
     const { app, dir } = await makeInstance({ seedDemoData: false })
     const auth = await loginAdmin(app)
-    const res = await app.request('/api/settings/backup/run', jsonReq(auth, 'POST', '/api/settings/backup/run'))
+    const res = await app.request('/api/settings/backup/run', jsonReq(auth, 'POST'))
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.ok).toBe(true)
@@ -95,7 +95,7 @@ describe('ajustes del servidor', () => {
   it('límite de adjuntos por tarea: rechaza cuando se supera el máximo', async () => {
     const { app } = await makeInstance({ seedDemoData: false })
     const auth = await loginAdmin(app)
-    await app.request('/api/settings/server', jsonReq(auth, 'PUT', '/api/settings/server', {
+    await app.request('/api/settings/server', jsonReq(auth, 'PUT', {
       backup_enabled: true,
       backup_retention_days: 7,
       max_attachments_per_task: 5,
@@ -103,11 +103,11 @@ describe('ajustes del servidor', () => {
       archive_after_days: 3,
     }))
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', '', { name: 'Casa' }))).json()
+      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
     ).project
     const task = (
       await (
-        await app.request('/api/tasks', jsonReq(auth, 'POST', '', { project_id: project.id, title: 'T' }))
+        await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'T' }))
       ).json()
     ).task
     for (let i = 0; i < 5; i++) {

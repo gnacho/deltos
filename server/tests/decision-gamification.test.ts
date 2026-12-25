@@ -11,7 +11,7 @@ const PASS = 'passwd1234567'
 async function createUser(app, admin, username) {
   const res = await app.request(
     '/api/users',
-    jsonReq(admin, 'POST', '/api/users', { username, password: PASS, color: 'slate', role: 'user' })
+    jsonReq(admin, 'POST', { username, password: PASS, color: 'slate', role: 'user' })
   )
   expect(res.status).toBe(201)
   return loginUser(app, username, PASS)
@@ -26,7 +26,7 @@ async function makeInstanceWithProject() {
   const admin = await loginAdmin(inst.app)
   const proj = await inst.app.request(
     '/api/projects',
-    jsonReq(admin, 'POST', '/api/projects', { name: 'Casa', emoji: 'house', color: 'sky' })
+    jsonReq(admin, 'POST', { name: 'Casa', emoji: 'house', color: 'sky' })
   )
   expect(proj.status).toBe(201)
   const project = (await proj.json()).project
@@ -38,7 +38,7 @@ async function addMembers(app, admin, projectId, sessions) {
   for (const session of sessions) ids.push(await userId(app, session))
   const res = await app.request(
     `/api/projects/${projectId}/members`,
-    jsonReq(admin, 'PUT', `/api/projects/${projectId}/members`, { member_ids: ids })
+    jsonReq(admin, 'PUT', { member_ids: ids })
   )
   expect(res.status).toBe(200)
   return ids
@@ -52,7 +52,7 @@ async function addMember(app, admin, projectId, session) {
 async function createDecision(app, session, projectId, title = '¿Qué comemos?') {
   const res = await app.request(
     '/api/decisions',
-    jsonReq(session, 'POST', '/api/decisions', { project_id: projectId, title })
+    jsonReq(session, 'POST', { project_id: projectId, title })
   )
   expect(res.status).toBe(201)
   return (await res.json()).decision
@@ -61,7 +61,7 @@ async function createDecision(app, session, projectId, title = '¿Qué comemos?'
 async function createSolution(app, session, decisionId, title = 'Pizza') {
   const res = await app.request(
     `/api/decisions/${decisionId}/solutions`,
-    jsonReq(session, 'POST', `/api/decisions/${decisionId}/solutions`, { title })
+    jsonReq(session, 'POST', { title })
   )
   expect(res.status).toBe(201)
   return (await res.json()).solution
@@ -70,19 +70,19 @@ async function createSolution(app, session, decisionId, title = 'Pizza') {
 async function choose(app, session, decisionId, solutionId) {
   return app.request(
     `/api/decisions/${decisionId}/choose`,
-    jsonReq(session, 'POST', `/api/decisions/${decisionId}/choose`, { solution_id: solutionId })
+    jsonReq(session, 'POST', { solution_id: solutionId })
   )
 }
 
 async function vote(app, session, decisionId, solutionId) {
   return app.request(
     `/api/decisions/${decisionId}/vote`,
-    jsonReq(session, 'PUT', `/api/decisions/${decisionId}/vote`, { solution_id: solutionId })
+    jsonReq(session, 'PUT', { solution_id: solutionId })
   )
 }
 
 async function unvote(app, session, decisionId) {
-  return app.request(`/api/decisions/${decisionId}/vote`, jsonReq(session, 'DELETE', `/api/decisions/${decisionId}/vote`))
+  return app.request(`/api/decisions/${decisionId}/vote`, jsonReq(session, 'DELETE'))
 }
 
 async function summary(app, session) {
@@ -100,7 +100,7 @@ function balanceOf(s, username) {
 async function createTask(app, session, projectId, title) {
   const res = await app.request(
     '/api/tasks',
-    jsonReq(session, 'POST', '/api/tasks', { project_id: projectId, title })
+    jsonReq(session, 'POST', { project_id: projectId, title })
   )
   expect(res.status).toBe(201)
   return (await res.json()).task
@@ -109,7 +109,7 @@ async function createTask(app, session, projectId, title) {
 async function moveTask(app, session, id, column, position = 0) {
   const res = await app.request(
     `/api/tasks/${id}/move`,
-    jsonReq(session, 'POST', `/api/tasks/${id}/move`, { column, position })
+    jsonReq(session, 'POST', { column, position })
   )
   expect(res.status).toBe(200)
 }
@@ -190,7 +190,7 @@ describe('gamificación de decisiones - solución elegida', () => {
     await choose(app, admin, d.id, sol.id)
     const reopen = await app.request(
       `/api/decisions/${d.id}/reopen`,
-      jsonReq(admin, 'POST', `/api/decisions/${d.id}/reopen`, {})
+      jsonReq(admin, 'POST', {})
     )
     expect(reopen.status).toBe(200)
     let s = await summary(app, admin)
@@ -228,7 +228,7 @@ describe('gamificación de decisiones - solución elegida', () => {
 
     const del = await app.request(
       `/api/decisions/${d.id}/solutions/${sol.id}`,
-      jsonReq(ana, 'DELETE', `/api/decisions/${d.id}/solutions/${sol.id}`)
+      jsonReq(ana, 'DELETE')
     )
     expect(del.status).toBe(204)
     const s = await summary(app, admin)
@@ -302,7 +302,7 @@ describe('gamificación de decisiones - voto', () => {
     await vote(app, ana, d.id, sol.id)
     await choose(app, admin, d.id, sol.id)
 
-    await app.request(`/api/decisions/${d.id}/reopen`, jsonReq(admin, 'POST', `/api/decisions/${d.id}/reopen`, {}))
+    await app.request(`/api/decisions/${d.id}/reopen`, jsonReq(admin, 'POST', {}))
     const s = await summary(app, admin)
     // ana pierde los +8 de la solución elegida pero conserva el +1 del voto.
     expect(balanceOf(s, 'ana').balance).toBe(1)

@@ -33,7 +33,7 @@ describe('inbox (Sin proyecto)', () => {
     const { app, auth, inboxId } = await setup()
     const res = await app.request(
       '/api/tasks',
-      jsonReq(auth, 'POST', '/api/tasks', { project_id: inboxId, title: 'Tarea suelta' })
+      jsonReq(auth, 'POST', { project_id: inboxId, title: 'Tarea suelta' })
     )
     expect(res.status).toBe(201)
     expect((await res.json()).task.project_id).toBe(inboxId)
@@ -43,7 +43,7 @@ describe('inbox (Sin proyecto)', () => {
     const { app, auth, inboxId } = await setup()
     const res = await app.request(
       '/api/tasks',
-      jsonReq(auth, 'POST', '/api/tasks', {
+      jsonReq(auth, 'POST', {
         project_id: inboxId,
         title: 'Con pasos',
         subtasks: ['Paso uno', 'Paso dos'],
@@ -64,18 +64,18 @@ describe('inbox (Sin proyecto)', () => {
     const { app, auth, inboxId } = await setup()
     const patch = await app.request(
       `/api/projects/${inboxId}`,
-      jsonReq(auth, 'PATCH', '', { name: 'Otro nombre' })
+      jsonReq(auth, 'PATCH', { name: 'Otro nombre' })
     )
     expect(patch.status).toBe(403)
     expect((await patch.json()).error.code).toBe('PROJECT_INBOX')
 
-    const del = await app.request(`/api/projects/${inboxId}`, jsonReq(auth, 'DELETE', ''))
+    const del = await app.request(`/api/projects/${inboxId}`, jsonReq(auth, 'DELETE'))
     expect(del.status).toBe(403)
     expect((await del.json()).error.code).toBe('PROJECT_INBOX')
 
     const members = await app.request(
       `/api/projects/${inboxId}/members`,
-      jsonReq(auth, 'PUT', '', { member_ids: [] })
+      jsonReq(auth, 'PUT', { member_ids: [] })
     )
     expect(members.status).toBe(403)
     expect((await members.json()).error.code).toBe('PROJECT_INBOX')
@@ -85,7 +85,7 @@ describe('inbox (Sin proyecto)', () => {
     const { app, auth, inboxId } = await setup()
     const created = await app.request(
       '/api/users',
-      jsonReq(auth, 'POST', '/api/users', {
+      jsonReq(auth, 'POST', {
         username: 'ana',
         password: 'unaClaveLarga1',
         color: 'violet',

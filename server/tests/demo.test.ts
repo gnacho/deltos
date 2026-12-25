@@ -74,7 +74,7 @@ describe('modo demo', () => {
     const pub = await (await app.request('/api/settings/demo')).json()
     expect(pub.demo_enabled).toBe(true)
 
-    const off = await app.request('/api/settings/demo', jsonReq(admin, 'PUT', '', { enabled: false }))
+    const off = await app.request('/api/settings/demo', jsonReq(admin, 'PUT', { enabled: false }))
     expect(off.status).toBe(200)
     expect((await off.json()).demo_enabled).toBe(false)
 
@@ -85,7 +85,7 @@ describe('modo demo', () => {
     const pub2 = await (await app.request('/api/settings/demo')).json()
     expect(pub2.demo_enabled).toBe(false)
 
-    const on = await app.request('/api/settings/demo', jsonReq(admin, 'PUT', '', { enabled: true }))
+    const on = await app.request('/api/settings/demo', jsonReq(admin, 'PUT', { enabled: true }))
     expect(on.status).toBe(200)
     const again = await app.request('/api/auth/demo', { method: 'POST' })
     expect(again.status).toBe(200)
@@ -94,9 +94,9 @@ describe('modo demo', () => {
   it('un usuario no-admin no puede conmutar el modo demo', async () => {
     const { app } = await makeInstance()
     const admin = await loginAdmin(app)
-    await app.request('/api/users', jsonReq(admin, 'POST', '/api/users', { username: 'pepe', password: 'pepe1234567' }))
+    await app.request('/api/users', jsonReq(admin, 'POST', { username: 'pepe', password: 'pepe1234567' }))
     const pepe = await loginUser(app, 'pepe', 'pepe1234567')
-    const res = await app.request('/api/settings/demo', jsonReq(pepe, 'PUT', '', { enabled: false }))
+    const res = await app.request('/api/settings/demo', jsonReq(pepe, 'PUT', { enabled: false }))
     expect(res.status).toBe(403)
   })
 
@@ -114,17 +114,17 @@ describe('modo demo', () => {
       ['/api/projects', { name: 'Prohibido' }],
       [`/api/tasks/${taskId}/comments`, { body: 'comentario demo' }],
     ]) {
-      const res = await app.request(url, jsonReq(demo, 'POST', '', body))
+      const res = await app.request(url, jsonReq(demo, 'POST', body))
       expect(res.status, `POST ${url}`).toBe(403)
       expect((await res.json()).error.code).toBe('DEMO_READ_ONLY')
     }
 
     // PATCH tarea y mover
-    expect((await app.request(`/api/tasks/${taskId}`, jsonReq(demo, 'PATCH', '', { title: 'cambiado' }))).status).toBe(403)
-    expect((await app.request(`/api/tasks/${taskId}/move`, jsonReq(demo, 'POST', '', { column: 'hecho', position: 0 }))).status).toBe(403)
+    expect((await app.request(`/api/tasks/${taskId}`, jsonReq(demo, 'PATCH', { title: 'cambiado' }))).status).toBe(403)
+    expect((await app.request(`/api/tasks/${taskId}/move`, jsonReq(demo, 'POST', { column: 'hecho', position: 0 }))).status).toBe(403)
 
     // DELETE tarea
-    expect((await app.request(`/api/tasks/${taskId}`, jsonReq(demo, 'DELETE', ''))).status).toBe(403)
+    expect((await app.request(`/api/tasks/${taskId}`, jsonReq(demo, 'DELETE'))).status).toBe(403)
 
     // La BD demo queda intacta (sigue habiendo 15 tareas) y producción vacía.
     const boot2 = await (await app.request('/api/bootstrap', { headers: { cookie: demo.cookie } })).json()
