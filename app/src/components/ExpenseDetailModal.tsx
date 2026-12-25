@@ -506,7 +506,7 @@ export function ExpenseDetailModal({ expense: initialExpense, onClose, onDeleted
                               const newShares = [...(expense.shares || []).map((s) => ({ user_id: s.user_id, share_cents: s.share_cents })), { user_id: u.id, share_cents: 0 }];
                               const eq = equalSplit(expense.amount_cents, newShares.length);
                               const updated = newShares.map((s, i) => ({ ...s, share_cents: eq[i] }));
-                              await data.updateExpense(expense.id, { shares: updated as any });
+                              await data.updateExpense(expense.id, { shares: updated });
                             }}
                             className="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-left hover:bg-surface2"
                           >
@@ -548,7 +548,7 @@ export function ExpenseDetailModal({ expense: initialExpense, onClose, onDeleted
                                   user_id: s.user_id,
                                   share_cents: s.user_id === sh.user_id ? Math.round(n * 100) : s.share_cents,
                                 }));
-                                await data.updateExpense(expense.id, { shares: newShares as any });
+                                await data.updateExpense(expense.id, { shares: newShares });
                               } else {
                                 e.target.value = (sh.share_cents / 100).toFixed(2).replace('.', ',');
                               }
@@ -584,9 +584,9 @@ export function ExpenseDetailModal({ expense: initialExpense, onClose, onDeleted
                               if (newShares.length > 0) {
                                 const eq = equalSplit(expense.amount_cents, newShares.length);
                                 const updated = newShares.map((s, i) => ({ ...s, share_cents: eq[i] }));
-                                await data.updateExpense(expense.id, { shares: updated as any });
+                                await data.updateExpense(expense.id, { shares: updated });
                               } else {
-                                await data.updateExpense(expense.id, { shares: [] as any });
+                                await data.updateExpense(expense.id, { shares: [] });
                               }
                             }}
                             className="w-5 h-5 rounded text-faint hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center justify-center shrink-0"
@@ -609,7 +609,7 @@ export function ExpenseDetailModal({ expense: initialExpense, onClose, onDeleted
                         user_id: s.user_id,
                         share_cents: eq[i],
                       }));
-                      await data.updateExpense(expense.id, { shares: updated as any });
+                      await data.updateExpense(expense.id, { shares: updated });
                     }}
                     className="mt-2 text-[12px] text-brand hover:underline"
                   >

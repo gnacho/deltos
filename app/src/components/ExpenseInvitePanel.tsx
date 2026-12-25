@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { getCsrfToken } from '@/data/api-client';
+import { getCsrfToken, type ApiErrorEnvelope } from '@/data/api-client';
 import { announce } from '@/lib/announce';
 import { fmtMoney } from '@/lib/format';
 
@@ -67,7 +67,7 @@ export function ExpenseInvitePanel({ expenseId, amountCents, sharesCents = 0 }: 
       });
       if (!res.ok) {
         const info = await res.json().catch(() => ({}));
-        const msg = (info as any)?.error?.message || `Error ${res.status}`;
+        const msg = (info as ApiErrorEnvelope | null)?.error?.message || `Error ${res.status}`;
         setInviteError(msg);
         return;
       }
@@ -76,8 +76,8 @@ export function ExpenseInvitePanel({ expenseId, amountCents, sharesCents = 0 }: 
       setInviteDone(true);
       announce(t('invite.linkCopied'));
       loadInvites();
-    } catch (e: any) {
-      setInviteError(e?.message || t('common.error'));
+    } catch (e) {
+      setInviteError(e instanceof Error ? e.message : t('common.error'));
     } finally {
       setInviteSending(false);
     }
@@ -93,7 +93,7 @@ export function ExpenseInvitePanel({ expenseId, amountCents, sharesCents = 0 }: 
       });
       if (!res.ok) {
         const info = await res.json().catch(() => ({}));
-        setInviteError((info as any)?.error?.message || t('common.error'));
+        setInviteError((info as ApiErrorEnvelope | null)?.error?.message || t('common.error'));
         return;
       }
       setInvites((prev) => prev.filter((i) => i.id !== inviteId));
