@@ -1,8 +1,9 @@
 // api-conventions.test.js — contrato api-stack + log-ops:
 // envelope de errores, códigos de estado, keyset, SSE, wide event y PII.
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json, fakeStream } from './helpers.js'
 import { logger, redact, hashUserId } from '../src/logger.js'
+import type { Context } from 'hono'
 import { onError } from '../src/errors.js'
 import { createHub, eventName } from '../src/sse.js'
 
@@ -90,13 +91,17 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
 
   it('500 genérico: envelope INTERNAL_ERROR sin stack al cliente (sí al log)', () => {
     const { lines } = spyStdout()
+    /* onError() solo usa c.get(), c.req.routePath y c.json(); el Context real
+       trae otras 20 propiedades que no pinta nada construir aquí. El c.json()
+       de mentira devuelve { body, status } en vez de una Response, que es lo
+       que el test inspecciona, así que el retorno también se acota. */
     const fakeC = {
       get: () => undefined,
       req: { routePath: '/api/trampa' },
-      json: (body, status) => ({ body, status }),
-    }
+      json: (body: any, status: any) => ({ body, status }),
+    } as unknown as Context
     const boom = new Error('boom con detalles internos')
-    const res = onError(boom, fakeC)
+    const res = onError(boom, fakeC) as unknown as { status: number; body: any }
     expect(res.status).toBe(500)
     expect(res.body.error.code).toBe('INTERNAL_ERROR')
     expect(JSON.stringify(res.body)).not.toContain('boom')
@@ -177,17 +182,6 @@ describe('paginación keyset de /api/activity', () => {
 
 describe('SSE: contrato de eventos', () => {
   // Stream falso que graba writeSSE/write como el SSEStream de Hono.
-  function fakeStream() {
-    const sent = []
-    return {
-      sent,
-      writeSSE: (m) => {
-        sent.push(m)
-        return Promise.resolve()
-      },
-    }
-  }
-
   it('eventos nombrados <dominio>.changed con id monótono creciente', () => {
     const hub = createHub(5)
     const s = fakeStream()
@@ -254,7 +248,9 @@ describe('log-ops: redacción PII y wide events', () => {
   })
 
   it('redact: Error → name+message sin stack (nivel info)', () => {
-    const out = redact({ error: new Error('fallo x') })
+    const out = redact({ error: new Error('fallo x') }) as {
+      error: { name: string; message: string; stack?: string }
+    }
     expect(out.error.name).toBe('Error')
     expect(out.error.message).toBe('fallo x')
     expect(out.error.stack).toBeUndefined()
