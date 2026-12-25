@@ -1,13 +1,13 @@
 // demo.test.js — modo demo: BD separada, seed determinista, toggle 403,
 // sesión demo marcada con {demo:true}.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginDemo, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginDemo, loginUser, jsonReq, json } from './helpers.js'
 
 describe('modo demo', () => {
   it('POST /api/auth/demo crea sesión demo y /me la marca con demo:true', async () => {
     const { app } = await makeInstance()
     const auth = await loginDemo(app)
-    const me = await (await app.request('/api/auth/me', { headers: { cookie: auth.cookie } })).json()
+    const me = await json(await app.request('/api/auth/me', { headers: { cookie: auth.cookie } }))
     expect(me.demo).toBe(true)
     expect(me.user.username).toBe('demo')
   })
@@ -15,7 +15,7 @@ describe('modo demo', () => {
   it('el dataset demo está sembrado (mockup) y separado de producción', async () => {
     const { app } = await makeInstance()
     const demo = await loginDemo(app)
-    const boot = await (await app.request('/api/bootstrap', { headers: { cookie: demo.cookie } })).json()
+    const boot = await json(await app.request('/api/bootstrap', { headers: { cookie: demo.cookie } }))
 
     expect(boot.users.map((u) => u.username).sort()).toEqual(['demo', 'jordi', 'mar'])
     expect(boot.projects.map((p) => p.name)).toEqual(['Casa', 'Trabajo', 'Viaje a Lisboa', 'Huerto'])
@@ -38,15 +38,15 @@ describe('modo demo', () => {
     expect(t2.counts.comments).toBeGreaterThanOrEqual(3)
     expect(t2.counts.attachments).toBe(2)
     expect(t2.labels.map((l) => l.name).sort()).toEqual(['Admin', 'Urgente'])
-    const detail = await (
+    const detail = await json(
       await app.request(`/api/tasks/${t2.id}`, { headers: { cookie: demo.cookie } })
-    ).json()
+    )
     expect(detail.task.description.length).toBeGreaterThan(50)
     expect(detail.activity.length).toBeGreaterThanOrEqual(5)
     expect(detail.activity.some((e) => e.type === 'moved' && e.data.from === 'nuevo')).toBe(true)
 
     const admin = await loginAdmin(app)
-    const prodBoot = await (await app.request('/api/bootstrap', { headers: { cookie: admin.cookie } })).json()
+    const prodBoot = await json(await app.request('/api/bootstrap', { headers: { cookie: admin.cookie } }))
     expect(prodBoot.tasks).toHaveLength(0)
     expect(prodBoot.projects).toHaveLength(0)
     expect(prodBoot.users).toHaveLength(1)
@@ -71,18 +71,18 @@ describe('modo demo', () => {
     const { app } = await makeInstance()
     const admin = await loginAdmin(app)
 
-    const pub = await (await app.request('/api/settings/demo')).json()
+    const pub = await json(await app.request('/api/settings/demo'))
     expect(pub.demo_enabled).toBe(true)
 
     const off = await app.request('/api/settings/demo', jsonReq(admin, 'PUT', { enabled: false }))
     expect(off.status).toBe(200)
-    expect((await off.json()).demo_enabled).toBe(false)
+    expect((await json(off)).demo_enabled).toBe(false)
 
     const denied = await app.request('/api/auth/demo', { method: 'POST' })
     expect(denied.status).toBe(403)
-    expect((await denied.json()).error.code).toBe('AUTH_DEMO_DISABLED')
+    expect((await json(denied)).error.code).toBe('AUTH_DEMO_DISABLED')
 
-    const pub2 = await (await app.request('/api/settings/demo')).json()
+    const pub2 = await json(await app.request('/api/settings/demo'))
     expect(pub2.demo_enabled).toBe(false)
 
     const on = await app.request('/api/settings/demo', jsonReq(admin, 'PUT', { enabled: true }))
@@ -103,7 +103,7 @@ describe('modo demo', () => {
   it('las mutaciones en demo se rechazan (solo lectura): 403 DEMO_READ_ONLY', async () => {
     const { app } = await makeInstance()
     const demo = await loginDemo(app)
-    const boot = await (await app.request('/api/bootstrap', { headers: { cookie: demo.cookie } })).json()
+    const boot = await json(await app.request('/api/bootstrap', { headers: { cookie: demo.cookie } }))
     const taskId = boot.tasks[0].id
     const projectId = boot.projects[0].id
 
@@ -116,7 +116,7 @@ describe('modo demo', () => {
     ]) {
       const res = await app.request(url, jsonReq(demo, 'POST', body))
       expect(res.status, `POST ${url}`).toBe(403)
-      expect((await res.json()).error.code).toBe('DEMO_READ_ONLY')
+      expect((await json(res)).error.code).toBe('DEMO_READ_ONLY')
     }
 
     // PATCH tarea y mover
@@ -127,11 +127,11 @@ describe('modo demo', () => {
     expect((await app.request(`/api/tasks/${taskId}`, jsonReq(demo, 'DELETE'))).status).toBe(403)
 
     // La BD demo queda intacta (sigue habiendo 15 tareas) y producción vacía.
-    const boot2 = await (await app.request('/api/bootstrap', { headers: { cookie: demo.cookie } })).json()
+    const boot2 = await json(await app.request('/api/bootstrap', { headers: { cookie: demo.cookie } }))
     expect(boot2.tasks).toHaveLength(15)
 
     const admin = await loginAdmin(app)
-    const prodBoot = await (await app.request('/api/bootstrap', { headers: { cookie: admin.cookie } })).json()
+    const prodBoot = await json(await app.request('/api/bootstrap', { headers: { cookie: admin.cookie } }))
     expect(prodBoot.tasks).toHaveLength(0)
   })
 
@@ -142,7 +142,7 @@ describe('modo demo', () => {
     // GET funciona: bootstrap, detalle de tarea, actividad
     const boot = await app.request('/api/bootstrap', { headers: { cookie: demo.cookie } })
     expect(boot.status).toBe(200)
-    const taskId = (await boot.json()).tasks[0].id
+    const taskId = (await json(boot)).tasks[0].id
     expect((await app.request(`/api/tasks/${taskId}`, { headers: { cookie: demo.cookie } })).status).toBe(200)
     expect((await app.request('/api/activity', { headers: { cookie: demo.cookie } })).status).toBe(200)
 

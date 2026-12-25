@@ -1,7 +1,7 @@
 // tasks.test.js — CRUD de tareas, mover con reorden de posiciones en
 // transacción, registro de activity_events y detalle paginado.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
 
 async function setup() {
   const inst = await makeInstance({ seedDemoData: false })
@@ -10,19 +10,19 @@ async function setup() {
     '/api/projects',
     jsonReq(auth, 'POST', { name: 'Casa', emoji: '🏠', color: 'sky' })
   )
-  const project = (await proj.json()).project
+  const project = (await json(proj)).project
   return { ...inst, auth, project }
 }
 
 async function createTask(app, auth, project_id, title, extra = {}) {
   const res = await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id, title, ...extra }))
   expect(res.status).toBe(201)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 async function positions(app, auth, column) {
   const res = await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })
-  const boot = await res.json()
+  const boot = await json(res)
   return boot.tasks
     .filter((t) => t.column === column)
     .sort((a, b) => a.position - b.position)
@@ -38,7 +38,7 @@ describe('tasks', () => {
     expect(t1.position).toBe(0)
     expect(t2.position).toBe(1)
 
-    const detail = await (await app.request(`/api/tasks/${t1.id}`, { headers: { cookie: auth.cookie } })).json()
+    const detail = await json(await app.request(`/api/tasks/${t1.id}`, { headers: { cookie: auth.cookie } }))
     expect(detail.activity).toHaveLength(1)
     expect(detail.activity[0].type).toBe('created')
   })
@@ -75,7 +75,7 @@ describe('tasks', () => {
       jsonReq(auth, 'POST', { column: 'encurso', position: 0 })
     )
     expect(res.status).toBe(200)
-    const moved = (await res.json()).task
+    const moved = (await json(res)).task
     expect(moved.column).toBe('encurso')
     expect(moved.position).toBe(0)
 
@@ -87,7 +87,7 @@ describe('tasks', () => {
     expect(await positions(app, auth, 'encurso')).toEqual([{ title: 'B', position: 0 }])
 
     // evento moved con {from, to}
-    const detail = await (await app.request(`/api/tasks/${b.id}`, { headers: { cookie: auth.cookie } })).json()
+    const detail = await json(await app.request(`/api/tasks/${b.id}`, { headers: { cookie: auth.cookie } }))
     const movedEv = detail.activity.find((e) => e.type === 'moved')
     expect(movedEv.data).toEqual({ from: 'nuevo', to: 'encurso' })
     void a
@@ -104,7 +104,7 @@ describe('tasks', () => {
       jsonReq(auth, 'POST', { column: 'nuevo', position: 99 })
     )
     expect(res.status).toBe(200)
-    expect((await res.json()).task.position).toBe(1)
+    expect((await json(res)).task.position).toBe(1)
   })
 
   it('PATCH registra un activity_event por cada campo cambiado', async () => {
@@ -121,7 +121,7 @@ describe('tasks', () => {
     )
     expect(res.status).toBe(200)
 
-    const detail = await (await app.request(`/api/tasks/${t.id}`, { headers: { cookie: auth.cookie } })).json()
+    const detail = await json(await app.request(`/api/tasks/${t.id}`, { headers: { cookie: auth.cookie } }))
     const types = detail.activity.map((e) => e.type).sort()
     expect(types).toEqual(['created', 'description', 'due', 'priority', 'title'])
     const pr = detail.activity.find((e) => e.type === 'priority')
@@ -130,11 +130,11 @@ describe('tasks', () => {
 
   it('PATCH de asignación y etiquetas (assignee existe, labels se reemplazan)', async () => {
     const { app, auth, project } = await setup()
-    const me = await (await app.request('/api/auth/me', { headers: { cookie: auth.cookie } })).json()
+    const me = await json(await app.request('/api/auth/me', { headers: { cookie: auth.cookie } }))
     const label = (
-      await (
+      await json(
         await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'Urgente', color: 'rose' }))
-      ).json()
+      )
     ).label
     const t = await createTask(app, auth, project.id, 'Con etiquetas')
     const res = await app.request(
@@ -142,7 +142,7 @@ describe('tasks', () => {
       jsonReq(auth, 'PATCH', { assignee_id: me.user.id, labels: [label.id] })
     )
     expect(res.status).toBe(200)
-    const task = (await res.json()).task
+    const task = (await json(res)).task
     expect(task.assignee.username).toBe('admin')
     expect(task.labels).toHaveLength(1)
     expect(task.labels[0].name).toBe('Urgente')
@@ -158,7 +158,7 @@ describe('tasks', () => {
   it('PATCH cambia el proyecto y registra evento project; proyecto inexistente → 404', async () => {
     const { app, auth, project } = await setup()
     const other = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Oficina', emoji: '🏢', color: 'violet' }))).json()
+      await json(await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Oficina', emoji: '🏢', color: 'violet' })))
     ).project
     const t = await createTask(app, auth, project.id, 'Viajar')
 
@@ -167,10 +167,10 @@ describe('tasks', () => {
       jsonReq(auth, 'PATCH', { project_id: other.id })
     )
     expect(res.status).toBe(200)
-    const task = (await res.json()).task
+    const task = (await json(res)).task
     expect(task.project_id).toBe(other.id)
 
-    const detail = await (await app.request(`/api/tasks/${t.id}`, { headers: { cookie: auth.cookie } })).json()
+    const detail = await json(await app.request(`/api/tasks/${t.id}`, { headers: { cookie: auth.cookie } }))
     const ev = detail.activity.find((e) => e.type === 'project')
     expect(ev).toBeDefined()
     expect(ev.data).toEqual({ from: project.id, to: other.id })
@@ -201,7 +201,7 @@ describe('tasks', () => {
       jsonReq(auth, 'POST', { body: 'Primer comentario' })
     )
     expect(res.status).toBe(201)
-    const detail = await (await app.request(`/api/tasks/${t.id}`, { headers: { cookie: auth.cookie } })).json()
+    const detail = await json(await app.request(`/api/tasks/${t.id}`, { headers: { cookie: auth.cookie } }))
     expect(detail.comments).toHaveLength(1)
     expect(detail.comments[0].body).toBe('Primer comentario')
     expect(detail.comments[0].username).toBe('admin')
@@ -214,7 +214,7 @@ describe('tasks', () => {
     const t = await createTask(app, auth, project.id, 'Contada')
     await app.request(`/api/tasks/${t.id}/comments`, jsonReq(auth, 'POST', { body: 'hola' }))
     const res = await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })
-    const boot = await res.json()
+    const boot = await json(res)
     expect(boot.projects[0].counts).toEqual({ nuevo: 1, encurso: 0, hecho: 0 })
     expect(boot.tasks[0].counts.comments).toBe(1)
     expect(boot.tasks[0].counts.attachments).toBe(0)
@@ -223,10 +223,10 @@ describe('tasks', () => {
   it('bootstrap expone done_at: null al crear y epoch al mover a hecho', async () => {
     const { app, auth, project } = await setup()
     const t = await createTask(app, auth, project.id, 'Con done_at')
-    const boot1 = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
+    const boot1 = await json(await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } }))
     expect(boot1.tasks[0].done_at).toBeNull()
     await app.request(`/api/tasks/${t.id}/move`, jsonReq(auth, 'POST', { column: 'hecho', position: 0 }))
-    const boot2 = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
+    const boot2 = await json(await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } }))
     expect(boot2.tasks[0].done_at).toBeGreaterThan(0)
   })
 
@@ -238,7 +238,7 @@ describe('tasks', () => {
       jsonReq(auth, 'POST', { column: 'hecho', position: 0 })
     )
     const res = await app.request('/api/activity?limit=1', { headers: { cookie: auth.cookie } })
-    const body = await res.json()
+    const body = await json(res)
     expect(body.items).toHaveLength(1)
     expect(body.hasMore).toBe(true)
     expect(body.nextCursor).toBeTruthy()
@@ -247,9 +247,9 @@ describe('tasks', () => {
     expect(body.items[0].project_name).toBe('Casa')
     expect(body.items[0].username).toBe('admin')
 
-    const page2 = await (
+    const page2 = await json(
       await app.request(`/api/activity?limit=1&cursor=${encodeURIComponent(body.nextCursor)}`, { headers: { cookie: auth.cookie } })
-    ).json()
+    )
     expect(page2.items).toHaveLength(1)
     expect(page2.items[0].type).toBe('created')
     expect(page2.hasMore).toBe(false)
@@ -297,7 +297,7 @@ describe('tasks', () => {
     const t = await createTask(app, auth, project.id, 'Privada')
     await app.request('/api/users', jsonReq(auth, 'POST', { username: 'otro', password: 'otro1234567' }))
     const login = await app.request('/api/auth/login', jsonReq(null, 'POST', { username: 'otro', password: 'otro1234567' }))
-    const body = await login.json()
+    const body = await json(login)
     const otro = { cookie: login.headers.get('set-cookie').split(';')[0], csrfToken: body.csrfToken ?? null }
     const res = await app.request(`/api/tasks/${t.id}/done-and-archive`, jsonReq(otro, 'POST', {}))
     expect(res.status).toBe(403)
@@ -307,7 +307,7 @@ describe('tasks', () => {
     const { app, auth, project } = await setup()
     const bad1 = await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: '' }))
     expect(bad1.status).toBe(422)
-    expect((await bad1.json()).error.code).toBe('VALIDATION_FAILED')
+    expect((await json(bad1)).error.code).toBe('VALIDATION_FAILED')
     const t = await createTask(app, auth, project.id, 'Fecha')
     const bad2 = await app.request(`/api/tasks/${t.id}`, jsonReq(auth, 'PATCH', { due_date: '31-12-2026' }))
     expect(bad2.status).toBe(422)

@@ -3,7 +3,7 @@
 // por decisión, resumen y la migración de gam_points_ledger (decision_id
 // nullable, task_id deja de ser NOT NULL sin perder filas).
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
 import { migrateSchema, SCHEMA } from '../src/db.js'
 
 const PASS = 'passwd1234567'
@@ -18,7 +18,7 @@ async function createUser(app, admin, username) {
 }
 
 async function userId(app, session) {
-  return (await (await app.request('/api/auth/me', { headers: { cookie: session.cookie } })).json()).user.id
+  return (await json(await app.request('/api/auth/me', { headers: { cookie: session.cookie } }))).user.id
 }
 
 async function makeInstanceWithProject() {
@@ -29,7 +29,7 @@ async function makeInstanceWithProject() {
     jsonReq(admin, 'POST', { name: 'Casa', emoji: 'house', color: 'sky' })
   )
   expect(proj.status).toBe(201)
-  const project = (await proj.json()).project
+  const project = (await json(proj)).project
   return { ...inst, admin, project }
 }
 
@@ -55,7 +55,7 @@ async function createDecision(app, session, projectId, title = '¿Qué comemos?'
     jsonReq(session, 'POST', { project_id: projectId, title })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).decision
+  return (await json(res)).decision
 }
 
 async function createSolution(app, session, decisionId, title = 'Pizza') {
@@ -64,7 +64,7 @@ async function createSolution(app, session, decisionId, title = 'Pizza') {
     jsonReq(session, 'POST', { title })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).solution
+  return (await json(res)).solution
 }
 
 async function choose(app, session, decisionId, solutionId) {
@@ -88,7 +88,7 @@ async function unvote(app, session, decisionId) {
 async function summary(app, session) {
   const res = await app.request('/api/gamification/summary', { headers: { cookie: session.cookie } })
   expect(res.status).toBe(200)
-  return res.json()
+  return json(res)
 }
 
 function balanceOf(s, username) {
@@ -103,7 +103,7 @@ async function createTask(app, session, projectId, title) {
     jsonReq(session, 'POST', { project_id: projectId, title })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 async function moveTask(app, session, id, column, position = 0) {

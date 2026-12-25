@@ -1,6 +1,6 @@
 // audit.test.js — audit log de acciones admin: registro y consulta.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, loginUser } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, loginUser, json } from './helpers.js'
 
 describe('audit log admin', () => {
   it('GET /api/admin/audit → 403 sin admin, 200 con admin', async () => {
@@ -19,7 +19,7 @@ describe('audit log admin', () => {
     const auth = await loginAdmin(app)
     await app.request('/api/users', jsonReq(auth, 'POST', { username: 'maria', password: 'maria1234567' }))
     const res = await app.request('/api/admin/audit', { headers: { cookie: auth.cookie } })
-    const body = await res.json()
+    const body = await json(res)
     const entry = body.items.find((i) => i.action === 'user_created')
     expect(entry).toBeTruthy()
     expect(entry.data.username).toBe('maria')
@@ -30,10 +30,10 @@ describe('audit log admin', () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
     const created = await app.request('/api/users', jsonReq(auth, 'POST', { username: 'temp', password: 'temp1234567' }))
-    const userId = (await created.json()).user.id
+    const userId = (await json(created)).user.id
     await app.request(`/api/users/${userId}`, jsonReq(auth, 'DELETE'))
     const res = await app.request('/api/admin/audit', { headers: { cookie: auth.cookie } })
-    const body = await res.json()
+    const body = await json(res)
     const entry = body.items.find((i) => i.action === 'user_deleted')
     expect(entry).toBeTruthy()
     expect(entry.data.username).toBe('temp')
@@ -43,10 +43,10 @@ describe('audit log admin', () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
     const created = await app.request('/api/users', jsonReq(auth, 'POST', { username: 'role-test', password: 'role1234567' }))
-    const userId = (await created.json()).user.id
+    const userId = (await json(created)).user.id
     await app.request(`/api/users/${userId}/role`, jsonReq(auth, 'PUT', { role: 'admin' }))
     const res = await app.request('/api/admin/audit', { headers: { cookie: auth.cookie } })
-    const body = await res.json()
+    const body = await json(res)
     const entry = body.items.find((i) => i.action === 'user_role_changed')
     expect(entry).toBeTruthy()
     expect(entry.data.from).toBe('user')
@@ -57,10 +57,10 @@ describe('audit log admin', () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
     const created = await app.request('/api/users', jsonReq(auth, 'POST', { username: 'resetpw', password: 'old1234567' }))
-    const userId = (await created.json()).user.id
+    const userId = (await json(created)).user.id
     await app.request(`/api/users/${userId}/password`, jsonReq(auth, 'PUT', { password: 'new4567890' }))
     const res = await app.request('/api/admin/audit', { headers: { cookie: auth.cookie } })
-    const body = await res.json()
+    const body = await json(res)
     const entry = body.items.find((i) => i.action === 'user_password_reset')
     expect(entry).toBeTruthy()
     expect(entry.target_id).toBe(userId)
@@ -77,7 +77,7 @@ describe('audit log admin', () => {
       archive_after_days: 7,
     }))
     const res = await app.request('/api/admin/audit', { headers: { cookie: auth.cookie } })
-    const body = await res.json()
+    const body = await json(res)
     const entry = body.items.find((i) => i.action === 'server_settings_changed')
     expect(entry).toBeTruthy()
     expect(entry.data.backup_retention_days).toBe(14)
@@ -89,11 +89,11 @@ describe('audit log admin', () => {
     for (let i = 0; i < 5; i++) {
       await app.request('/api/users', jsonReq(auth, 'POST', { username: `u${i}`, password: 'pass1234567' }))
     }
-    const page1 = await (await app.request('/api/admin/audit?limit=2', { headers: { cookie: auth.cookie } })).json()
+    const page1 = await json(await app.request('/api/admin/audit?limit=2', { headers: { cookie: auth.cookie } }))
     expect(page1.items).toHaveLength(2)
     expect(page1.hasMore).toBe(true)
     expect(page1.nextCursor).toBeTruthy()
-    const page2 = await (await app.request(`/api/admin/audit?limit=2&cursor=${encodeURIComponent(page1.nextCursor)}`, { headers: { cookie: auth.cookie } })).json()
+    const page2 = await json(await app.request(`/api/admin/audit?limit=2&cursor=${encodeURIComponent(page1.nextCursor)}`, { headers: { cookie: auth.cookie } }))
     expect(page2.items).toHaveLength(2)
     const ids1 = page1.items.map((i) => i.id)
     const ids2 = page2.items.map((i) => i.id)

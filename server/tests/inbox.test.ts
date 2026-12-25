@@ -2,7 +2,7 @@
 // visibilidad de miembros, tareas sin proyecto, subtareas al crear y
 // protección frente a renombrar/borrar/cambiar miembros.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
 import { ensureInbox } from '../src/db.js'
 
 async function setup() {
@@ -15,7 +15,7 @@ async function setup() {
 describe('inbox (Sin proyecto)', () => {
   it('el bootstrap expone el inbox marcado y con el admin como miembro', async () => {
     const { app, auth, inboxId } = await setup()
-    const boot = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
+    const boot = await json(await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } }))
     const inbox = boot.projects.find((p) => p.id === inboxId)
     expect(inbox).toBeTruthy()
     expect(inbox.is_inbox).toBe(true)
@@ -36,7 +36,7 @@ describe('inbox (Sin proyecto)', () => {
       jsonReq(auth, 'POST', { project_id: inboxId, title: 'Tarea suelta' })
     )
     expect(res.status).toBe(201)
-    expect((await res.json()).task.project_id).toBe(inboxId)
+    expect((await json(res)).task.project_id).toBe(inboxId)
   })
 
   it('las subtareas enviadas al crear la tarea se persisten', async () => {
@@ -50,10 +50,10 @@ describe('inbox (Sin proyecto)', () => {
       })
     )
     expect(res.status).toBe(201)
-    const task = (await res.json()).task
-    const detail = await (
+    const task = (await json(res)).task
+    const detail = await json(
       await app.request(`/api/tasks/${task.id}`, { headers: { cookie: auth.cookie } })
-    ).json()
+    )
     expect(detail.subtasks).toHaveLength(2)
     expect(detail.subtasks.map((s) => s.title)).toEqual(['Paso uno', 'Paso dos'])
     expect(detail.subtasks.every((s) => s.done === 0)).toBe(true)
@@ -67,18 +67,18 @@ describe('inbox (Sin proyecto)', () => {
       jsonReq(auth, 'PATCH', { name: 'Otro nombre' })
     )
     expect(patch.status).toBe(403)
-    expect((await patch.json()).error.code).toBe('PROJECT_INBOX')
+    expect((await json(patch)).error.code).toBe('PROJECT_INBOX')
 
     const del = await app.request(`/api/projects/${inboxId}`, jsonReq(auth, 'DELETE'))
     expect(del.status).toBe(403)
-    expect((await del.json()).error.code).toBe('PROJECT_INBOX')
+    expect((await json(del)).error.code).toBe('PROJECT_INBOX')
 
     const members = await app.request(
       `/api/projects/${inboxId}/members`,
       jsonReq(auth, 'PUT', { member_ids: [] })
     )
     expect(members.status).toBe(403)
-    expect((await members.json()).error.code).toBe('PROJECT_INBOX')
+    expect((await json(members)).error.code).toBe('PROJECT_INBOX')
   })
 
   it('un usuario nuevo entra automáticamente en el inbox', async () => {
@@ -93,7 +93,7 @@ describe('inbox (Sin proyecto)', () => {
       })
     )
     expect(created.status).toBe(201)
-    const boot = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
+    const boot = await json(await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } }))
     const inbox = boot.projects.find((p) => p.id === inboxId)
     expect(inbox.members.some((m) => m.username === 'ana')).toBe(true)
   })

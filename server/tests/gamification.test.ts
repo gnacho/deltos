@@ -2,7 +2,7 @@
 // bonus por prioridad, anti-farming 23 h, reversión al salir de hecho),
 // recompensas y canjes, y el resumen (saldo, semana, racha).
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
 
 async function setup() {
   const inst = await makeInstance({ seedDemoData: false })
@@ -11,7 +11,7 @@ async function setup() {
     '/api/projects',
     jsonReq(auth, 'POST', { name: 'Casa', emoji: '🏠', color: 'sky' })
   )
-  const project = (await proj.json()).project
+  const project = (await json(proj)).project
   return { ...inst, auth, project }
 }
 
@@ -21,7 +21,7 @@ async function createTask(app, auth, project_id, title, extra = {}) {
     jsonReq(auth, 'POST', { project_id, title, ...extra })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 async function moveTask(app, auth, id, column, position = 0) {
@@ -36,7 +36,7 @@ async function moveTask(app, auth, id, column, position = 0) {
 async function summary(app, auth) {
   const res = await app.request('/api/gamification/summary', { headers: { cookie: auth.cookie } })
   expect(res.status).toBe(200)
-  return res.json()
+  return json(res)
 }
 
 describe('gamificación', () => {
@@ -136,15 +136,15 @@ describe('gamificación', () => {
     )
     expect(created.status).toBe(201)
     expect(created.headers.get('location')).toMatch(/^\/api\/rewards\//)
-    const reward = (await created.json()).reward
+    const reward = (await json(created)).reward
     expect(reward.emoji).toBe('🍕')
 
-    const list = await (await app.request('/api/rewards', { headers: { cookie: auth.cookie } })).json()
+    const list = await json(await app.request('/api/rewards', { headers: { cookie: auth.cookie } }))
     expect(list.rewards).toHaveLength(1)
 
     const del = await app.request(`/api/rewards/${reward.id}`, jsonReq(auth, 'DELETE'))
     expect(del.status).toBe(204)
-    const list2 = await (await app.request('/api/rewards', { headers: { cookie: auth.cookie } })).json()
+    const list2 = await json(await app.request('/api/rewards', { headers: { cookie: auth.cookie } }))
     expect(list2.rewards).toHaveLength(0)
 
     const delAgain = await app.request(`/api/rewards/${reward.id}`, jsonReq(auth, 'DELETE'))
@@ -160,21 +160,21 @@ describe('gamificación', () => {
       '/api/rewards',
       jsonReq(auth, 'POST', { title: 'Café', cost: 5 })
     )
-    const reward = (await created.json()).reward
+    const reward = (await json(created)).reward
 
     const redeem = await app.request(
       `/api/rewards/${reward.id}/redeem`,
       jsonReq(auth, 'POST', {})
     )
     expect(redeem.status).toBe(201)
-    expect((await redeem.json()).balance).toBe(2)
+    expect((await json(redeem)).balance).toBe(2)
 
     const again = await app.request(
       `/api/rewards/${reward.id}/redeem`,
       jsonReq(auth, 'POST', {})
     )
     expect(again.status).toBe(400)
-    expect((await again.json()).error.code).toBe('INSUFFICIENT_POINTS')
+    expect((await json(again)).error.code).toBe('INSUFFICIENT_POINTS')
 
     const s = await summary(app, auth)
     expect(s.users[0].balance).toBe(2)
@@ -213,13 +213,13 @@ describe('gamificación', () => {
       '/api/rewards',
       jsonReq(auth, 'POST', { title: 'Caro', cost: 10 })
     )
-    const reward = (await created.json()).reward
+    const reward = (await json(created)).reward
 
     const redeem = await app.request(
       `/api/rewards/${reward.id}/redeem`,
       jsonReq(auth, 'POST', {})
     )
     expect(redeem.status).toBe(400)
-    expect((await redeem.json()).error.code).toBe('INSUFFICIENT_POINTS')
+    expect((await json(redeem)).error.code).toBe('INSUFFICIENT_POINTS')
   })
 })

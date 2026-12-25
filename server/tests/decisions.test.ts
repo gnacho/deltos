@@ -1,7 +1,7 @@
 // decisions.test.js - módulo "Decisiones": CRUD, permisos, voto, choose/reopen,
 // soft-delete/cascade y SSE `decision.changed`.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
 
 const PASS = 'passwd1234567'
 
@@ -15,7 +15,7 @@ async function createUser(app, admin, username) {
 }
 
 async function userId(app, session) {
-  return (await (await app.request('/api/auth/me', { headers: { cookie: session.cookie } })).json()).user.id
+  return (await json(await app.request('/api/auth/me', { headers: { cookie: session.cookie } }))).user.id
 }
 
 async function makeDecisionsInstance() {
@@ -26,7 +26,7 @@ async function makeDecisionsInstance() {
     jsonReq(admin, 'POST', { name: 'Casa', emoji: 'house', color: 'sky' })
   )
   expect(projectRes.status).toBe(201)
-  const projectId = (await projectRes.json()).project.id
+  const projectId = (await json(projectRes)).project.id
   return { ...inst, admin, projectId }
 }
 
@@ -36,7 +36,7 @@ async function createDecision(app, session, extra = {}) {
     jsonReq(session, 'POST', { project_id: extra.project_id, title: '¿Qué comemos?', ...extra })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).decision
+  return (await json(res)).decision
 }
 
 async function createSolution(app, session, decisionId, extra = {}) {
@@ -45,7 +45,7 @@ async function createSolution(app, session, decisionId, extra = {}) {
     jsonReq(session, 'POST', { title: 'Pizza', ...extra })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).solution
+  return (await json(res)).solution
 }
 
 describe('decisiones - CRUD básico y permisos', () => {
@@ -55,13 +55,13 @@ describe('decisiones - CRUD básico y permisos', () => {
     expect(d.status).toBe('open')
     expect(d.title).toBe('¿Qué comemos?')
 
-    const list = await (await app.request('/api/decisions', { headers: { cookie: admin.cookie } })).json()
+    const list = await json(await app.request('/api/decisions', { headers: { cookie: admin.cookie } }))
     expect(list.decisions.map((x) => x.id)).toContain(d.id)
     const row = list.decisions.find((x) => x.id === d.id)
     expect(row.created_by_username).toBe('admin')
     expect(row.counts.solutions).toBe(0)
 
-    const detail = await (await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })).json()
+    const detail = await json(await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } }))
     expect(detail.decision.id).toBe(d.id)
     expect(detail.solutions).toEqual([])
     expect(detail.comments).toEqual([])
@@ -74,7 +74,7 @@ describe('decisiones - CRUD básico y permisos', () => {
 
     const getList = await app.request('/api/decisions', { headers: { cookie: extra.cookie } })
     expect(getList.status).toBe(200)
-    expect((await getList.json()).decisions).toEqual([])
+    expect((await json(getList)).decisions).toEqual([])
 
     const gets = [
       ['GET', `/api/decisions/${d.id}`, undefined],
@@ -102,7 +102,7 @@ describe('decisiones - CRUD básico y permisos', () => {
       jsonReq(admin, 'PATCH', { title: 'Nuevo título', description: 'matizada' })
     )
     expect(res.status).toBe(200)
-    expect((await res.json()).decision.title).toBe('Nuevo título')
+    expect((await json(res)).decision.title).toBe('Nuevo título')
     const evs = prod
       .prepare('SELECT type FROM decision_activity_events WHERE decision_id = ? ORDER BY created_at')
       .all(d.id)
@@ -125,7 +125,7 @@ describe('decisiones - voto', () => {
     )
     expect(vote.status).toBe(200)
 
-    let detail = await (await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })).json()
+    let detail = await json(await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } }))
     expect(detail.solutions.find((s) => s.id === s1.id).votes).toBe(1)
     expect(detail.solutions.find((s) => s.id === s1.id).my_vote).toBe(true)
 
@@ -134,14 +134,14 @@ describe('decisiones - voto', () => {
       `/api/decisions/${d.id}/vote`,
       jsonReq(admin, 'PUT', { solution_id: s2.id })
     )
-    detail = await (await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })).json()
+    detail = await json(await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } }))
     expect(detail.solutions.find((s) => s.id === s1.id).votes).toBe(0)
     expect(detail.solutions.find((s) => s.id === s2.id).votes).toBe(1)
     expect(detail.solutions.find((s) => s.id === s2.id).my_vote).toBe(true)
 
     // retirar el voto
     await app.request(`/api/decisions/${d.id}/vote`, jsonReq(admin, 'DELETE'))
-    detail = await (await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })).json()
+    detail = await json(await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } }))
     expect(detail.solutions.every((s) => s.votes === 0)).toBe(true)
     expect(detail.solutions.every((s) => s.my_vote === false)).toBe(true)
   })
@@ -159,7 +159,7 @@ describe('decisiones - voto', () => {
       jsonReq(admin, 'PUT', { solution_id: s1.id })
     )
     expect(vote.status).toBe(409)
-    expect((await vote.json()).error.code).toBe('DECISION_NOT_OPEN')
+    expect((await json(vote)).error.code).toBe('DECISION_NOT_OPEN')
   })
 })
 
@@ -190,14 +190,14 @@ describe('decisiones - choose / reopen', () => {
       jsonReq(admin, 'POST', { solution_id: otherSol.id })
     )
     expect(bad.status).toBe(404)
-    expect((await bad.json()).error.code).toBe('SOLUTION_NOT_FOUND')
+    expect((await json(bad)).error.code).toBe('SOLUTION_NOT_FOUND')
 
     const ok = await app.request(
       `/api/decisions/${d.id}/choose`,
       jsonReq(admin, 'POST', { solution_id: s1.id })
     )
     expect(ok.status).toBe(200)
-    const body = await ok.json()
+    const body = await json(ok)
     expect(body.decision.status).toBe('decided')
     expect(body.decision.chosen_solution_id).toBe(s1.id)
   })
@@ -210,7 +210,7 @@ describe('decisiones - choose / reopen', () => {
       jsonReq(admin, 'POST', {})
     )
     expect(close.status).toBe(200)
-    let body = await close.json()
+    let body = await json(close)
     expect(body.decision.status).toBe('decided')
     expect(body.decision.chosen_solution_id).toBeNull()
 
@@ -219,7 +219,7 @@ describe('decisiones - choose / reopen', () => {
       jsonReq(admin, 'POST', {})
     )
     expect(reopen.status).toBe(200)
-    body = await reopen.json()
+    body = await json(reopen)
     expect(body.decision.status).toBe('open')
     expect(body.decision.decided_at).toBeNull()
   })
@@ -237,7 +237,7 @@ describe('decisiones - choose / reopen', () => {
       jsonReq(admin, 'DELETE')
     )
     expect(del.status).toBe(204)
-    const detail = await (await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })).json()
+    const detail = await json(await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } }))
     expect(detail.decision.status).toBe('open')
     expect(detail.decision.chosen_solution_id).toBeNull()
   })
@@ -261,7 +261,7 @@ describe('decisiones - soft delete y cascade', () => {
     expect(del.status).toBe(204)
 
     // no aparece en la lista
-    const list = await (await app.request('/api/decisions', { headers: { cookie: admin.cookie } })).json()
+    const list = await json(await app.request('/api/decisions', { headers: { cookie: admin.cookie } }))
     expect(list.decisions.map((x) => x.id)).not.toContain(d.id)
     // la fila sigue en BD (soft delete)
     expect(prod.prepare('SELECT id FROM decisions WHERE id = ?').get(d.id)).toBeTruthy()
@@ -289,7 +289,7 @@ describe('decisiones - SSE', () => {
     expect(s.sent.length).toBe(1)
     expect(s.sent[0].event).toBe('decision.changed')
 
-    const d = (await (await app.request('/api/decisions', { headers: { cookie: admin.cookie } })).json()).decisions[0]
+    const d = (await json(await app.request('/api/decisions', { headers: { cookie: admin.cookie } }))).decisions[0]
     const before = s.sent.length
 
     await app.request(`/api/decisions/${d.id}`, jsonReq(admin, 'PATCH', { title: 'cambiado' }))

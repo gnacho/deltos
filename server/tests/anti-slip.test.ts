@@ -1,6 +1,6 @@
 // anti-slip.test.js — contador de aplazamientos y "la hago hoy" (issue #255).
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, loginUser } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, loginUser, json } from './helpers.js'
 
 async function setup() {
   const { app } = await makeInstance()
@@ -9,7 +9,7 @@ async function setup() {
     '/api/projects',
     jsonReq(auth, 'POST', { name: 'Anti-slip', emoji: '', color: 'sky' }),
   )
-  const project = (await projRes.json()).project
+  const project = (await json(projRes)).project
   return { app, auth, project }
 }
 
@@ -19,7 +19,7 @@ async function mkTask(app, auth, project, title) {
     jsonReq(auth, 'POST', { project_id: project.id, title }),
   )
   expect(res.status).toBe(201)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 async function patchDue(app, auth, task, due) {
@@ -28,7 +28,7 @@ async function patchDue(app, auth, task, due) {
     jsonReq(auth, 'PATCH', { due_date: due }),
   )
   expect(res.status).toBe(200)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 async function doToday(app, auth, task) {
@@ -37,7 +37,7 @@ async function doToday(app, auth, task) {
     jsonReq(auth, 'POST', {}),
   )
   expect(res.status).toBe(200)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 async function move(app, auth, task, column) {
@@ -54,7 +54,7 @@ async function slipsOf(app, auth, task) {
     headers: { cookie: auth.cookie },
   })
   expect(res.status).toBe(200)
-  const body = await res.json()
+  const body = await json(res)
   return body.task.slips
 }
 
@@ -126,14 +126,14 @@ describe('umbral anti-procrastination en el perfil', () => {
   it('expone anti_slip_threshold por defecto 3 y admite 0-10', async () => {
     const { app, auth } = await setup()
     const me = await app.request('/api/auth/me', { headers: { cookie: auth.cookie } })
-    expect((await me.json()).user.anti_slip_threshold).toBe(3)
+    expect((await json(me)).user.anti_slip_threshold).toBe(3)
 
     const put = await app.request(
       '/api/auth/profile',
       jsonReq(auth, 'PUT', { anti_slip_threshold: 5 }),
     )
     expect(put.status).toBe(200)
-    expect((await put.json()).user.anti_slip_threshold).toBe(5)
+    expect((await json(put)).user.anti_slip_threshold).toBe(5)
 
     const bad = await app.request(
       '/api/auth/profile',

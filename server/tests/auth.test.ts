@@ -1,7 +1,7 @@
 // auth.test.js — login ok/ko, rotación de sesión, rate-limit en SQLite,
 // cambio de contraseña, perfil y registro.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
 
 describe('auth', () => {
   it('login correcto devuelve cookie y /api/auth/me funciona', async () => {
@@ -12,7 +12,7 @@ describe('auth', () => {
 
     const me = await app.request('/api/auth/me', { headers: { cookie: auth.cookie } })
     expect(me.status).toBe(200)
-    const body = await me.json()
+    const body = await json(me)
     expect(body.user.username).toBe('admin')
     expect(body.user.role).toBe('admin')
     expect(body.demo).toBe(false)
@@ -28,7 +28,7 @@ describe('auth', () => {
       body: JSON.stringify({ username: 'admin', password: 'mal' }),
     })
     expect(res.status).toBe(401)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.error.code).toBe('AUTH_INVALID_CREDENTIALS')
   })
 
@@ -51,7 +51,7 @@ describe('auth', () => {
     }
     const blocked = await attempt('admin1234567')
     expect(blocked.status).toBe(429)
-    const body = await blocked.json()
+    const body = await json(blocked)
     expect(body.error.code).toBe('AUTH_RATE_LIMITED')
   })
 
@@ -110,14 +110,14 @@ describe('auth', () => {
       jsonReq(auth, 'PUT', { current: 'no-es', next: 'nueva1234567' })
     )
     expect(wrong.status).toBe(400)
-    expect((await wrong.json()).error.code).toBe('AUTH_WRONG_CURRENT_PASSWORD')
+    expect((await json(wrong)).error.code).toBe('AUTH_WRONG_CURRENT_PASSWORD')
 
     const short = await app.request(
       '/api/auth/password',
       jsonReq(auth, 'PUT', { current: 'admin1234567', next: '123' })
     )
     expect(short.status).toBe(422)
-    expect((await short.json()).error.code).toBe('VALIDATION_FAILED')
+    expect((await json(short)).error.code).toBe('VALIDATION_FAILED')
 
     const ok = await app.request(
       '/api/auth/password',
@@ -141,7 +141,7 @@ describe('auth', () => {
       jsonReq(auth, 'PUT', { color: 'teal', language: 'es' })
     )
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.user.color).toBe('teal')
     expect(body.user.language).toBe('es')
   })
@@ -163,7 +163,7 @@ describe('auth', () => {
       body: JSON.stringify({ username: 'lucia', password: 'secreta12345' }),
     })
     expect(res.status).toBe(201)
-    expect((await res.json()).user.role).toBe('user')
+    expect((await json(res)).user.role).toBe('user')
 
     const dup = await app.request('/api/auth/register', {
       method: 'POST',
@@ -200,7 +200,7 @@ describe('auth', () => {
 
     const list = await app.request('/api/users', { headers: { cookie: admin.cookie } })
     expect(list.status).toBe(200)
-    const body = await list.json()
+    const body = await json(list)
     expect(body.users.map((u) => u.username).sort()).toEqual(['admin', 'pepe'])
   })
 
@@ -213,7 +213,7 @@ describe('auth', () => {
       body: JSON.stringify({ name: 'Sin CSRF' }),
     })
     expect(noCsrf.status).toBe(403)
-    expect((await noCsrf.json()).error.code).toBe('CSRF_INVALID')
+    expect((await json(noCsrf)).error.code).toBe('CSRF_INVALID')
   })
 
   it('CSRF: token incorrecto → 403 CSRF_INVALID', async () => {
@@ -225,7 +225,7 @@ describe('auth', () => {
       body: JSON.stringify({ name: 'CSRF mal' }),
     })
     expect(badCsrf.status).toBe(403)
-    expect((await badCsrf.json()).error.code).toBe('CSRF_INVALID')
+    expect((await json(badCsrf)).error.code).toBe('CSRF_INVALID')
   })
 
   it('CSRF: GET no requiere token', async () => {

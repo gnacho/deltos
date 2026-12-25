@@ -1,13 +1,13 @@
 // users.test.js — gestión de usuarios por admin: PATCH role/language/password + DELETE.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
 
 async function createUser(app, auth, username = 'pepe', role = 'user') {
   const res = await app.request('/api/users', jsonReq(auth, 'POST', {
     username, password: 'pepe1234567', role,
   }))
   expect(res.status).toBe(201)
-  return (await res.json()).user
+  return (await json(res)).user
 }
 
 describe('users admin', () => {
@@ -17,7 +17,7 @@ describe('users admin', () => {
     const u = await createUser(app, admin)
     const res = await app.request(`/api/users/${u.id}/role`, jsonReq(admin, 'PUT', { role: 'admin' }))
     expect(res.status).toBe(200)
-    expect((await res.json()).user.role).toBe('admin')
+    expect((await json(res)).user.role).toBe('admin')
   })
 
   it('un no-admin recibe 403 en PATCH y DELETE', async () => {
@@ -37,7 +37,7 @@ describe('users admin', () => {
     const me = prod.prepare('SELECT id FROM users WHERE username = ?').get('admin')
     const res = await app.request(`/api/users/${me.id}/role`, jsonReq(admin, 'PUT', { role: 'user' }))
     expect(res.status).toBe(400)
-    expect((await res.json()).error.code).toBe('USER_SELF_ROLE')
+    expect((await json(res)).error.code).toBe('USER_SELF_ROLE')
   })
 
   it('un admin no puede quedar como último admin degradado: auto-cambio bloqueado antes', async () => {
@@ -66,7 +66,7 @@ describe('users admin', () => {
     const me = prod.prepare('SELECT id FROM users WHERE username = ?').get('admin')
     const res = await app.request(`/api/users/${me.id}`, jsonReq(admin, 'DELETE'))
     expect(res.status).toBe(400)
-    expect((await res.json()).error.code).toBe('USER_SELF_DELETE')
+    expect((await json(res)).error.code).toBe('USER_SELF_DELETE')
   })
 
   it('reset de contraseña destruye sesiones y permite entrar con la nueva', async () => {
@@ -88,7 +88,7 @@ describe('users admin', () => {
     const u = await createUser(app, admin)
     const res = await app.request(`/api/users/${u.id}/language`, jsonReq(admin, 'PUT', { language: 'en' }))
     expect(res.status).toBe(200)
-    expect((await res.json()).user.language).toBe('en')
+    expect((await json(res)).user.language).toBe('en')
   })
 
   it('degradar al último admin estando otro admin presente sí funciona', async () => {

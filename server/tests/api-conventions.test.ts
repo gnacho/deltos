@@ -1,7 +1,7 @@
 // api-conventions.test.js — contrato api-stack + log-ops:
 // envelope de errores, códigos de estado, keyset, SSE, wide event y PII.
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
 import { logger, redact, hashUserId } from '../src/logger.js'
 import { onError } from '../src/errors.js'
 import { createHub, eventName } from '../src/sse.js'
@@ -29,7 +29,7 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
     const { app } = await makeInstance()
     const res = await app.request('/api/bootstrap')
     expect(res.status).toBe(401)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.error.code).toBe('AUTH_REQUIRED')
     expect(typeof body.error.message).toBe('string')
   })
@@ -39,7 +39,7 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
     const auth = await loginAdmin(app)
     const res = await app.request('/api/tasks/no-existe', { headers: { cookie: auth.cookie } })
     expect(res.status).toBe(404)
-    expect((await res.json()).error.code).toBe('TASK_NOT_FOUND')
+    expect((await json(res)).error.code).toBe('TASK_NOT_FOUND')
   })
 
   it('404 de ruta inexistente → NOT_FOUND', async () => {
@@ -47,7 +47,7 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
     const auth = await loginAdmin(app)
     const res = await app.request('/api/no-existe', { headers: { cookie: auth.cookie } })
     expect(res.status).toBe(404)
-    expect((await res.json()).error.code).toBe('NOT_FOUND')
+    expect((await json(res)).error.code).toBe('NOT_FOUND')
   })
 
   it('422 de zValidator → VALIDATION_FAILED con details.issues', async () => {
@@ -55,7 +55,7 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
     const auth = await loginAdmin(app)
     const res = await app.request('/api/projects', jsonReq(auth, 'POST', { name: '' }))
     expect(res.status).toBe(422)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.error.code).toBe('VALIDATION_FAILED')
     expect(Array.isArray(body.error.details.issues)).toBe(true)
     expect(body.error.details.issues[0].path).toContain('name')
@@ -67,17 +67,17 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
     await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'casa' }))
     const dup = await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'casa' }))
     expect(dup.status).toBe(409)
-    expect((await dup.json()).error.code).toBe('LABEL_NAME_TAKEN')
+    expect((await json(dup)).error.code).toBe('LABEL_NAME_TAKEN')
   })
 
   it('409 al renombrar etiqueta a nombre existente (SQLITE_CONSTRAINT_UNIQUE en ruta)', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const a = (await (await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'a' }))).json()).label
+    const a = (await json(await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'a' })))).label
     await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'b' }))
     const res = await app.request(`/api/labels/${a.id}`, jsonReq(auth, 'PATCH', { name: 'b' }))
     expect(res.status).toBe(409)
-    expect((await res.json()).error.code).toBe('LABEL_NAME_TAKEN')
+    expect((await json(res)).error.code).toBe('LABEL_NAME_TAKEN')
   })
 
   it('400 cursor malformado → INVALID_CURSOR', async () => {
@@ -85,7 +85,7 @@ describe('envelope de errores { error: { code, message, details? } }', () => {
     const auth = await loginAdmin(app)
     const res = await app.request('/api/activity?cursor=no-es-base64url-valido!!', { headers: { cookie: auth.cookie } })
     expect(res.status).toBe(400)
-    expect((await res.json()).error.code).toBe('INVALID_CURSOR')
+    expect((await json(res)).error.code).toBe('INVALID_CURSOR')
   })
 
   it('500 genérico: envelope INTERNAL_ERROR sin stack al cliente (sí al log)', () => {
@@ -114,22 +114,22 @@ describe('códigos de estado: 201 + Location, 204 en DELETE', () => {
     const auth = await loginAdmin(app)
     const res = await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))
     expect(res.status).toBe(201)
-    const { project } = await res.json()
+    const { project } = await json(res)
     expect(res.headers.get('location')).toBe(`/api/projects/${project.id}`)
   })
 
   it('POST /api/tasks → 201 con Location; DELETE → 204 sin cuerpo', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const { project } = await (
+    const { project } = await json(
       await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))
-    ).json()
+    )
     const created = await app.request(
       '/api/tasks',
       jsonReq(auth, 'POST', { project_id: project.id, title: 'T1' })
     )
     expect(created.status).toBe(201)
-    const { task } = await created.json()
+    const { task } = await json(created)
     expect(created.headers.get('location')).toBe(`/api/tasks/${task.id}`)
     const del = await app.request(`/api/tasks/${task.id}`, jsonReq(auth, 'DELETE'))
     expect(del.status).toBe(204)
@@ -141,9 +141,9 @@ describe('paginación keyset de /api/activity', () => {
   it('recorre todas las páginas sin duplicados ni huecos', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const { project } = await (
+    const { project } = await json(
       await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))
-    ).json()
+    )
     // 5 tareas → 5 eventos 'created'
     for (let i = 0; i < 5; i++) {
       await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: `T${i}` }))
@@ -152,7 +152,7 @@ describe('paginación keyset de /api/activity', () => {
     let cursor = null
     for (let page = 0; page < 10; page++) {
       const url = `/api/activity?limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
-      const body = await (await app.request(url, { headers: { cookie: auth.cookie } })).json()
+      const body = await json(await app.request(url, { headers: { cookie: auth.cookie } }))
       seen.push(...body.items.map((e) => e.id))
       if (!body.hasMore) {
         expect(body.nextCursor).toBeNull()
@@ -171,7 +171,7 @@ describe('paginación keyset de /api/activity', () => {
     const bad = Buffer.from(JSON.stringify({ foo: 1 }), 'utf8').toString('base64url')
     const res = await app.request(`/api/activity?cursor=${bad}`, { headers: { cookie: auth.cookie } })
     expect(res.status).toBe(400)
-    expect((await res.json()).error.code).toBe('INVALID_CURSOR')
+    expect((await json(res)).error.code).toBe('INVALID_CURSOR')
   })
 })
 
@@ -319,7 +319,7 @@ describe('anti pantalla-negra: /api/version + cabeceras de caché', () => {
     const auth = await loginAdmin(app)
     const res = await app.request('/api/version', { headers: { cookie: auth.cookie } })
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.version).toMatch(/^\d+\.\d+\.\d+$/)
     expect(typeof body.build).toBe('string')
   })
@@ -338,28 +338,28 @@ describe('PATCH parcial NO resetea campos con default (regresión v1.6.0)', () =
   it('PATCH /api/labels/:id solo con name conserva el color', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const created = await (
+    const created = await json(
       await app.request('/api/labels', jsonReq(auth, 'POST', { name: 'color-ok', color: 'rose' }))
-    ).json()
+    )
     const res = await app.request(
       `/api/labels/${created.label.id}`,
       jsonReq(auth, 'PATCH', { name: 'color-ok-2' })
     )
-    const body = await res.json()
+    const body = await json(res)
     expect(body.label.color).toBe('rose')
   })
 
   it('PATCH /api/projects/:id solo con name conserva emoji y color', async () => {
     const { app } = await makeInstance()
     const auth = await loginAdmin(app)
-    const created = await (
+    const created = await json(
       await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'P1', emoji: '🏠', color: 'violet' }))
-    ).json()
+    )
     const res = await app.request(
       `/api/projects/${created.project.id}`,
       jsonReq(auth, 'PATCH', { name: 'P1b' })
     )
-    const body = await res.json()
+    const body = await json(res)
     expect(body.project.emoji).toBe('🏠')
     expect(body.project.color).toBe('violet')
   })
