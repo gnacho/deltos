@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type Database from 'better-sqlite3'
+import type { SSEStreamingApi } from 'hono/streaming'
 import { openDb, kvSet } from '../src/db.js'
 import * as auth from '../src/auth.js'
 import { createHub } from '../src/sse.js'
@@ -117,4 +118,24 @@ export function dbRow<T = any>(db: Database.Database, sql: string, ...params: an
 
 export function dbRows<T = any>(db: Database.Database, sql: string, ...params: any[]): T[] {
   return db.prepare(sql).all(...params) as T[]
+}
+
+/**
+ * Suscriptor SSE de mentira: guarda en `sent` lo que el hub le escriba.
+ *
+ * `hub.add()` espera un SSEStreamingApi entero (writer, encoder, writable y
+ * una docena más) y aquí solo hacen falta writeSSE y el registro, así que el
+ * cast es deliberado y queda en un único sitio en vez de repetido en cada
+ * fichero que lo usaba.
+ */
+export function fakeStream() {
+  const sent: any[] = []
+  const stream = {
+    sent,
+    writeSSE: (m: any) => {
+      sent.push(m)
+      return Promise.resolve()
+    },
+  }
+  return stream as unknown as SSEStreamingApi & { sent: any[] }
 }

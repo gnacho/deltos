@@ -1,7 +1,7 @@
 // decisions.test.js - módulo "Decisiones": CRUD, permisos, voto, choose/reopen,
 // soft-delete/cascade y SSE `decision.changed`.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq, json, dbRow, dbRows } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json, dbRow, dbRows, fakeStream } from './helpers.js'
 
 const PASS = 'passwd1234567'
 
@@ -30,7 +30,7 @@ async function makeDecisionsInstance() {
   return { ...inst, admin, projectId }
 }
 
-async function createDecision(app, session, extra = {}) {
+async function createDecision(app, session, extra: any = {}) {
   const res = await app.request(
     '/api/decisions',
     jsonReq(session, 'POST', { project_id: extra.project_id, title: '¿Qué comemos?', ...extra })
@@ -87,7 +87,7 @@ describe('decisiones - CRUD básico y permisos', () => {
       ['POST', `/api/decisions/${d.id}/choose`, { solution_id: null }],
       ['POST', `/api/decisions/${d.id}/reopen`, undefined],
       ['POST', `/api/decisions/${d.id}/comments`, { body: 'x' }],
-    ]
+    ] as [string, string, any][]
     for (const [method, url, body] of gets) {
       const res = await app.request(url, jsonReq(extra, method, body))
       expect(res.status).toBe(403)
@@ -273,11 +273,6 @@ describe('decisiones - soft delete y cascade', () => {
 })
 
 describe('decisiones - SSE', () => {
-  function fakeStream() {
-    const sent = []
-    return { sent, writeSSE: (m) => { sent.push(m); return Promise.resolve() } }
-  }
-
   it('POST/PATCH/DELETE emiten decision.changed', async () => {
     const { app, admin, projectId, hub } = await makeDecisionsInstance()
     const s = fakeStream()

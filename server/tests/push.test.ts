@@ -107,9 +107,8 @@ describe('motor notifyUsers', () => {
     const enviados = []
     _setSendFn(async (sub, payload) => {
       if (sub.endpoint.includes('jordi')) {
-        const err = new Error('Gone')
-        err.statusCode = 410
-        throw err
+        // web-push marca el 410 (suscripción caducada) en statusCode.
+        throw Object.assign(new Error('Gone'), { statusCode: 410 })
       }
       enviados.push({ sub, payload: JSON.parse(payload) })
     })

@@ -111,7 +111,7 @@ describe('modo demo', () => {
       ['/api/labels', { name: 'Intento', color: 'rose' }],
       ['/api/projects', { name: 'Prohibido' }],
       [`/api/tasks/${taskId}/comments`, { body: 'comentario demo' }],
-    ]) {
+    ] as [string, any][]) {
       const res = await app.request(url, jsonReq(demo, 'POST', body))
       expect(res.status, `POST ${url}`).toBe(403)
       expect((await json(res)).error.code).toBe('DEMO_READ_ONLY')

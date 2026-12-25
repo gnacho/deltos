@@ -150,7 +150,7 @@ describe('recurrence — computeNextDue', () => {
       ['s1', -16 * DAY],
       ['s2', -9 * DAY],
       ['s3', 0],
-    ]) {
+    ] as [string, number][]) {
       db.prepare(
         `INSERT INTO tasks (id, project_id, title, "column", position, created_at, updated_at, recurrence, recurrence_group_id)
          VALUES (?, 'p1', 'Riega', 'hecho', 0, ?, ?, ?, 'series-1')`
