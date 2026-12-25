@@ -1,8 +1,8 @@
 name: CI
 
-# Tests y smoke. El smoke arranca el servidor de verdad, comprueba health y
-# versión, crea datos, hace un backup con el CLI del timer y verifica que se
-# puede restaurar. Sin systemd ni root: en CI no hay systemd.
+# Build y tests de las cuatro piezas vivas: landing, app (frontend), server-go
+# (backend de produccion) e installer. El camino del timer de backup se prueba
+# entero en el job installer.
 on:
   push:
     branches: [main]
@@ -53,37 +53,9 @@ jobs:
         working-directory: app
         run: npm run lint
 
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: server/package-lock.json
-
-      - name: Install server dependencies
-        working-directory: server
-        run: npm ci
-
-      # src/ y tests/, los dos tsconfig. Era lo que faltaba de #364.
-      - name: Server typecheck
-        working-directory: server
-        run: npm run typecheck
-
-      - name: Server tests
-        working-directory: server
-        run: npm test
-
-      - name: Smoke (server, backup and restore)
-        working-directory: server
-        run: node scripts/ci-smoke.mjs
-
-  # Port a Go (fase 1 del go-port, epic #304): build estatico + tests con
-  # race detector + vet + staticcheck. Se mantiene en paralelo con el job
-  # `test` (Node) hasta el swap.
+  # Backend de produccion (port a Go, epic #304): build estatico + tests con
+  # race detector + vet + staticcheck. Era el job en paralelo al `test` de Node
+  # hasta el swap de 2.8.0; desde #379 es el unico backend.
   server-go:
     name: server-go
     runs-on: ubuntu-latest

@@ -3,19 +3,27 @@
 How Deltos emits logs and how they are operated on the host (user log-ops
 skill). Summary: **JSON NDJSON to stdout → journald rotates, nobody else rotates.**
 
+> **This section describes the intended contract, not today's behaviour.** It was
+> written for the Node backend, retired in #379. The deployed Go backend diverges
+> on the event name, the route field, user hashing, error levels, the
+> `x-request-id` header and redaction, all measured in #382. The operational half
+> of this document (journald, rotation, retention, queries) is accurate for both.
+
 ## What Deltos emits
 
-Own dependency-free logger (`server/src/logger.ts`): NDJSON to stdout,
+Own dependency-free logger (`server-go/internal/logger/logger.go`): NDJSON to stdout,
 levels `debug`/`info`/`warn`/`error`, minimum via `LOG_LEVEL` (default `info`).
 Static messages (event name in `msg`, snake_case) + key-value attributes —
 never interpolated strings with variable data in `msg`.
 
-- **Wide events** (`server/src/wide-event.ts`): exactly **1 JSON event per
+- **Wide events** (`server-go/internal/api/server.go`, `wideEvent`): exactly **1 JSON event per
   API request** (`msg: "http_request"`), emitted at the end with `request_id`
   (also in the `x-request-id` response header), `method`, `route` (Hono
   template `/api/tasks/:id`, not the raw path → no query or PII), `status`,
   `duration_ms`, `user_id_hash` and `error.{code,message}` if there was an
   exception. `error` level if status ≥ 500 or an exception; `info` otherwise.
+  (Go today: event `request`, raw `path`, unhashed `user_id`, always `info`, no
+  response header - #382.)
 - **Excluded from the wide event** (anti-noise, 80-95 % of the volume):
   `GET /health`, `GET /api/events` (SSE: long-lived connection) and GET/HEAD
   of static/SPA that respond < 400.
@@ -37,11 +45,11 @@ full emails, request/response bodies, push endpoints (secret capability
 URLs). IPs: at most truncated /24. `user_id` is always `user_id_hash` =
 `u_` + truncated SHA-256 (12 hex), stable for correlation.
 Stack traces: only with `LOG_LEVEL=debug` (which never touches disk in
-production, see `MaxLevelStore` below).
+production).
 
-Policy test (covered in `server/tests/api-conventions.test.js`): a trap object
-with `password`/`authorization`/`email` → everything comes out `[REDACTED]`;
-the same test is the deployment smoke test.
+Policy test: a trap object with `password`/`authorization`/`email` → everything
+comes out `[REDACTED]`. It lived in the Node suite and has no Go counterpart yet,
+because `redact()` itself has not been ported (#382).
 
 ## Rotation and retention: journald, nobody else
 

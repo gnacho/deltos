@@ -1,4 +1,4 @@
-/** Tipos del dominio Deltos — snake_case, igual que la API (ver server/README.md). */
+/** Tipos del dominio Deltos: snake_case, igual que la API (ver server-go/internal/api/). */
 
 export type ColumnId = 'nuevo' | 'encurso' | 'hecho';
 export type ExpenseStep = 'nuevo' | 'en-curso' | 'hecho';
@@ -270,7 +270,7 @@ export interface ExpenseDetail {
   activity: ActivityEvent[];
 }
 
-/* --- Decisiones (server/src/routes-decisions.js) --- */
+/* --- Decisiones (server-go/internal/api/decisions.go) --- */
 
 export type DecisionStatus = 'open' | 'decided';
 
@@ -362,7 +362,7 @@ export interface DecisionPatch {
   description?: string;
 }
 
-/* --- Gamificación (server/src/routes-gamification.js) --- */
+/* --- Gamificación (server-go/internal/api/gamification.go) --- */
 
 /** Resumen por usuario: saldo, puntos de la semana, racha y total completadas. */
 export interface GamUserSummary {
