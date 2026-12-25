@@ -20,9 +20,9 @@ jobs:
   landing:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -35,9 +35,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -62,9 +62,9 @@ jobs:
     name: server-go
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.25'
           cache-dependency-path: server-go/go.sum
@@ -79,6 +79,14 @@ jobs:
 
       - name: Vet + staticcheck
         working-directory: server-go
+        # setup-go v7 sets GOTOOLCHAIN=local, where v5 left it at auto. The
+        # module compiles with the pinned 1.25, but staticcheck 2026.2.1
+        # resolves to honnef.co/go/tools v0.8.1, which requires go >= 1.26 to
+        # BUILD - so installing the tool needs a newer toolchain than the code
+        # does. auto here lets go fetch it for that one step, and leaves the
+        # build and the tests above on the version this project targets.
+        env:
+          GOTOOLCHAIN: auto
         run: |
           go vet ./...
           go install honnef.co/go/tools/cmd/staticcheck@2026.2.1
@@ -87,7 +95,7 @@ jobs:
   installer:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Shell scripts parse
         run: |
