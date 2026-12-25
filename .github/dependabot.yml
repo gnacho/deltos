@@ -19,6 +19,48 @@ updates:
         update-types:
           - minor
           - patch
+      # Majors match nothing above, so each arrives as its own single-package
+      # pull request. #351 and #353 were that: react-i18next@18 requires
+      # i18next >= 27.0.1, so neither could merge alone and #357 was written
+      # by hand.
+      #
+      # Groups are evaluated in order and a dependency joins the first group it
+      # matches, so these sit after the catch-all on purpose: minor and patch
+      # keep travelling together in one pull request, only majors split by
+      # family.
+      react-major:
+        patterns:
+          - 'react'
+          - 'react-dom'
+          - '@types/react'
+          - '@types/react-dom'
+        update-types:
+          - major
+      i18n-major:
+        patterns:
+          - 'i18next'
+          - 'react-i18next'
+        update-types:
+          - major
+      # tailwindcss and @tailwindcss/vite ship from the same repository at the
+      # same version. tailwind-merge is deliberately absent even though it is a
+      # dependency here: different author, different release train
+      # (dcastil/tailwind-merge at 3.x against tailwindlabs/tailwindcss at 4.x),
+      # so a '*tailwind*' pattern would have grouped two unrelated packages.
+      tailwind-major:
+        patterns:
+          - 'tailwindcss'
+          - '@tailwindcss/*'
+        update-types:
+          - major
+      eslint-major:
+        patterns:
+          - 'eslint'
+          - '@eslint/*'
+          - 'typescript-eslint'
+          - 'eslint-plugin-*'
+        update-types:
+          - major
 
   - package-ecosystem: npm
     directory: /server
@@ -35,6 +77,22 @@ updates:
         update-types:
           - minor
           - patch
+      # One group rather than two, because @hono/zod-validator is pinned to
+      # both sides at once:
+      #
+      #   @hono/node-server@2.2.0    peer: hono ^4 || ^5.0.0-0
+      #   @hono/zod-validator@0.9.2  peer: hono >=4.11.2, zod ^3.25.0 || ^4.0.0
+      #
+      # A dependency joins only the first group it matches, so splitting this
+      # into hono-major and zod-major would put the validator in one of them
+      # and leave the other side free to move without it.
+      hono-and-zod-major:
+        patterns:
+          - 'hono'
+          - '@hono/*'
+          - 'zod'
+        update-types:
+          - major
 
   - package-ecosystem: npm
     directory: /landing
