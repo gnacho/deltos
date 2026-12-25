@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/gnacho/deltos/server-go/internal/api"
 	"github.com/gnacho/deltos/server-go/internal/auth"
+	"github.com/gnacho/deltos/server-go/internal/backup"
 	"github.com/gnacho/deltos/server-go/internal/config"
 	"github.com/gnacho/deltos/server-go/internal/db"
 	demopkg "github.com/gnacho/deltos/server-go/internal/demo"
@@ -30,10 +32,52 @@ import (
 var log = logger.L().Child(map[string]any{"component": "server"})
 
 func main() {
+	// Subcomando `deltos-go backup [dataDir]`: lo invoca el timer de systemd
+	// (deploy/deltos-backup.sh). Va en el MISMO binario que el servicio a
+	// propósito. Antes era un cmd/backup-cli aparte que nunca llegó a
+	// compilarse ni a empaquetarse, así que el timer llevaba desde el swap a Go
+	// fallando contra el CLI de Node que ya no existe (#380). Un solo artefacto
+	// no se puede desincronizar del script que lo llama.
+	if len(os.Args) > 1 && os.Args[1] == "backup" {
+		if err := runBackup(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "backup: %v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		log.Error("fatal", "error", err.Error())
 		os.Exit(1)
 	}
+}
+
+// runBackup hace una copia consistente por la API online de SQLite, igual que
+// el botón de Ajustes. Abre la base SIN migraciones, para no competir nunca con
+// el servidor que está sirviendo.
+func runBackup(args []string) error {
+	dataDir := ""
+	if len(args) > 0 {
+		dataDir = args[0]
+	}
+	if dataDir == "" {
+		dataDir = os.Getenv("DATA_DIR")
+	}
+	if dataDir == "" {
+		return errors.New("falta dataDir (argumento o DATA_DIR)")
+	}
+
+	d, err := db.Open(filepath.Join(dataDir, "app.db"))
+	if err != nil {
+		return err
+	}
+	res := backup.ExecBackup(d, dataDir)
+	_ = d.Close()
+
+	if !res.OK {
+		return errors.New(res.Error)
+	}
+	fmt.Printf("backup: %s (%d bytes)\n", res.Path, res.Size)
+	return nil
 }
 
 func run() error {

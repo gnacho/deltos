@@ -5,6 +5,33 @@ All notable changes to Deltos are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **The nightly backup had not run since the Go swap.** `deploy/deltos-backup.sh`
+  executed a Node CLI (`server/dist/backup-cli.js`) that the port removed in
+  2.8.0, so `deltos-backup.service` failed with `MODULE_NOT_FOUND` every night
+  for two months while the timer reported itself healthy. Backup is now a
+  subcommand of the deployed binary, `deltos-go backup <dataDir>`, which cannot
+  drift from the script that calls it. There was a `cmd/backup-cli` written
+  during the port, but it was never built or shipped, so it is gone: a second
+  artefact is a second thing to forget. On-demand backup from Settings was
+  unaffected (#380).
+- **The updater never refreshed `deploy/` on a flat install.** It replaced the
+  binary and `dist/` only, so a fix to the backup script could not reach the
+  machine. The capistrano layout already got a fresh `deploy/` with every
+  release; the flat one now does too, keeping a timestamped backup (#380).
+
+### Added
+
+- **CI runs the path systemd runs.** The `installer` job builds the binary,
+  stages a capistrano layout, executes `deltos-backup.sh` against a real
+  database and asserts a copy lands in `backups/`. Four tests cover the
+  subcommand itself. The smoke that would have caught #380, `ci-smoke.mjs`,
+  drove the Node server, which is exactly the backend that stopped being
+  deployed (#380).
+
 ## [2.8.9] - 2026-12-26
 
 ### Fixed

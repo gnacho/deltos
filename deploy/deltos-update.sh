@@ -129,6 +129,18 @@ elif [ "$GO_PKG" = 1 ]; then
   install -o "$APP" -g "$APP" -m 0755 "$TMP_DIR/pkg/deltos-go" "$OPT_DIR/server/deltos-go.new"
   mv -f "$OPT_DIR/server/deltos-go.new" "$OPT_DIR/server/deltos-go"
   chown -R "$APP:$APP" "$OPT_DIR/app/dist" 2>/dev/null || true
+  # Los scripts de deploy/ también se renuevan. La rama capistrano de arriba ya
+  # lo hacía (cada release trae su propio deploy/), pero aquí no, y el timer de
+  # backup ejecuta justo uno de ellos: el CT se quedó meses con un script que
+  # llamaba a un CLI de Node borrado en el port (#380) porque el arreglo no
+  # tenía forma de llegar. No se toca $OPT_DIR/deltos-update.sh, que es este
+  # mismo fichero en ejecución y vive un nivel más arriba.
+  if [ -d "$TMP_DIR/pkg/deploy" ]; then
+    [ -d "$OPT_DIR/deploy" ] && cp -a "$OPT_DIR/deploy" "$OPT_DIR/deploy.bak-$TS"
+    mkdir -p "$OPT_DIR/deploy"
+    cp -a "$TMP_DIR/pkg/deploy/." "$OPT_DIR/deploy/"
+    chown -R "$APP:$APP" "$OPT_DIR/deploy" 2>/dev/null || true
+  fi
 else
   # Plano + Node (legacy): backup + reemplazo quirúrgico (preserva la config
   # local). NUNCA volar server/ entero: la config vive ahí y el tarball NO la

@@ -136,3 +136,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: sh install.sh --dry-run
+
+      # El timer nocturno llamaba a un CLI de Node que el port a Go borro, y
+      # fallo dos meses sin que nada lo detectara (#380): los tests cubrian la
+      # logica de backup, no el camino que ejecuta systemd. Esto recorre ese
+      # camino entero (script -> binario -> fichero en backups/) sobre el layout
+      # capistrano que monta install.sh.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server-go/go.mod
+          cache-dependency-path: server-go/go.sum
+
+      - name: Backup timer path end to end
+        run: |
+          set -eu
+          (cd server-go && CGO_ENABLED=0 go build -o /tmp/deltos-go ./cmd/server)
+          working_dir=$(mktemp -d)
+          mkdir -p "$working_dir/current/deploy" "$working_dir/data"
+          cp /tmp/deltos-go "$working_dir/current/deltos-go"
+          cp deploy/deltos-backup.sh "$working_dir/current/deploy/"
+          # Crea la base arrancando el servidor como en produccion.
+          DATA_DIR="$working_dir/data" PORT=3987 AUTH_USER=ci AUTH_PASS=ci-password-long \
+            timeout 8 /tmp/deltos-go >/dev/null 2>&1 || true
+          test -f "$working_dir/data/app.db" || { echo 'no se creo app.db'; exit 1; }
+          bash "$working_dir/current/deploy/deltos-backup.sh" "$working_dir/data"
+          count=$(find "$working_dir/data/backups" -name '*.db' | wc -l)
+          test "$count" -eq 1 || { echo "esperaba 1 copia, hay $count"; exit 1; }
+          echo "ok: el camino del timer escribe una copia"
