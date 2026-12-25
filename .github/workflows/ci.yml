@@ -68,6 +68,13 @@ jobs:
         working-directory: server
         run: npm ci
 
+      # Only src/. The full `typecheck` script also runs tsconfig.test.json,
+      # which is 512 errors deep on main (#364); wiring that one has to wait
+      # until it is clean, and silence until then is worse than a partial gate.
+      - name: Server typecheck (src)
+        working-directory: server
+        run: npm run typecheck:src
+
       - name: Server tests
         working-directory: server
         run: npm test
