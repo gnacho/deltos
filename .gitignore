@@ -40,3 +40,7 @@ Kimi_Agent_PanelSolar.zip
 # Playwright
 app/test-results/
 app/playwright-report/
+
+# Python (scripts/screenshots)
+__pycache__/
+*.pyc
