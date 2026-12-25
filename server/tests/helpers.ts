@@ -67,7 +67,14 @@ export async function loginUser(app, username, password) {
 }
 
 // session = { cookie, csrfToken } (de loginAdmin/loginUser) o string (solo cookie).
-export function jsonReq(session, method, url, body) {
+/**
+ * Cabeceras + body para app.request(). El tercer parámetro era `url` y el
+ * cuerpo no lo leía nunca, así que cada llamada repetía la URL que ya iba en
+ * app.request(), o pasaba '' para saltárselo (lo que se lee como "body vacío"
+ * y no lo era). Peor: jsonReq(null, 'POST', SUB) mandaba SUB a `url` y el POST
+ * salía sin body.
+ */
+export function jsonReq(session, method, body?) {
   const isObj = typeof session === 'object' && session !== null
   const cookie = isObj ? session.cookie : session
   const csrfToken = isObj ? session.csrfToken : null

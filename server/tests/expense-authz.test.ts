@@ -11,7 +11,7 @@ const PASS = 'passwd1234567'
 async function createUser(app, admin, username) {
   const res = await app.request(
     '/api/users',
-    jsonReq(admin, 'POST', '/api/users', { username, password: PASS, color: 'slate', role: 'user' })
+    jsonReq(admin, 'POST', { username, password: PASS, color: 'slate', role: 'user' })
   )
   expect(res.status).toBe(201)
   const session = await loginUser(app, username, PASS)
@@ -28,14 +28,14 @@ async function setup() {
 
   const expRes = await inst.app.request(
     '/api/expenses',
-    jsonReq(owner, 'POST', '/api/expenses', { title: 'Cena', amount_cents: 6000 })
+    jsonReq(owner, 'POST', { title: 'Cena', amount_cents: 6000 })
   )
   expect(expRes.status).toBe(201)
   const expense = (await expRes.json()).expense
 
   const invRes = await inst.app.request(
     '/api/invite/create',
-    jsonReq(owner, 'POST', '/api/invite/create', {
+    jsonReq(owner, 'POST', {
       invite_name: 'Ana',
       share_cents: 3000,
       expense_id: expense.id,
@@ -73,7 +73,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
 
     const res = await app.request(
       '/api/invite/create',
-      jsonReq(outsider, 'POST', '/api/invite/create', {
+      jsonReq(outsider, 'POST', {
         invite_name: 'Intruso',
         share_cents: 9999,
         expense_id: expense.id,
@@ -88,12 +88,12 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
   it('un miembro ajeno no puede revocar una invitación ajena', async () => {
     const { app, prod, owner, outsider, invite } = await setup()
 
-    const res = await app.request(`/api/invite/${invite.id}`, jsonReq(outsider, 'DELETE', ''))
+    const res = await app.request(`/api/invite/${invite.id}`, jsonReq(outsider, 'DELETE'))
     expect(res.status).toBe(403)
     const count = prod.prepare('SELECT COUNT(*) AS n FROM expense_invites WHERE id = ?').get(invite.id)
     expect(count.n).toBe(1)
 
-    const own = await app.request(`/api/invite/${invite.id}`, jsonReq(owner, 'DELETE', ''))
+    const own = await app.request(`/api/invite/${invite.id}`, jsonReq(owner, 'DELETE'))
     expect(own.status).toBe(200)
   })
 
@@ -105,7 +105,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
 
     const res = await app.request(
       `/api/expenses/${expense.id}/move`,
-      jsonReq(outsider, 'PUT', '', { step: 'hecho', position: 0 })
+      jsonReq(outsider, 'PUT', { step: 'hecho', position: 0 })
     )
     expect(res.status).toBe(403)
     const after = stepOf(prod, expense.id)
@@ -114,7 +114,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
 
     const own = await app.request(
       `/api/expenses/${expense.id}/move`,
-      jsonReq(owner, 'PUT', '', { step: 'hecho', position: 0 })
+      jsonReq(owner, 'PUT', { step: 'hecho', position: 0 })
     )
     expect(own.status).toBe(200)
     expect(stepOf(prod, expense.id).step).toBe('hecho')
@@ -135,7 +135,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
 
     const res = await app.request(
       `/api/expenses/${expense.id}/attachments/${attachment.id}`,
-      jsonReq(outsider, 'DELETE', '')
+      jsonReq(outsider, 'DELETE')
     )
     expect(res.status).toBe(403)
     const row = prod.prepare('SELECT COUNT(*) AS n FROM expense_attachments WHERE id = ?').get(attachment.id)
@@ -144,7 +144,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
 
     const own = await app.request(
       `/api/expenses/${expense.id}/attachments/${attachment.id}`,
-      jsonReq(owner, 'DELETE', '')
+      jsonReq(owner, 'DELETE')
     )
     expect(own.status).toBe(204)
     expect(fs.readdirSync(uploadsDir)).toHaveLength(0)
@@ -156,7 +156,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
     const outsiderId = prod.prepare('SELECT id FROM users WHERE username = ?').get('outsider').id
     const upd = await app.request(
       `/api/expenses/${expense.id}`,
-      jsonReq(owner, 'PUT', '', { payer_id: outsiderId })
+      jsonReq(owner, 'PUT', { payer_id: outsiderId })
     )
     expect(upd.status).toBe(200)
 

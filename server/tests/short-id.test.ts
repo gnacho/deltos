@@ -6,7 +6,7 @@ import { migrateSchema } from '../src/db.js'
 async function createProject(app, auth, name) {
   const res = await app.request(
     '/api/projects',
-    jsonReq(auth, 'POST', '/api/projects', { name, emoji: '', color: 'sky' }),
+    jsonReq(auth, 'POST', { name, emoji: '', color: 'sky' }),
   )
   return (await res.json()).project
 }
@@ -14,7 +14,7 @@ async function createProject(app, auth, name) {
 async function createTask(app, auth, projectId, title) {
   const res = await app.request(
     '/api/tasks',
-    jsonReq(auth, 'POST', '/api/tasks', { project_id: projectId, title }),
+    jsonReq(auth, 'POST', { project_id: projectId, title }),
   )
   expect(res.status).toBe(201)
   return (await res.json()).task
@@ -38,9 +38,9 @@ describe('id corto de tarea', () => {
     const casa = await createProject(app, auth, 'Casa')
     const task = await createTask(app, auth, casa.id, 'A')
 
-    await app.request(`/api/tasks/${task.id}`, jsonReq(auth, 'PATCH', `/api/tasks/${task.id}`, { title: 'A2' }))
-    await app.request(`/api/tasks/${task.id}/move`, jsonReq(auth, 'POST', `/api/tasks/${task.id}/move`, { column: 'encurso', position: 0 }))
-    await app.request(`/api/tasks/${task.id}/archive`, jsonReq(auth, 'POST', `/api/tasks/${task.id}/archive`, {}))
+    await app.request(`/api/tasks/${task.id}`, jsonReq(auth, 'PATCH', { title: 'A2' }))
+    await app.request(`/api/tasks/${task.id}/move`, jsonReq(auth, 'POST', { column: 'encurso', position: 0 }))
+    await app.request(`/api/tasks/${task.id}/archive`, jsonReq(auth, 'POST', {}))
 
     const row = prod.prepare('SELECT short_id FROM tasks WHERE id = ?').get(task.id)
     expect(row.short_id).toBe('CASA-1')

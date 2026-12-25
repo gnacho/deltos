@@ -18,7 +18,7 @@ async function setup() {
 async function createExpense(app, auth, title, extra = {}) {
   const res = await app.request(
     '/api/expenses',
-    jsonReq(auth, 'POST', '/api/expenses', { title, amount_cents: 1000, ...extra })
+    jsonReq(auth, 'POST', { title, amount_cents: 1000, ...extra })
   )
   expect(res.status).toBe(201)
   return (await res.json()).expense
@@ -33,7 +33,7 @@ describe('expense archive', () => {
     const { app, auth, prod } = await setup()
     const paid = await createExpense(app, auth, 'Pagado', { step: 'hecho' })
 
-    const res = await app.request(`/api/expenses/${paid.id}/archive`, jsonReq(auth, 'POST', '', {}))
+    const res = await app.request(`/api/expenses/${paid.id}/archive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(200)
     const expense = (await res.json()).expense
     expect(expense.archived_at).not.toBeNull()
@@ -47,7 +47,7 @@ describe('expense archive', () => {
   it('rechaza archivar un gasto no pagado (422 EXPENSE_NOT_DONE)', async () => {
     const { app, auth } = await setup()
     const open = await createExpense(app, auth, 'Abierto', { step: 'nuevo' })
-    const res = await app.request(`/api/expenses/${open.id}/archive`, jsonReq(auth, 'POST', '', {}))
+    const res = await app.request(`/api/expenses/${open.id}/archive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(422)
     expect((await res.json()).error.code).toBe('EXPENSE_NOT_DONE')
   })
@@ -57,10 +57,10 @@ describe('expense archive', () => {
     const a = await createExpense(app, auth, 'A', { step: 'hecho' })
     const b = await createExpense(app, auth, 'B', { step: 'hecho' })
 
-    await app.request(`/api/expenses/${a.id}/archive`, jsonReq(auth, 'POST', '', {}))
+    await app.request(`/api/expenses/${a.id}/archive`, jsonReq(auth, 'POST', {}))
     expect((await rawExpense(prod, b.id)).position).toBe(0)
 
-    const res = await app.request(`/api/expenses/${a.id}/unarchive`, jsonReq(auth, 'POST', '', {}))
+    const res = await app.request(`/api/expenses/${a.id}/unarchive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(200)
     const row = await rawExpense(prod, a.id)
     expect(row.archived_at).toBeNull()
@@ -74,12 +74,12 @@ describe('expense archive', () => {
     const e = await createExpense(app, auth, 'Directo', { step: 'hecho' })
     expect((await rawExpense(prod, e.id)).done_at).not.toBeNull()
 
-    await app.request(`/api/expenses/${e.id}/archive`, jsonReq(auth, 'POST', '', {}))
+    await app.request(`/api/expenses/${e.id}/archive`, jsonReq(auth, 'POST', {}))
     expect((await rawExpense(prod, e.id)).archived_at).not.toBeNull()
 
     const res = await app.request(
       `/api/expenses/${e.id}/move`,
-      jsonReq(auth, 'PUT', '', { step: 'nuevo', position: 0 })
+      jsonReq(auth, 'PUT', { step: 'nuevo', position: 0 })
     )
     expect(res.status).toBe(200)
     const row = await rawExpense(prod, e.id)

@@ -8,11 +8,11 @@ describe('adjuntos', () => {
     const { app, uploadsDir } = await makeInstance({ seedDemoData: false })
     const auth = await loginAdmin(app)
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', '', { name: 'Casa' }))).json()
+      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
     ).project
     const task = (
       await (
-        await app.request('/api/tasks', jsonReq(auth, 'POST', '', { project_id: project.id, title: 'Con adjunto' }))
+        await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'Con adjunto' }))
       ).json()
     ).task
 
@@ -41,9 +41,9 @@ describe('adjuntos', () => {
     const fs = await import('node:fs')
     expect(fs.readdirSync(uploadsDir)).toHaveLength(1)
 
-    await app.request(`/api/tasks/${task.id}`, jsonReq(auth, 'DELETE', ''))
+    await app.request(`/api/tasks/${task.id}`, jsonReq(auth, 'DELETE'))
     expect(fs.readdirSync(uploadsDir)).toHaveLength(1)
-    const perm = await app.request(`/api/trash/${task.id}`, jsonReq(auth, 'DELETE', ''))
+    const perm = await app.request(`/api/trash/${task.id}`, jsonReq(auth, 'DELETE'))
     expect(perm.status).toBe(204)
     expect(fs.readdirSync(uploadsDir)).toHaveLength(0)
   })
@@ -52,11 +52,11 @@ describe('adjuntos', () => {
     const { app } = await makeInstance({ seedDemoData: false })
     const auth = await loginAdmin(app)
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', '', { name: 'Casa' }))).json()
+      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
     ).project
     const task = (
       await (
-        await app.request('/api/tasks', jsonReq(auth, 'POST', '', { project_id: project.id, title: 'T' }))
+        await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'T' }))
       ).json()
     ).task
     const form = new FormData()
@@ -73,11 +73,11 @@ describe('adjuntos', () => {
     const { app } = await makeInstance({ seedDemoData: false })
     const auth = await loginAdmin(app)
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', '', { name: 'Casa' }))).json()
+      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
     ).project
     const task = (
       await (
-        await app.request('/api/tasks', jsonReq(auth, 'POST', '', { project_id: project.id, title: 'T' }))
+        await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'T' }))
       ).json()
     ).task
     const form = new FormData()
@@ -97,16 +97,16 @@ describe('adjuntos', () => {
     // segundo usuario (no miembro de ningún proyecto del admin)
     await app.request(
       '/api/auth/register',
-      jsonReq(auth, 'POST', '', { username: 'jordi', password: 'jordi1234567' })
+      jsonReq(auth, 'POST', { username: 'jordi', password: 'jordi1234567' })
     )
     const jordi = await loginUser(app, 'jordi', 'jordi1234567')
 
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', '', { name: 'Casa' }))).json()
+      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
     ).project
     const task = (
       await (
-        await app.request('/api/tasks', jsonReq(auth, 'POST', '', { project_id: project.id, title: 'Con adjunto' }))
+        await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'Con adjunto' }))
       ).json()
     ).task
     const form = new FormData()

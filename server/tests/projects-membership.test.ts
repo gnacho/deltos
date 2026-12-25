@@ -12,7 +12,7 @@ const PASS = 'passwd1234567'
 async function createUser(app, admin, username) {
   const res = await app.request(
     '/api/users',
-    jsonReq(admin, 'POST', '/api/users', { username, password: PASS, color: 'slate', role: 'user' })
+    jsonReq(admin, 'POST', { username, password: PASS, color: 'slate', role: 'user' })
   )
   expect(res.status).toBe(201)
   return loginUser(app, username, PASS)
@@ -34,7 +34,7 @@ describe('project membership — visibilidad', () => {
     const admin = await loginAdmin(inst.app)
     const res = await inst.app.request(
       '/api/projects',
-      jsonReq(admin, 'POST', '/api/projects', { name: 'Personal', emoji: 'home', color: 'sky' })
+      jsonReq(admin, 'POST', { name: 'Personal', emoji: 'home', color: 'sky' })
     )
     expect(res.status).toBe(201)
     const project = (await res.json()).project
@@ -48,7 +48,7 @@ describe('project membership — visibilidad', () => {
     const admin = await loginAdmin(inst.app)
     await inst.app.request(
       '/api/projects',
-      jsonReq(admin, 'POST', '/api/projects', { name: 'Solo mío', emoji: 'home', color: 'sky' })
+      jsonReq(admin, 'POST', { name: 'Solo mío', emoji: 'home', color: 'sky' })
     )
     const other = await createUser(inst.app, admin, 'ana')
     const { projectIds } = await bootstrapIds(inst.app, other)
@@ -62,7 +62,7 @@ describe('project membership — visibilidad', () => {
     const otherMe = (await (await inst.app.request('/api/auth/me', { headers: { cookie: other.cookie } })).json()).user
     const res = await inst.app.request(
       '/api/projects',
-      jsonReq(admin, 'POST', '/api/projects', {
+      jsonReq(admin, 'POST', {
         name: 'Compartido',
         emoji: 'users',
         color: 'violet',
@@ -89,7 +89,7 @@ describe('project membership — gestión de miembros', () => {
       await (
         await inst.app.request(
           '/api/projects',
-          jsonReq(admin, 'POST', '/api/projects', {
+          jsonReq(admin, 'POST', {
             name: 'Equipo',
             emoji: 'users',
             color: 'blue',
@@ -106,7 +106,7 @@ describe('project membership — gestión de miembros', () => {
     // Reemplazar: quitar a ana, añadir a berto
     const res = await inst.app.request(
       `/api/projects/${proj.id}/members`,
-      jsonReq(admin, 'PUT', '', { member_ids: [bertoMe.id] })
+      jsonReq(admin, 'PUT', { member_ids: [bertoMe.id] })
     )
     expect(res.status).toBe(200)
     const members = (await res.json()).members.map((m) => m.username).sort()
@@ -126,7 +126,7 @@ describe('project membership — gestión de miembros', () => {
       await (
         await inst.app.request(
           '/api/projects',
-          jsonReq(admin, 'POST', '/api/projects', {
+          jsonReq(admin, 'POST', {
             name: 'De Ana',
             emoji: 'home',
             color: 'sky',
@@ -138,18 +138,18 @@ describe('project membership — gestión de miembros', () => {
 
     const members = await inst.app.request(
       `/api/projects/${proj.id}/members`,
-      jsonReq(ana, 'PUT', '', { member_ids: [] })
+      jsonReq(ana, 'PUT', { member_ids: [] })
     )
     expect(members.status).toBe(403)
     expect((await members.json()).error.code).toBe('PROJECT_NOT_OWNER')
 
     const patch = await inst.app.request(
       `/api/projects/${proj.id}`,
-      jsonReq(ana, 'PATCH', '', { name: 'Hackeado' })
+      jsonReq(ana, 'PATCH', { name: 'Hackeado' })
     )
     expect(patch.status).toBe(403)
 
-    const del = await inst.app.request(`/api/projects/${proj.id}`, jsonReq(ana, 'DELETE', ''))
+    const del = await inst.app.request(`/api/projects/${proj.id}`, jsonReq(ana, 'DELETE'))
     expect(del.status).toBe(403)
   })
 
@@ -157,11 +157,11 @@ describe('project membership — gestión de miembros', () => {
     const inst = await makeInstance({ seedDemoData: false })
     const admin = await loginAdmin(inst.app)
     const proj = (
-      await (await inst.app.request('/api/projects', jsonReq(admin, 'POST', '/api/projects', { name: 'X', emoji: 'home', color: 'sky' }))).json()
+      await (await inst.app.request('/api/projects', jsonReq(admin, 'POST', { name: 'X', emoji: 'home', color: 'sky' }))).json()
     ).project
     const res = await inst.app.request(
       `/api/projects/${proj.id}/members`,
-      jsonReq(admin, 'PUT', '', { member_ids: [] })
+      jsonReq(admin, 'PUT', { member_ids: [] })
     )
     expect(res.status).toBe(200)
     // el admin sigue viéndolo
@@ -179,7 +179,7 @@ describe('project membership — autorización de tareas', () => {
       await (
         await inst.app.request(
           '/api/projects',
-          jsonReq(admin, 'POST', '/api/projects', {
+          jsonReq(admin, 'POST', {
             name: 'Compartido',
             emoji: 'users',
             color: 'violet',
@@ -196,7 +196,7 @@ describe('project membership — autorización de tareas', () => {
     const berto = await createUser(inst.app, admin, 'berto')
     const res = await inst.app.request(
       '/api/tasks',
-      jsonReq(berto, 'POST', '/api/tasks', { project_id: proj.id, title: 'Intruso' })
+      jsonReq(berto, 'POST', { project_id: proj.id, title: 'Intruso' })
     )
     expect(res.status).toBe(403)
     expect((await res.json()).error.code).toBe('PROJECT_NOT_MEMBER')
@@ -208,7 +208,7 @@ describe('project membership — autorización de tareas', () => {
     const bertoMe = (await (await inst.app.request('/api/auth/me', { headers: { cookie: berto.cookie } })).json()).user
     const res = await inst.app.request(
       '/api/tasks',
-      jsonReq(admin, 'POST', '/api/tasks', { project_id: proj.id, title: 'T', assignee_id: bertoMe.id })
+      jsonReq(admin, 'POST', { project_id: proj.id, title: 'T', assignee_id: bertoMe.id })
     )
     expect(res.status).toBe(422)
     expect((await res.json()).error.code).toBe('ASSIGNEE_NOT_MEMBER')
@@ -218,26 +218,26 @@ describe('project membership — autorización de tareas', () => {
     const { inst, admin, proj } = await setup()
     const create = await inst.app.request(
       '/api/tasks',
-      jsonReq(admin, 'POST', '/api/tasks', { project_id: proj.id, title: 'Tarea' })
+      jsonReq(admin, 'POST', { project_id: proj.id, title: 'Tarea' })
     )
     const task = (await create.json()).task
     const berto = await createUser(inst.app, admin, 'berto')
 
     const move = await inst.app.request(
       `/api/tasks/${task.id}/move`,
-      jsonReq(berto, 'POST', '', { column: 'encurso', position: 0 })
+      jsonReq(berto, 'POST', { column: 'encurso', position: 0 })
     )
     expect(move.status).toBe(403)
 
     const comment = await inst.app.request(
       `/api/tasks/${task.id}/comments`,
-      jsonReq(berto, 'POST', '', { body: 'hola' })
+      jsonReq(berto, 'POST', { body: 'hola' })
     )
     expect(comment.status).toBe(403)
 
     const patch = await inst.app.request(
       `/api/tasks/${task.id}`,
-      jsonReq(berto, 'PATCH', '', { title: 'Hack' })
+      jsonReq(berto, 'PATCH', { title: 'Hack' })
     )
     expect(patch.status).toBe(403)
 
@@ -250,13 +250,13 @@ describe('project membership — autorización de tareas', () => {
     const { inst, ana, proj } = await setup()
     const create = await inst.app.request(
       '/api/tasks',
-      jsonReq(ana, 'POST', '/api/tasks', { project_id: proj.id, title: 'De Ana' })
+      jsonReq(ana, 'POST', { project_id: proj.id, title: 'De Ana' })
     )
     expect(create.status).toBe(201)
     const task = (await create.json()).task
     const comment = await inst.app.request(
       `/api/tasks/${task.id}/comments`,
-      jsonReq(ana, 'POST', '', { body: 'ok' })
+      jsonReq(ana, 'POST', { body: 'ok' })
     )
     expect(comment.status).toBe(201)
     const detail = await inst.app.request(`/api/tasks/${task.id}`, { headers: { cookie: ana.cookie } })
@@ -269,7 +269,7 @@ describe('project membership — backfill de proyectos legados', () => {
     const inst = await makeInstance({ seedDemoData: false })
     const admin = await loginAdmin(inst.app)
     // crea un proyecto vía API (tiene membresía propia) y un usuario extra
-    await inst.app.request('/api/projects', jsonReq(admin, 'POST', '/api/projects', { name: 'Legado-vía-API', emoji: 'home', color: 'sky' }))
+    await inst.app.request('/api/projects', jsonReq(admin, 'POST', { name: 'Legado-vía-API', emoji: 'home', color: 'sky' }))
     const ana = await createUser(inst.app, admin, 'ana')
 
     // Simula un proyecto "legado": se inserta directo en la BD sin membresía.

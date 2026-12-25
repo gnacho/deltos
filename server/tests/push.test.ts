@@ -64,16 +64,16 @@ describe('endpoints /api/push', () => {
     const auth = await loginAdmin(inst.app)
     const adminId = inst.prod.prepare('SELECT id FROM users WHERE username = ?').get('admin').id
 
-    let res = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', '/api/push/subscribe', SUB))
+    let res = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', SUB))
     expect(res.status).toBe(201)
     // Re-suscripción con el mismo endpoint: UPDATE, no duplicado
-    res = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', '/api/push/subscribe', SUB))
+    res = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', SUB))
     expect(res.status).toBe(201)
     const filas = inst.prod.prepare('SELECT * FROM push_subscriptions WHERE endpoint = ?').all(SUB.endpoint)
     expect(filas).toHaveLength(1)
     expect(filas[0].user_id).toBe(adminId)
 
-    res = await inst.app.request('/api/push/unsubscribe', jsonReq(auth, 'DELETE', '/api/push/unsubscribe', { endpoint: SUB.endpoint }))
+    res = await inst.app.request('/api/push/unsubscribe', jsonReq(auth, 'DELETE', { endpoint: SUB.endpoint }))
     expect(res.status).toBe(204)
     expect(inst.prod.prepare('SELECT * FROM push_subscriptions').all()).toHaveLength(0)
   })
@@ -81,7 +81,7 @@ describe('endpoints /api/push', () => {
   it('subscribe valida el payload (422 sin keys)', async () => {
     configura()
     const auth = await loginAdmin(inst.app)
-    const res = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', '/api/push/subscribe', { endpoint: SUB.endpoint }))
+    const res = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', { endpoint: SUB.endpoint }))
     expect(res.status).toBe(422)
     expect((await res.json()).error.code).toBe('VALIDATION_FAILED')
   })
@@ -90,7 +90,7 @@ describe('endpoints /api/push', () => {
     const auth = await loginDemo(inst.app)
     const res = await inst.app.request('/api/push/vapid-public-key', jsonReq(auth, 'GET'))
     expect((await res.json()).demo).toBe(true)
-    const res2 = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', '/api/push/subscribe', SUB))
+    const res2 = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', SUB))
     expect(res2.status).toBe(403)
     expect((await res2.json()).error.code).toBe('DEMO_READ_ONLY')
     expect(inst.demo.prepare('SELECT * FROM push_subscriptions').all()).toHaveLength(0)
@@ -198,7 +198,7 @@ describe('motor notifyUsers', () => {
 
   it('preferencias: GET trae todos los tipos activados por defecto; PUT desactiva', async () => {
     const auth = await loginAdmin(inst.app)
-    let res = await inst.app.request('/api/push/preferences', jsonReq(auth, 'GET', '/api/push/preferences'))
+    let res = await inst.app.request('/api/push/preferences', jsonReq(auth, 'GET'))
     expect(res.status).toBe(200)
     let prefs = (await res.json()).prefs
     expect(prefs.asignacion).toBe(true)
@@ -208,10 +208,10 @@ describe('motor notifyUsers', () => {
     // Desactiva 'comentario'
     res = await inst.app.request(
       '/api/push/preferences',
-      jsonReq(auth, 'PUT', '/api/push/preferences', { tipo: 'comentario', enabled: false })
+      jsonReq(auth, 'PUT', { tipo: 'comentario', enabled: false })
     )
     expect(res.status).toBe(200)
-    res = await inst.app.request('/api/push/preferences', jsonReq(auth, 'GET', '/api/push/preferences'))
+    res = await inst.app.request('/api/push/preferences', jsonReq(auth, 'GET'))
     prefs = (await res.json()).prefs
     expect(prefs.comentario).toBe(false)
     expect(prefs.asignacion).toBe(true)
@@ -221,7 +221,7 @@ describe('motor notifyUsers', () => {
     const auth = await loginAdmin(inst.app)
     const res = await inst.app.request(
       '/api/push/preferences',
-      jsonReq(auth, 'PUT', '/api/push/preferences', { tipo: 'inventado', enabled: true })
+      jsonReq(auth, 'PUT', { tipo: 'inventado', enabled: true })
     )
     expect(res.status).toBe(422)
   })

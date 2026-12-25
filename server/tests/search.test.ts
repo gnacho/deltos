@@ -7,17 +7,17 @@ async function setup() {
   const auth = await loginAdmin(app)
   const projRes = await app.request(
     '/api/projects',
-    jsonReq(auth, 'POST', '/api/projects', { name: 'Reforma', emoji: '', color: 'sky' }),
+    jsonReq(auth, 'POST', { name: 'Reforma', emoji: '', color: 'sky' }),
   )
   const project = (await projRes.json()).project
   const labelRes = await app.request(
     '/api/labels',
-    jsonReq(auth, 'POST', '/api/labels', { name: 'Urgente', color: 'rose' }),
+    jsonReq(auth, 'POST', { name: 'Urgente', color: 'rose' }),
   )
   const label = (await labelRes.json()).label
   await app.request(
     '/api/tasks',
-    jsonReq(auth, 'POST', '/api/tasks', {
+    jsonReq(auth, 'POST', {
       project_id: project.id,
       title: 'Pintar salón',
       description: 'comprar pintura blanca',
@@ -56,13 +56,13 @@ describe('búsqueda global', () => {
   it('no devuelve tareas borradas', async () => {
     const { app, auth } = await setup()
     const tasks = await search(app, auth, 'Pintar')
-    await app.request(`/api/tasks/${tasks[0].id}`, jsonReq(auth, 'DELETE', `/api/tasks/${tasks[0].id}`))
+    await app.request(`/api/tasks/${tasks[0].id}`, jsonReq(auth, 'DELETE'))
     expect(await search(app, auth, 'Pintar')).toEqual([])
   })
 
   it('no filtra tareas de proyectos de los que no es miembro', async () => {
     const { app, auth } = await setup()
-    await app.request('/api/users', jsonReq(auth, 'POST', '/api/users', { username: 'pepe', password: 'pepe1234567' }))
+    await app.request('/api/users', jsonReq(auth, 'POST', { username: 'pepe', password: 'pepe1234567' }))
     const pepe = await loginUser(app, 'pepe', 'pepe1234567')
     expect(await search(app, pepe, 'Pintar')).toEqual([])
   })

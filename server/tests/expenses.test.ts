@@ -9,7 +9,7 @@ const PASS = 'passwd1234567'
 async function createUser(app, admin, username) {
   const res = await app.request(
     '/api/users',
-    jsonReq(admin, 'POST', '/api/users', { username, password: PASS, color: 'slate', role: 'user' })
+    jsonReq(admin, 'POST', { username, password: PASS, color: 'slate', role: 'user' })
   )
   expect(res.status).toBe(201)
   return loginUser(app, username, PASS)
@@ -29,7 +29,7 @@ async function makeExpenseInstance() {
 async function createExpense(app, session, extra = {}) {
   const res = await app.request(
     '/api/expenses',
-    jsonReq(session, 'POST', '/api/expenses', { title: 'Cena', amount_cents: 6000, ...extra })
+    jsonReq(session, 'POST', { title: 'Cena', amount_cents: 6000, ...extra })
   )
   expect(res.status).toBe(201)
   return (await res.json()).expense
@@ -40,7 +40,7 @@ describe('expenses v2 — gate y básicos', () => {
     const { app, admin } = await makeExpenseInstance()
     const res = await app.request(
       '/api/expenses/parse',
-      jsonReq(admin, 'POST', '', { text: 'cena aniversario ayer 89,90 €', lang: 'es' })
+      jsonReq(admin, 'POST', { text: 'cena aniversario ayer 89,90 €', lang: 'es' })
     )
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -51,7 +51,7 @@ describe('expenses v2 — gate y básicos', () => {
 
     const none = await app.request(
       '/api/expenses/parse',
-      jsonReq(admin, 'POST', '', { text: 'cena normal', lang: 'es' })
+      jsonReq(admin, 'POST', { text: 'cena normal', lang: 'es' })
     )
     expect((await none.json()).parsed).toBe(false)
   })
@@ -81,7 +81,7 @@ describe('expenses v2 — gate y básicos', () => {
     const { app, admin } = await makeExpenseInstance()
     const pr = await app.request(
       '/api/projects',
-      jsonReq(admin, 'POST', '/api/projects', { name: 'Viaje', emoji: 'plane', color: 'sky' })
+      jsonReq(admin, 'POST', { name: 'Viaje', emoji: 'plane', color: 'sky' })
     )
     const projectId = (await pr.json()).project.id
     const when = Date.parse('2026-07-15')
@@ -91,7 +91,7 @@ describe('expenses v2 — gate y básicos', () => {
     expect(exp.project_name).toBe('Viaje')
     const bad = await app.request(
       '/api/expenses',
-      jsonReq(admin, 'POST', '/api/expenses', { title: 'x', amount_cents: 100, project_id: 'no-existe' })
+      jsonReq(admin, 'POST', { title: 'x', amount_cents: 100, project_id: 'no-existe' })
     )
     expect(bad.status).toBe(422)
   })
@@ -105,7 +105,7 @@ describe('expenses v2 — partes', () => {
     const meId = await userId(app, admin)
     const mismatch = await app.request(
       '/api/expenses',
-      jsonReq(admin, 'POST', '/api/expenses', {
+      jsonReq(admin, 'POST', {
         title: 'x', amount_cents: 6000,
         shares: [{ user_id: meId, share_cents: 3000 }, { user_id: anaId, share_cents: 2000 }],
       })
@@ -113,7 +113,7 @@ describe('expenses v2 — partes', () => {
     expect(mismatch.status).toBe(201)
     const dup = await app.request(
       '/api/expenses',
-      jsonReq(admin, 'POST', '/api/expenses', {
+      jsonReq(admin, 'POST', {
         title: 'x', amount_cents: 6000,
         shares: [{ user_id: anaId, share_cents: 3000 }, { user_id: anaId, share_cents: 3000 }],
       })
@@ -167,13 +167,13 @@ describe('expenses v2 — mi parte y transición', () => {
     const beto = await createUser(app, admin, 'beto')
     const forbidden = await app.request(
       `/api/expenses/${exp.id}/my-share`,
-      jsonReq(beto, 'PUT', `/api/expenses/${exp.id}/my-share`, { paid: true })
+      jsonReq(beto, 'PUT', { paid: true })
     )
     expect(forbidden.status).toBe(403)
     // ana paga la suya → todo pagado → hecho
     const res = await app.request(
       `/api/expenses/${exp.id}/my-share`,
-      jsonReq(ana, 'PUT', `/api/expenses/${exp.id}/my-share`, { paid: true })
+      jsonReq(ana, 'PUT', { paid: true })
     )
     expect(res.status).toBe(200)
     const upd = (await res.json()).expense
@@ -182,7 +182,7 @@ describe('expenses v2 — mi parte y transición', () => {
     // desmarcar la devuelve a en-curso
     const undo = await app.request(
       `/api/expenses/${exp.id}/my-share`,
-      jsonReq(ana, 'PUT', `/api/expenses/${exp.id}/my-share`, { paid: false })
+      jsonReq(ana, 'PUT', { paid: false })
     )
     expect((await undo.json()).expense.step).toBe('en-curso')
   })
@@ -198,17 +198,17 @@ describe('expenses v2 — mi parte y transición', () => {
     const beto = await createUser(app, admin, 'beto')
     const forbidden = await app.request(
       `/api/expenses/${exp.id}`,
-      jsonReq(beto, 'PUT', `/api/expenses/${exp.id}`, { title: 'hackeada' })
+      jsonReq(beto, 'PUT', { title: 'hackeada' })
     )
     expect(forbidden.status).toBe(403)
     const badAmount = await app.request(
       `/api/expenses/${exp.id}`,
-      jsonReq(admin, 'PUT', `/api/expenses/${exp.id}`, { amount_cents: 9000 })
+      jsonReq(admin, 'PUT', { amount_cents: 9000 })
     )
     expect(badAmount.status).toBe(422)
     const ok = await app.request(
       `/api/expenses/${exp.id}`,
-      jsonReq(admin, 'PUT', `/api/expenses/${exp.id}`, {
+      jsonReq(admin, 'PUT', {
         amount_cents: 9000,
         shares: [{ user_id: meId, share_cents: 4500 }, { user_id: anaId, share_cents: 4500 }],
       })
@@ -234,7 +234,7 @@ describe('expenses v2 — saldar cuentas', () => {
     })
     const res = await app.request(
       '/api/expenses/settle',
-      jsonReq(ana, 'POST', '/api/expenses/settle', { other_user_id: meId })
+      jsonReq(ana, 'POST', { other_user_id: meId })
     )
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -261,9 +261,9 @@ describe('expenses v2 — papelera y export', () => {
     const { app, admin } = await makeExpenseInstance()
     const ana = await createUser(app, admin, 'ana')
     const exp = await createExpense(app, admin)
-    const asAna = await app.request(`/api/expenses/${exp.id}`, jsonReq(ana, 'DELETE', `/api/expenses/${exp.id}`))
+    const asAna = await app.request(`/api/expenses/${exp.id}`, jsonReq(ana, 'DELETE'))
     expect(asAna.status).toBe(403)
-    const asAdmin = await app.request(`/api/expenses/${exp.id}`, jsonReq(admin, 'DELETE', `/api/expenses/${exp.id}`))
+    const asAdmin = await app.request(`/api/expenses/${exp.id}`, jsonReq(admin, 'DELETE'))
     expect(asAdmin.status).toBe(204)
     const trash = await (await app.request('/api/trash', { headers: { cookie: admin.cookie } })).json()
     expect(trash.expenses.map((e) => e.id)).toContain(exp.id)
@@ -276,7 +276,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
   async function createInvite(app, session, expenseId, shareCents) {
     const res = await app.request(
       '/api/invite/create',
-      jsonReq(session, 'POST', '/api/invite/create', {
+      jsonReq(session, 'POST', {
         invite_name: 'Ana ext',
         share_cents: shareCents,
         expense_id: expenseId,
@@ -313,7 +313,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
     // ana paga su parte; queda el invite pendiente → no puede pasar a hecho
     await app.request(
       `/api/expenses/${exp.id}/my-share`,
-      jsonReq(ana, 'PUT', `/api/expenses/${exp.id}/my-share`, { paid: true })
+      jsonReq(ana, 'PUT', { paid: true })
     )
     expect(prod.prepare('SELECT step FROM expenses WHERE id = ?').get(exp.id).step).toBe('en-curso')
   })
@@ -329,7 +329,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
     const inv = await createInvite(app, admin, exp.id, 2000)
     await app.request(
       `/api/expenses/${exp.id}/my-share`,
-      jsonReq(ana, 'PUT', `/api/expenses/${exp.id}/my-share`, { paid: true })
+      jsonReq(ana, 'PUT', { paid: true })
     )
     // el pagador ya nace pagado; al pagar el invite → todo pagado → hecho
     const pay = await app.request(
@@ -348,7 +348,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
     // caso 1: solo invite → revocar → nuevo
     const solo = await createExpense(app, admin)
     const inv1 = await createInvite(app, admin, solo.id, 3000)
-    const rev1 = await app.request(`/api/invite/${inv1.id}`, jsonReq(admin, 'DELETE', `/api/invite/${inv1.id}`))
+    const rev1 = await app.request(`/api/invite/${inv1.id}`, jsonReq(admin, 'DELETE'))
     expect(rev1.status).toBe(200)
     expect(prod.prepare('SELECT step FROM expenses WHERE id = ?').get(solo.id).step).toBe('nuevo')
     // caso 2: share pendiente + invite → revocar invite → sigue en-curso
@@ -356,7 +356,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
       shares: [{ user_id: meId, share_cents: 3000 }, { user_id: anaId, share_cents: 3000 }],
     })
     const inv2 = await createInvite(app, admin, conShare.id, 2000)
-    await app.request(`/api/invite/${inv2.id}`, jsonReq(admin, 'DELETE', `/api/invite/${inv2.id}`))
+    await app.request(`/api/invite/${inv2.id}`, jsonReq(admin, 'DELETE'))
     expect(prod.prepare('SELECT step FROM expenses WHERE id = ?').get(conShare.id).step).toBe('en-curso')
   })
 
@@ -368,7 +368,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invite_name: 'x', share_cents: 100, expense_id: exp.id, notes: '' }) }
     )
     expect(anon.status).toBe(401)
-    const bad = await app.request(`/api/invite/no-existe`, jsonReq(admin, 'DELETE', `/api/invite/no-existe`))
+    const bad = await app.request(`/api/invite/no-existe`, jsonReq(admin, 'DELETE'))
     expect(bad.status).toBe(404)
   })
 })
