@@ -1,7 +1,7 @@
 // decisions.test.js - módulo "Decisiones": CRUD, permisos, voto, choose/reopen,
 // soft-delete/cascade y SSE `decision.changed`.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json, dbRow, dbRows } from './helpers.js'
 
 const PASS = 'passwd1234567'
 
@@ -103,9 +103,7 @@ describe('decisiones - CRUD básico y permisos', () => {
     )
     expect(res.status).toBe(200)
     expect((await json(res)).decision.title).toBe('Nuevo título')
-    const evs = prod
-      .prepare('SELECT type FROM decision_activity_events WHERE decision_id = ? ORDER BY created_at')
-      .all(d.id)
+    const evs = dbRows(prod, 'SELECT type FROM decision_activity_events WHERE decision_id = ? ORDER BY created_at', d.id)
       .map((e) => e.type)
     expect(evs).toContain('title')
     expect(evs).toContain('description')
@@ -264,13 +262,13 @@ describe('decisiones - soft delete y cascade', () => {
     const list = await json(await app.request('/api/decisions', { headers: { cookie: admin.cookie } }))
     expect(list.decisions.map((x) => x.id)).not.toContain(d.id)
     // la fila sigue en BD (soft delete)
-    expect(prod.prepare('SELECT id FROM decisions WHERE id = ?').get(d.id)).toBeTruthy()
+    expect(dbRow(prod, 'SELECT id FROM decisions WHERE id = ?', d.id)).toBeTruthy()
 
     // hard delete manual -> cascada a soluciones/votos/comentarios
     prod.prepare('DELETE FROM decisions WHERE id = ?').run(d.id)
-    expect(prod.prepare('SELECT COUNT(*) AS n FROM decision_solutions WHERE decision_id = ?').get(d.id).n).toBe(0)
-    expect(prod.prepare('SELECT COUNT(*) AS n FROM decision_votes WHERE decision_id = ?').get(d.id).n).toBe(0)
-    expect(prod.prepare('SELECT COUNT(*) AS n FROM decision_comments WHERE decision_id = ?').get(d.id).n).toBe(0)
+    expect(dbRow(prod, 'SELECT COUNT(*) AS n FROM decision_solutions WHERE decision_id = ?', d.id).n).toBe(0)
+    expect(dbRow(prod, 'SELECT COUNT(*) AS n FROM decision_votes WHERE decision_id = ?', d.id).n).toBe(0)
+    expect(dbRow(prod, 'SELECT COUNT(*) AS n FROM decision_comments WHERE decision_id = ?', d.id).n).toBe(0)
   })
 })
 

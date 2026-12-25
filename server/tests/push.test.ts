@@ -1,7 +1,7 @@
 // push.test.js — endpoints de suscripción Web Push y motor de envío
 // (preferencias, quiet hours, borrado 404/410, demo, cola consolidada).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { makeInstance, loginAdmin, loginDemo, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, loginDemo, jsonReq, json, dbRow, dbRows } from './helpers.js'
 import { configurePush, notifyUsers, flushNotificationQueue, _setSendFn, _resetForTests } from '../src/push.js'
 import * as webpush from 'web-push'
 
@@ -62,20 +62,20 @@ describe('endpoints /api/push', () => {
   it('subscribe hace upsert por endpoint y unsubscribe borra solo lo propio', async () => {
     configura()
     const auth = await loginAdmin(inst.app)
-    const adminId = inst.prod.prepare('SELECT id FROM users WHERE username = ?').get('admin').id
+    const adminId = dbRow(inst.prod, 'SELECT id FROM users WHERE username = ?', 'admin').id
 
     let res = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', SUB))
     expect(res.status).toBe(201)
     // Re-suscripción con el mismo endpoint: UPDATE, no duplicado
     res = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', SUB))
     expect(res.status).toBe(201)
-    const filas = inst.prod.prepare('SELECT * FROM push_subscriptions WHERE endpoint = ?').all(SUB.endpoint)
+    const filas = dbRows(inst.prod, 'SELECT * FROM push_subscriptions WHERE endpoint = ?', SUB.endpoint)
     expect(filas).toHaveLength(1)
     expect(filas[0].user_id).toBe(adminId)
 
     res = await inst.app.request('/api/push/unsubscribe', jsonReq(auth, 'DELETE', { endpoint: SUB.endpoint }))
     expect(res.status).toBe(204)
-    expect(inst.prod.prepare('SELECT * FROM push_subscriptions').all()).toHaveLength(0)
+    expect(dbRows(inst.prod, 'SELECT * FROM push_subscriptions')).toHaveLength(0)
   })
 
   it('subscribe valida el payload (422 sin keys)', async () => {
@@ -93,7 +93,7 @@ describe('endpoints /api/push', () => {
     const res2 = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', SUB))
     expect(res2.status).toBe(403)
     expect((await json(res2)).error.code).toBe('DEMO_READ_ONLY')
-    expect(inst.demo.prepare('SELECT * FROM push_subscriptions').all()).toHaveLength(0)
+    expect(dbRows(inst.demo, 'SELECT * FROM push_subscriptions')).toHaveLength(0)
   })
 })
 
@@ -122,7 +122,7 @@ describe('motor notifyUsers', () => {
     expect(enviados[0].payload.title).toBe('Nueva tarea')
     expect(enviados[0].payload.body).toContain('«Comprar pan»')
     // La suscripción de jordi (410) ha sido borrada; la de mar sigue
-    const restantes = inst.prod.prepare('SELECT endpoint FROM push_subscriptions').all()
+    const restantes = dbRows(inst.prod, 'SELECT endpoint FROM push_subscriptions')
     expect(restantes).toHaveLength(1)
     expect(restantes[0].endpoint).toContain('mar')
   })
@@ -157,11 +157,11 @@ describe('motor notifyUsers', () => {
 
     const res = await notifyUsers(inst.prod, [u1], 'tarea_movida', { usuario: 'x', titulo: 'y', columna: 'hecho' })
     expect(res.pospuestos).toBe(1)
-    expect(inst.prod.prepare('SELECT * FROM notification_queue').all()).toHaveLength(1)
+    expect(dbRows(inst.prod, 'SELECT * FROM notification_queue')).toHaveLength(1)
 
     // Con la ventana activa, el flush NO entrega (sigue en cola)
     await flushNotificationQueue(inst.prod)
-    expect(inst.prod.prepare('SELECT * FROM notification_queue').all()).toHaveLength(1)
+    expect(dbRows(inst.prod, 'SELECT * FROM notification_queue')).toHaveLength(1)
 
     // Cerramos la ventana y el flush consolida en UN resumen
     inst.prod.prepare('DELETE FROM notification_quiet_hours').run()
@@ -170,7 +170,7 @@ describe('motor notifyUsers', () => {
       enviados.push(JSON.parse(payload))
     })
     await flushNotificationQueue(inst.prod)
-    expect(inst.prod.prepare('SELECT * FROM notification_queue').all()).toHaveLength(0)
+    expect(dbRows(inst.prod, 'SELECT * FROM notification_queue')).toHaveLength(0)
     expect(enviados).toHaveLength(1)
     expect(enviados[0].title).toBe('Actividad en Deltos')
     expect(enviados[0].body).toContain('1 cambios')

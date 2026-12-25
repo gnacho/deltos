@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import type Database from 'better-sqlite3'
 import { openDb, kvSet } from '../src/db.js'
 import * as auth from '../src/auth.js'
 import { createHub } from '../src/sse.js'
@@ -99,4 +100,21 @@ export function jsonReq(session, method, body?) {
  */
 export function json<T = any>(res: Response): Promise<T> {
   return res.json() as Promise<T>
+}
+
+/**
+ * Consulta directa a la base, para comprobar en los tests el efecto de una
+ * petición sobre las filas.
+ *
+ * `Statement.get()` y `.all()` de better-sqlite3 devuelven `unknown`, igual que
+ * `Response.json()`, así que leer una columna no compilaba (#364). Mismo
+ * criterio que json(): se nombra aquí, con parámetro de tipo para acotarlo
+ * donde haga falta, en vez de ensanchar los tipos de la librería.
+ */
+export function dbRow<T = any>(db: Database.Database, sql: string, ...params: any[]): T {
+  return db.prepare(sql).get(...params) as T
+}
+
+export function dbRows<T = any>(db: Database.Database, sql: string, ...params: any[]): T[] {
+  return db.prepare(sql).all(...params) as T[]
 }

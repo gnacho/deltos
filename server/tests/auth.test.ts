@@ -1,7 +1,7 @@
 // auth.test.js — login ok/ko, rotación de sesión, rate-limit en SQLite,
 // cambio de contraseña, perfil y registro.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json, dbRow } from './helpers.js'
 
 describe('auth', () => {
   it('login correcto devuelve cookie y /api/auth/me funciona', async () => {
@@ -269,7 +269,7 @@ describe('auth', () => {
       headers: { cookie, 'user-agent': 'AgenteB/2.0 (mismo navegador actualizado)' },
     })
     expect(me.status).toBe(200)
-    const row = prod.prepare('SELECT ua FROM sessions WHERE id = ?').get(sessionId)
+    const row = dbRow(prod, 'SELECT ua FROM sessions WHERE id = ?', sessionId)
     expect(row.ua).toBe('AgenteB/2.0 (mismo navegador actualizado)')
   })
 
@@ -286,7 +286,7 @@ describe('auth', () => {
     const setCookie = me.headers.get('set-cookie')
     expect(setCookie).toMatch(/^deltos_session=.+\..+/)
     expect(setCookie).toMatch(/Max-Age=2592000/)
-    const row = prod.prepare('SELECT expires_at FROM sessions WHERE id = ?').get(sessionId)
+    const row = dbRow(prod, 'SELECT expires_at FROM sessions WHERE id = ?', sessionId)
     expect(row.expires_at).toBeGreaterThan(now + 25 * 24 * 3600 * 1000)
   })
 
@@ -300,7 +300,7 @@ describe('auth', () => {
     const me = await app.request('/api/auth/me', { headers: { cookie: auth.cookie } })
     expect(me.status).toBe(200)
     expect(me.headers.get('set-cookie')).toBeNull()
-    const row = prod.prepare('SELECT expires_at FROM sessions WHERE id = ?').get(sessionId)
+    const row = dbRow(prod, 'SELECT expires_at FROM sessions WHERE id = ?', sessionId)
     expect(row.expires_at).toBe(fresh)
   })
 })

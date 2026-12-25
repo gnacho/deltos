@@ -2,7 +2,7 @@
 // visibilidad de miembros, tareas sin proyecto, subtareas al crear y
 // protección frente a renombrar/borrar/cambiar miembros.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json, dbRow } from './helpers.js'
 import { ensureInbox } from '../src/db.js'
 
 async function setup() {
@@ -26,7 +26,7 @@ describe('inbox (Sin proyecto)', () => {
     const { prod, inboxId } = await setup()
     const again = ensureInbox(prod)
     expect(again).toBe(inboxId)
-    expect(prod.prepare('SELECT COUNT(*) AS n FROM projects WHERE is_inbox = 1').get().n).toBe(1)
+    expect(dbRow(prod, 'SELECT COUNT(*) AS n FROM projects WHERE is_inbox = 1').n).toBe(1)
   })
 
   it('se puede crear una tarea sin proyecto (en el inbox)', async () => {

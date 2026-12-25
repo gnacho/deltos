@@ -2,7 +2,7 @@
 // unarchive con ventana fresca, auto-archivo a los 3 días, done_at en
 // create/move/settle y reactivación al mover.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json, dbRow, dbRows } from './helpers.js'
 import { kvSet } from '../src/db.js'
 import { archiveStaleDoneExpenses } from '../src/db.js'
 
@@ -25,7 +25,7 @@ async function createExpense(app, auth, title, extra = {}) {
 }
 
 async function rawExpense(db, id) {
-  return db.prepare('SELECT * FROM expenses WHERE id = ?').get(id)
+  return dbRow(db, 'SELECT * FROM expenses WHERE id = ?', id)
 }
 
 describe('expense archive', () => {
@@ -89,9 +89,7 @@ describe('expense archive', () => {
     // La secuencia de 'hecho' sigue contigua entre activos
     await createExpense(app, auth, 'X', { step: 'hecho' })
     await createExpense(app, auth, 'Y', { step: 'hecho' })
-    const pos = prod
-      .prepare("SELECT position FROM expenses WHERE step = 'hecho' AND archived_at IS NULL ORDER BY position")
-      .all()
+    const pos = dbRows(prod, "SELECT position FROM expenses WHERE step = 'hecho' AND archived_at IS NULL ORDER BY position")
       .map((r) => r.position)
     expect(pos).toEqual([0, 1])
   })

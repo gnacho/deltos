@@ -1,7 +1,7 @@
 // tasks.test.js — CRUD de tareas, mover con reorden de posiciones en
 // transacción, registro de activity_events y detalle paginado.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json, dbRow } from './helpers.js'
 
 async function setup() {
   const inst = await makeInstance({ seedDemoData: false })
@@ -262,12 +262,12 @@ describe('tasks', () => {
     const b = await createTask(app, auth, project.id, 'B')
     const res = await app.request(`/api/tasks/${a.id}/done-and-archive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(200)
-    const row = prod.prepare('SELECT * FROM tasks WHERE id = ?').get(a.id)
+    const row = dbRow(prod, 'SELECT * FROM tasks WHERE id = ?', a.id)
     expect(row.column).toBe('hecho')
     expect(row.archived_at).not.toBeNull()
     expect(row.done_at).not.toBeNull()
     // B ha quedado en posición 0 de 'nuevo'
-    expect(prod.prepare('SELECT position FROM tasks WHERE id = ?').get(b.id).position).toBe(0)
+    expect(dbRow(prod, 'SELECT position FROM tasks WHERE id = ?', b.id).position).toBe(0)
   })
 
   it('done-and-archive en tarea ya hecha solo la archiva', async () => {
@@ -276,7 +276,7 @@ describe('tasks', () => {
     await app.request(`/api/tasks/${a.id}/move`, jsonReq(auth, 'POST', { column: 'hecho', position: 0 }))
     const res = await app.request(`/api/tasks/${a.id}/done-and-archive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(200)
-    const row = prod.prepare('SELECT * FROM tasks WHERE id = ?').get(a.id)
+    const row = dbRow(prod, 'SELECT * FROM tasks WHERE id = ?', a.id)
     expect(row.archived_at).not.toBeNull()
   })
 
@@ -288,7 +288,7 @@ describe('tasks', () => {
     })
     const res = await app.request(`/api/tasks/${t.id}/done-and-archive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(200)
-    const group = prod.prepare('SELECT COUNT(*) AS n FROM tasks WHERE recurrence_group_id = ?').get(t.id).n
+    const group = dbRow(prod, 'SELECT COUNT(*) AS n FROM tasks WHERE recurrence_group_id = ?', t.id).n
     expect(group).toBe(2) // original archivada + nueva instancia
   })
 

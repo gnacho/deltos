@@ -2,7 +2,7 @@
 // bonus por prioridad, anti-farming 23 h, reversión al salir de hecho),
 // recompensas y canjes, y el resumen (saldo, semana, racha).
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json, dbRow } from './helpers.js'
 
 async function setup() {
   const inst = await makeInstance({ seedDemoData: false })
@@ -105,7 +105,7 @@ describe('gamificación', () => {
     expect(s.users[0].balance).toBe(5)
 
     // Solo debe haber una fila en el ledger para esta tarea.
-    const rows = prod.prepare('SELECT COUNT(*) AS n FROM gam_points_ledger WHERE task_id = ?').get(t.id)
+    const rows = dbRow(prod, 'SELECT COUNT(*) AS n FROM gam_points_ledger WHERE task_id = ?', t.id)
     expect(rows.n).toBe(1)
   })
 
@@ -185,7 +185,7 @@ describe('gamificación', () => {
 
   it('la racha cuenta días consecutivos terminando hoy/ayer', async () => {
     const { app, auth, prod, project } = await setup()
-    const userId = prod.prepare('SELECT id FROM users WHERE username = ?').get('admin').id
+    const userId = dbRow(prod, 'SELECT id FROM users WHERE username = ?', 'admin').id
     const task = await createTask(app, auth, project.id, 'Racha')
     const day = 24 * 60 * 60 * 1000
     const now = Date.now()

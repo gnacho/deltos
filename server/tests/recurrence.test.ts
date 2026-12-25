@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json, dbRow } from './helpers.js'
 import {
   normalizeRecurrence,
   nextOccurrence,
@@ -133,7 +133,7 @@ describe('recurrence — computeNextDue', () => {
       `INSERT INTO activity_events (id, task_id, user_id, type, data, created_at)
        VALUES ('e1', 'a3', 'u1', 'moved', '{"from":"encurso","to":"hecho"}', ?)`
     ).run(T0 - 1000)
-    const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get('a3')
+    const task = dbRow(db, 'SELECT * FROM tasks WHERE id = ?', 'a3')
     const today = '2026-08-22'
     expect(computeNextDue(db, task, today)).toBe('2026-08-24')
     db.close()
@@ -160,7 +160,7 @@ describe('recurrence — computeNextDue', () => {
          VALUES (?, ?, 'u1', 'moved', '{"from":"encurso","to":"hecho"}', ?)`
       ).run('e' + tid, tid, now + off)
     }
-    const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get('s3')
+    const task = dbRow(db, 'SELECT * FROM tasks WHERE id = ?', 's3')
     const completions = completionDates(db, 'series-1')
     expect(completions.length).toBe(3)
     expect(adaptiveInterval(completions, 1)).toBe(8)

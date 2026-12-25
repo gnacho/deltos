@@ -2,7 +2,7 @@
 // ventana fresca, auto-archivo a los 3 días (archiveStaleDoneTasks), done_at
 // en create/move y exclusión de archivadas en counts del bootstrap.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json, dbRow, dbRows } from './helpers.js'
 import { archiveStaleDoneTasks, kvSet } from '../src/db.js'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -37,7 +37,7 @@ async function move(app, auth, id, column, position = 0) {
 }
 
 async function rawTask(db, id) {
-  return db.prepare('SELECT * FROM tasks WHERE id = ?').get(id)
+  return dbRow(db, 'SELECT * FROM tasks WHERE id = ?', id)
 }
 
 describe('task archive', () => {
@@ -125,9 +125,7 @@ describe('task archive', () => {
     expect(rb.column).toBe('nuevo')
     expect(rb.done_at).toBeNull()
     // Las hechas activas mantienen la secuencia contigua
-    const pos = prod
-      .prepare("SELECT position FROM tasks WHERE \"column\" = 'hecho' AND archived_at IS NULL ORDER BY position")
-      .all()
+    const pos = dbRows(prod, "SELECT position FROM tasks WHERE \"column\" = 'hecho' AND archived_at IS NULL ORDER BY position")
       .map((r) => r.position)
     expect(pos).toEqual([0, 1])
     void a

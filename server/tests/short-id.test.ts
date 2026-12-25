@@ -1,6 +1,6 @@
 // short-id.test.js — id corto legible por tarea (issue #226).
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json, dbRow, dbRows } from './helpers.js'
 import { migrateSchema } from '../src/db.js'
 
 async function createProject(app, auth, name) {
@@ -42,13 +42,13 @@ describe('id corto de tarea', () => {
     await app.request(`/api/tasks/${task.id}/move`, jsonReq(auth, 'POST', { column: 'encurso', position: 0 }))
     await app.request(`/api/tasks/${task.id}/archive`, jsonReq(auth, 'POST', {}))
 
-    const row = prod.prepare('SELECT short_id FROM tasks WHERE id = ?').get(task.id)
+    const row = dbRow(prod, 'SELECT short_id FROM tasks WHERE id = ?', task.id)
     expect(row.short_id).toBe('CASA-1')
   })
 
   it('las tareas de la demo tienen id corto', async () => {
     const { demo } = await makeInstance()
-    const missing = demo.prepare('SELECT COUNT(*) AS n FROM tasks WHERE short_id IS NULL').get().n
+    const missing = dbRow(demo, 'SELECT COUNT(*) AS n FROM tasks WHERE short_id IS NULL').n
     expect(missing).toBe(0)
   })
 
@@ -64,7 +64,7 @@ describe('id corto de tarea', () => {
     prod.exec('UPDATE projects SET task_seq = 0')
     migrateSchema(prod)
 
-    const rows = prod.prepare('SELECT short_id FROM tasks ORDER BY created_at').all()
+    const rows = dbRows(prod, 'SELECT short_id FROM tasks ORDER BY created_at')
     expect(rows.map((r) => r.short_id)).toEqual(['CASA-1', 'CASA-2'])
   })
 })

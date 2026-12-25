@@ -1,6 +1,6 @@
 // notifications.test.js — menciones @user y digest de vencimiento.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { makeInstance } from './helpers.js'
+import { makeInstance, dbRow, dbRows } from './helpers.js'
 import { extraerMenciones } from '../src/routes-domain.js'
 import { enviarDigestVencimiento, PRONTO_DIAS } from '../src/digest.js'
 
@@ -72,9 +72,9 @@ describe('enviarDigestVencimiento', () => {
 
     const hoy = dateStr(0)
     const key = `vencimiento_${u}_${hoy}`
-    expect(inst.prod.prepare('SELECT 1 FROM kv WHERE key = ?').get(key)).toBeUndefined()
+    expect(dbRow(inst.prod, 'SELECT 1 FROM kv WHERE key = ?', key)).toBeUndefined()
     await enviarDigestVencimiento(inst.prod, false)
-    expect(inst.prod.prepare('SELECT 1 FROM kv WHERE key = ?').get(key)).toBeDefined()
+    expect(dbRow(inst.prod, 'SELECT 1 FROM kv WHERE key = ?', key)).toBeDefined()
     // 2ª vez: idempotente (el marker ya existe, no lanza)
     await expect(enviarDigestVencimiento(inst.prod, false)).resolves.toBeUndefined()
   })
@@ -83,7 +83,7 @@ describe('enviarDigestVencimiento', () => {
     const u = insertUser(inst.prod, 'usuario')
     insertProject(inst.prod)
     await enviarDigestVencimiento(inst.prod, false)
-    const rows = inst.prod.prepare("SELECT key FROM kv WHERE key LIKE 'vencimiento_%'").all()
+    const rows = dbRows(inst.prod, "SELECT key FROM kv WHERE key LIKE 'vencimiento_%'")
     expect(rows.length).toBe(0)
   })
 })

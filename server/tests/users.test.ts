@@ -1,6 +1,6 @@
 // users.test.js — gestión de usuarios por admin: PATCH role/language/password + DELETE.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json, dbRow } from './helpers.js'
 
 async function createUser(app, auth, username = 'pepe', role = 'user') {
   const res = await app.request('/api/users', jsonReq(auth, 'POST', {
@@ -34,7 +34,7 @@ describe('users admin', () => {
   it('no puedes cambiar tu propio rol', async () => {
     const { app, prod } = await makeInstance()
     const admin = await loginAdmin(app)
-    const me = prod.prepare('SELECT id FROM users WHERE username = ?').get('admin')
+    const me = dbRow(prod, 'SELECT id FROM users WHERE username = ?', 'admin')
     const res = await app.request(`/api/users/${me.id}/role`, jsonReq(admin, 'PUT', { role: 'user' }))
     expect(res.status).toBe(400)
     expect((await json(res)).error.code).toBe('USER_SELF_ROLE')
@@ -43,7 +43,7 @@ describe('users admin', () => {
   it('un admin no puede quedar como último admin degradado: auto-cambio bloqueado antes', async () => {
     const { app, prod } = await makeInstance()
     const admin = await loginAdmin(app)
-    const me = prod.prepare('SELECT id FROM users WHERE username = ?').get('admin')
+    const me = dbRow(prod, 'SELECT id FROM users WHERE username = ?', 'admin')
     const res = await app.request(`/api/users/${me.id}/role`, jsonReq(admin, 'PUT', { role: 'user' }))
     expect(res.status).toBe(400)
   })
@@ -63,7 +63,7 @@ describe('users admin', () => {
   it('no puedes eliminarte a ti mismo', async () => {
     const { app, prod } = await makeInstance()
     const admin = await loginAdmin(app)
-    const me = prod.prepare('SELECT id FROM users WHERE username = ?').get('admin')
+    const me = dbRow(prod, 'SELECT id FROM users WHERE username = ?', 'admin')
     const res = await app.request(`/api/users/${me.id}`, jsonReq(admin, 'DELETE'))
     expect(res.status).toBe(400)
     expect((await json(res)).error.code).toBe('USER_SELF_DELETE')
