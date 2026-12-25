@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Pause, Play, Repeat, Settings2 } from 'lucide-react';
 import { apiFetch, apiPost } from '@/data/api-client';
@@ -48,7 +48,7 @@ export default function RoutinesPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Set<string>>(new Set());
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setError(null);
     try {
       const res = await apiFetch<RecurringResponse>('/api/tasks/recurring');
@@ -58,11 +58,11 @@ export default function RoutinesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
 
   const grouped = useMemo(() => {
     const map = new Map<TaskRecurrence['freq'], RecurringSeries[]>();

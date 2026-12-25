@@ -2,38 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ThemeContext, type Density, type ThemeApi, type ThemeMode } from './theme-context';
 import { ACCENT_KEY, applyAccent, readAccent, type AccentId } from './accents';
+import { DENSITY_KEY, REDUCE_MOTION_KEY, STORAGE_KEY, applyDensity, readDensity } from './preferences';
 
-const STORAGE_KEY = 'deltos-theme';
-const DENSITY_KEY = 'deltos-density';
-const REDUCE_MOTION_KEY = 'deltos-reduce-motion';
-
-function readDensity(): Density {
-  try {
-    return localStorage.getItem(DENSITY_KEY) === 'compact' ? 'compact' : 'comfortable';
-  } catch {
-    return 'comfortable';
-  }
-}
-
-function applyDensity(d: Density) {
-  const root = document.documentElement;
-  root.style.fontSize = d === 'compact' ? '13.5px' : '';
-  // Palanca para reglas CSS puntuales (ver index.css, [data-density='compact'])
-  if (d === 'compact') root.dataset.density = 'compact';
-  else delete root.dataset.density;
-}
-
-/** Anti-FOUC: aplicar preferencias antes del primer render (main.tsx). */
-export function applyBootPreferences() {
-  try {
-    applyDensity(readDensity());
-    if (localStorage.getItem(REDUCE_MOTION_KEY) === '1') {
-      document.documentElement.classList.add('reduce-motion');
-    }
-  } catch {
-    /* sin localStorage */
-  }
-}
 const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
 
 function readMode(): ThemeMode {

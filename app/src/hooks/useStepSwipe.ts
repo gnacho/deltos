@@ -119,5 +119,10 @@ export function useStepSwipe<T extends string>(
       window.removeEventListener('touchend', onEnd, { capture: true } as EventListenerOptions);
       window.removeEventListener('touchcancel', onEnd, { capture: true } as EventListenerOptions);
     };
-  }, [steps.join(','), seg, active]);
+    /* `steps` y `trackRef` entran por identidad: las dos llamadas pasan una
+       constante de módulo (COLUMN_IDS / STEP_IDS) y un ref, estables ambos.
+       `onStep` es el setter de useState del caller, estable por contrato de
+       React. Antes esto dependía de `steps.join(',')` para comparar por
+       contenido, porque el caller construía el array en cada render. */
+  }, [steps, seg, active, onStep, trackRef]);
 }

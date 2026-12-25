@@ -88,21 +88,21 @@ export function useAppUpdate(currentVersion: string, repoUrl?: string) {
     }
   };
 
-  const applySw = () => {
+  const applySw = useCallback(() => {
     if (!swWaiting) return;
     navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), {
       once: true,
     });
     swWaiting.postMessage({ type: 'SKIP_WAITING' });
-  };
+  }, [swWaiting]);
 
   // Aplica la release nueva en el SERVIDOR (deltos-update.sh, solo admin).
   // El servidor se reinicia; la app se recarga con el build nuevo.
   // noAuthEvent: con la sesión caducada el POST da 401 y hay que lanzarlo al
   // caller (banner) en vez de disparar el redirect global a login (#180).
-  const applyRelease = async () => {
+  const applyRelease = useCallback(async () => {
     await apiPost<{ ok: boolean }>('/api/update/apply', undefined, { noAuthEvent: true });
-  };
+  }, []);
 
   const dismissVersion = useCallback(() => {
     if (!latest) return;
