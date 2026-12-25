@@ -1,6 +1,6 @@
 // trash.test.js — papelera: soft-delete, restore, borrado permanente, purge.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json, dbRow } from './helpers.js'
 
 describe('papelera', () => {
   it('borrar tarea la mueve a la papelera (no la elimina)', async () => {
@@ -10,7 +10,7 @@ describe('papelera', () => {
     const task = (await json(await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'T' })))).task
     const del = await app.request(`/api/tasks/${task.id}`, jsonReq(auth, 'DELETE'))
     expect(del.status).toBe(204)
-    const row = prod.prepare('SELECT deleted_at FROM tasks WHERE id = ?').get(task.id)
+    const row = dbRow(prod, 'SELECT deleted_at FROM tasks WHERE id = ?', task.id)
     expect(row.deleted_at).toBeTruthy()
     const trash = await json(await app.request('/api/trash', { headers: { cookie: auth.cookie } }))
     expect(trash.tasks).toHaveLength(1)
@@ -51,7 +51,7 @@ describe('papelera', () => {
     await app.request(`/api/tasks/${task.id}`, jsonReq(auth, 'DELETE'))
     const perm = await app.request(`/api/trash/${task.id}`, jsonReq(auth, 'DELETE'))
     expect(perm.status).toBe(204)
-    const row = prod.prepare('SELECT id FROM tasks WHERE id = ?').get(task.id)
+    const row = dbRow(prod, 'SELECT id FROM tasks WHERE id = ?', task.id)
     expect(row).toBeUndefined()
   })
 
@@ -65,7 +65,7 @@ describe('papelera', () => {
     await app.request(`/api/tasks/${t2.id}`, jsonReq(auth, 'DELETE'))
     const empty = await app.request('/api/trash', jsonReq(auth, 'DELETE'))
     expect(empty.status).toBe(204)
-    const all = prod.prepare('SELECT COUNT(*) AS n FROM tasks').get().n
+    const all = dbRow(prod, 'SELECT COUNT(*) AS n FROM tasks').n
     expect(all).toBe(0)
   })
 

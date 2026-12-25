@@ -2,7 +2,7 @@
 // decisión y a soluciones, allowlist MIME estricta, límite por decisión,
 // permisos de descarga/borrado y migración del CHECK de decision_activity_events.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json, dbRow, dbRows } from './helpers.js'
 import { migrateSchema } from '../src/db.js'
 
 const PASS = 'passwd1234567'
@@ -78,9 +78,7 @@ describe('decisiones - adjuntos', () => {
     expect(attachment.uploaded_by_username).toBe('admin')
 
     // Evento de actividad (INSERT con type='attachment' no revienta por el CHECK)
-    const evs = prod
-      .prepare('SELECT type, data FROM decision_activity_events WHERE decision_id = ?')
-      .all(d.id)
+    const evs = dbRows(prod, 'SELECT type, data FROM decision_activity_events WHERE decision_id = ?', d.id)
     expect(evs.some((e) => e.type === 'attachment' && JSON.parse(e.data).filename === 'notas.txt')).toBe(true)
 
     // Detalle hidratado con attachments en array plano
@@ -274,7 +272,7 @@ describe('decisiones - adjuntos', () => {
       `INSERT INTO decision_attachments (id, decision_id, solution_id, filename, stored_name, size, mime, uploaded_by, created_at)
        VALUES (?, ?, NULL, 'f.txt', 'f.txt', 1, 'text/plain', ?, ?)`
     )
-    const adminId = prod.prepare("SELECT id FROM users WHERE username = 'admin'").get().id
+    const adminId = dbRow(prod, "SELECT id FROM users WHERE username = 'admin'").id
     const tx = prod.transaction(() => {
       for (let i = 0; i < 50; i += 1) insert.run(`att-${i}`, d.id, adminId, now + i)
     })
@@ -332,12 +330,10 @@ describe('decisiones - migración CHECK attachment', () => {
         "INSERT INTO decision_activity_events (id, decision_id, user_id, type, data, created_at) VALUES ('e3', NULL, NULL, 'attachment', '{}', 2)"
       )
       .run()
-    const types = prod.prepare('SELECT type FROM decision_activity_events ORDER BY created_at').all().map((r) => r.type)
+    const types = dbRows(prod, 'SELECT type FROM decision_activity_events ORDER BY created_at').map((r) => r.type)
     expect(types).toEqual(['created', 'attachment'])
     // El índice sobrevive a la reconstrucción.
-    const idx = prod
-      .prepare("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='decision_activity_events'")
-      .all()
+    const idx = dbRows(prod, "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='decision_activity_events'")
       .map((r) => r.name)
     expect(idx).toContain('idx_decision_activity_decision')
   })

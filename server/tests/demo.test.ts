@@ -1,7 +1,7 @@
 // demo.test.js — modo demo: BD separada, seed determinista, toggle 403,
 // sesión demo marcada con {demo:true}.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginDemo, loginUser, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, loginDemo, loginUser, jsonReq, json, dbRows } from './helpers.js'
 
 describe('modo demo', () => {
   it('POST /api/auth/demo crea sesión demo y /me la marca con demo:true', async () => {
@@ -56,13 +56,11 @@ describe('modo demo', () => {
     const i1 = await makeInstance()
     const i2 = await makeInstance()
     const snap = (db) => ({
-      tasks: db
-        .prepare('SELECT id, project_id, title, "column", position, priority, due_date, assignee_id FROM tasks ORDER BY id')
-        .all(),
-      labels: db.prepare('SELECT id, name, color FROM labels ORDER BY id').all(),
-      projects: db.prepare('SELECT id, name, emoji, color, position FROM projects ORDER BY id').all(),
-      comments: db.prepare('SELECT task_id, user_id, body FROM comments ORDER BY id').all(),
-      events: db.prepare('SELECT task_id, user_id, type, data FROM activity_events ORDER BY id').all(),
+      tasks: dbRows(db, 'SELECT id, project_id, title, "column", position, priority, due_date, assignee_id FROM tasks ORDER BY id'),
+      labels: dbRows(db, 'SELECT id, name, color FROM labels ORDER BY id'),
+      projects: dbRows(db, 'SELECT id, name, emoji, color, position FROM projects ORDER BY id'),
+      comments: dbRows(db, 'SELECT task_id, user_id, body FROM comments ORDER BY id'),
+      events: dbRows(db, 'SELECT task_id, user_id, type, data FROM activity_events ORDER BY id'),
     })
     expect(snap(i1.demo)).toEqual(snap(i2.demo))
   })

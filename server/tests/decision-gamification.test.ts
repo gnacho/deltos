@@ -3,7 +3,7 @@
 // por decisión, resumen y la migración de gam_points_ledger (decision_id
 // nullable, task_id deja de ser NOT NULL sin perder filas).
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json, dbRow, dbRows } from './helpers.js'
 import { migrateSchema, SCHEMA } from '../src/db.js'
 
 const PASS = 'passwd1234567'
@@ -135,9 +135,7 @@ describe('gamificación de decisiones - solución elegida', () => {
     expect(s.recent[0].task_title).toBeNull()
 
     // Una sola fila en el ledger, con task_id NULL.
-    const row = prod
-      .prepare("SELECT task_id, decision_id, points FROM gam_points_ledger WHERE reason = 'decision_chosen'")
-      .get()
+    const row = dbRow(prod, "SELECT task_id, decision_id, points FROM gam_points_ledger WHERE reason = 'decision_chosen'")
     expect(row.task_id).toBeNull()
     expect(row.decision_id).toBe(d.id)
     expect(row.points).toBe(8)
@@ -154,9 +152,7 @@ describe('gamificación de decisiones - solución elegida', () => {
 
     const s = await summary(app, admin)
     expect(balanceOf(s, 'ana').balance).toBe(8)
-    const n = prod
-      .prepare("SELECT COUNT(*) AS n FROM gam_points_ledger WHERE reason = 'decision_chosen' AND decision_id = ?")
-      .get(d.id).n
+    const n = dbRow(prod, "SELECT COUNT(*) AS n FROM gam_points_ledger WHERE reason = 'decision_chosen' AND decision_id = ?", d.id).n
     expect(n).toBe(1)
   })
 
@@ -199,9 +195,7 @@ describe('gamificación de decisiones - solución elegida', () => {
     await choose(app, admin, d.id, sol.id)
     s = await summary(app, admin)
     expect(balanceOf(s, 'ana').balance).toBe(8)
-    const n = prod
-      .prepare("SELECT COUNT(*) AS n FROM gam_points_ledger WHERE reason = 'decision_chosen' AND decision_id = ?")
-      .get(d.id).n
+    const n = dbRow(prod, "SELECT COUNT(*) AS n FROM gam_points_ledger WHERE reason = 'decision_chosen' AND decision_id = ?", d.id).n
     expect(n).toBe(1) // reactivada, no duplicada
   })
 
@@ -266,9 +260,7 @@ describe('gamificación de decisiones - voto', () => {
     await vote(app, ana, d.id, sol2.id)
     s = await summary(app, admin)
     expect(balanceOf(s, 'ana').balance).toBe(1)
-    const n = prod
-      .prepare("SELECT COUNT(*) AS n FROM gam_points_ledger WHERE reason = 'decision_vote' AND decision_id = ?")
-      .get(d.id).n
+    const n = dbRow(prod, "SELECT COUNT(*) AS n FROM gam_points_ledger WHERE reason = 'decision_vote' AND decision_id = ?", d.id).n
     expect(n).toBe(1)
   })
 
@@ -287,9 +279,7 @@ describe('gamificación de decisiones - voto', () => {
     await vote(app, ana, d.id, sol.id)
     s = await summary(app, admin)
     expect(balanceOf(s, 'ana').balance).toBe(1)
-    const n = prod
-      .prepare("SELECT COUNT(*) AS n FROM gam_points_ledger WHERE reason = 'decision_vote' AND decision_id = ?")
-      .get(d.id).n
+    const n = dbRow(prod, "SELECT COUNT(*) AS n FROM gam_points_ledger WHERE reason = 'decision_vote' AND decision_id = ?", d.id).n
     expect(n).toBe(1)
   })
 
@@ -352,7 +342,7 @@ describe('migración gam_points_ledger (decision_id + task_id nullable)', () => 
         reverted_at INTEGER
       );
     `)
-    const oldRow = prod.prepare('SELECT id, user_id, task_id, points, reason, created_at FROM gam_points_ledger_new').get()
+    const oldRow = dbRow(prod, 'SELECT id, user_id, task_id, points, reason, created_at FROM gam_points_ledger_new')
     prod.prepare(
       `INSERT INTO gam_points_ledger (id, user_id, task_id, points, reason, created_at, reverted_at)
        VALUES (?, ?, ?, ?, ?, ?, NULL)`
@@ -376,14 +366,14 @@ describe('migración gam_points_ledger (decision_id + task_id nullable)', () => 
     migrateSchema(prod)
 
     // La fila de tarea sobrevive intacta.
-    const preserved = prod.prepare('SELECT * FROM gam_points_ledger WHERE id = ?').get(oldRow.id)
+    const preserved = dbRow(prod, 'SELECT * FROM gam_points_ledger WHERE id = ?', oldRow.id)
     expect(preserved).toBeDefined()
     expect(preserved.task_id).toBe(oldRow.task_id)
     expect(preserved.points).toBe(oldRow.points)
     expect(preserved.decision_id).toBeNull()
 
     // Columnas nuevas: decision_id existe y task_id ya no es NOT NULL.
-    const cols = prod.prepare('PRAGMA table_info(gam_points_ledger)').all()
+    const cols = dbRows(prod, 'PRAGMA table_info(gam_points_ledger)')
     expect(cols.find((c) => c.name === 'decision_id')).toBeDefined()
     expect(cols.find((c) => c.name === 'task_id').notnull).toBe(0)
 
@@ -396,9 +386,7 @@ describe('migración gam_points_ledger (decision_id + task_id nullable)', () => 
       .run(oldRow.user_id, d.id, Date.now())
 
     // Los índices sobreviven a la reconstrucción.
-    const idx = prod
-      .prepare("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='gam_points_ledger'")
-      .all()
+    const idx = dbRows(prod, "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='gam_points_ledger'")
       .map((r) => r.name)
     expect(idx).toContain('idx_gam_ledger_task')
     expect(idx).toContain('idx_gam_ledger_decision')

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
 import { execBackup } from '../src/backup.js'
-import { makeInstance } from './helpers.js'
+import { makeInstance, dbRow } from './helpers.js'
 
 const tmpDirs = []
 function tmp() {
@@ -23,7 +23,7 @@ afterEach(() => {
 describe('backup de la base de datos', () => {
   it('produce un snapshot verificado y actualiza el kv', async () => {
     const { prod, dir } = await makeInstance()
-    const admin = prod.prepare('SELECT id FROM users LIMIT 1').get().id
+    const admin = dbRow(prod, 'SELECT id FROM users LIMIT 1').id
     const now = Date.now()
     prod
       .prepare('INSERT INTO projects (id, name, owner_id, created_at) VALUES (?, ?, ?, ?)')
@@ -39,11 +39,11 @@ describe('backup de la base de datos', () => {
 
     const snap = new Database(res.path, { readonly: true })
     expect(snap.pragma('integrity_check', { simple: true })).toBe('ok')
-    expect(snap.prepare('SELECT count(*) AS n FROM tasks').get().n).toBe(1)
-    expect(snap.prepare('SELECT title FROM tasks WHERE id = ?').get('t-1').title).toBe('Tarea')
+    expect(dbRow(snap, 'SELECT count(*) AS n FROM tasks').n).toBe(1)
+    expect(dbRow(snap, 'SELECT title FROM tasks WHERE id = ?', 't-1').title).toBe('Tarea')
     snap.close()
 
-    expect(prod.prepare("SELECT value FROM kv WHERE key = 'backup_last_run'").get().value).toBeTruthy()
+    expect(dbRow(prod, "SELECT value FROM kv WHERE key = 'backup_last_run'").value).toBeTruthy()
   })
 
   it('funciona sin el CLI sqlite3 en el PATH', async () => {

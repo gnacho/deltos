@@ -1,7 +1,7 @@
 // expenses.test.js — plugin de gastos, modelo v2 (payer + expense_shares):
 // gate, CRUD con partes, permisos, mi-parte, transición derivada, saldar, papelera.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json, dbRow } from './helpers.js'
 import { kvSet } from '../src/db.js'
 
 const PASS = 'passwd1234567'
@@ -246,9 +246,7 @@ describe('expenses v2 — saldar cuentas', () => {
       for (const sh of e.shares) expect(sh.paid).toBe(true)
     }
     // evento global de reembolso (expense_id NULL) como artefacto auditable
-    const ev = prod
-      .prepare("SELECT * FROM expense_activity_events WHERE type = 'settled' AND expense_id IS NULL")
-      .get()
+    const ev = dbRow(prod, "SELECT * FROM expense_activity_events WHERE type = 'settled' AND expense_id IS NULL")
     expect(ev).toBeTruthy()
     const data = JSON.parse(ev.data)
     expect(data.count).toBe(2)
@@ -292,7 +290,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
     const meId = await userId(app, admin)
     const exp = await createExpense(app, admin) // step nuevo
     await createInvite(app, admin, exp.id, 3000)
-    const upd = prod.prepare('SELECT step FROM expenses WHERE id = ?').get(exp.id)
+    const upd = dbRow(prod, 'SELECT step FROM expenses WHERE id = ?', exp.id)
     expect(upd.step).toBe('en-curso')
     const ana = await createUser(app, admin, 'ana')
     await createExpense(app, admin, {
@@ -315,7 +313,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
       `/api/expenses/${exp.id}/my-share`,
       jsonReq(ana, 'PUT', { paid: true })
     )
-    expect(prod.prepare('SELECT step FROM expenses WHERE id = ?').get(exp.id).step).toBe('en-curso')
+    expect(dbRow(prod, 'SELECT step FROM expenses WHERE id = ?', exp.id).step).toBe('en-curso')
   })
 
   it('pagar el invite cuando todo lo demás está pagado → hecho (Pagado)', async () => {
@@ -337,7 +335,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
       { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) }
     )
     expect(pay.status).toBe(200)
-    expect(prod.prepare('SELECT step FROM expenses WHERE id = ?').get(exp.id).step).toBe('hecho')
+    expect(dbRow(prod, 'SELECT step FROM expenses WHERE id = ?', exp.id).step).toBe('hecho')
   })
 
   it('revocar el último invite sin shares → vuelve a nuevo; con shares se mantiene Repartido', async () => {
@@ -350,14 +348,14 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
     const inv1 = await createInvite(app, admin, solo.id, 3000)
     const rev1 = await app.request(`/api/invite/${inv1.id}`, jsonReq(admin, 'DELETE'))
     expect(rev1.status).toBe(200)
-    expect(prod.prepare('SELECT step FROM expenses WHERE id = ?').get(solo.id).step).toBe('nuevo')
+    expect(dbRow(prod, 'SELECT step FROM expenses WHERE id = ?', solo.id).step).toBe('nuevo')
     // caso 2: share pendiente + invite → revocar invite → sigue en-curso
     const conShare = await createExpense(app, admin, {
       shares: [{ user_id: meId, share_cents: 3000 }, { user_id: anaId, share_cents: 3000 }],
     })
     const inv2 = await createInvite(app, admin, conShare.id, 2000)
     await app.request(`/api/invite/${inv2.id}`, jsonReq(admin, 'DELETE'))
-    expect(prod.prepare('SELECT step FROM expenses WHERE id = ?').get(conShare.id).step).toBe('en-curso')
+    expect(dbRow(prod, 'SELECT step FROM expenses WHERE id = ?', conShare.id).step).toBe('en-curso')
   })
 
   it('crear invite sin auth → 401; revocar invite inexistente → 404', async () => {

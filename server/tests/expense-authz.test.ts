@@ -3,7 +3,7 @@
 // advisory GHSA-57q8-w8c6-96xh (un miembro cualquiera podía tocar gastos ajenos).
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json, dbRow } from './helpers.js'
 import { kvSet } from '../src/db.js'
 
 const PASS = 'passwd1234567'
@@ -48,7 +48,7 @@ async function setup() {
 }
 
 function stepOf(prod, expenseId) {
-  return prod.prepare('SELECT step, done_at FROM expenses WHERE id = ?').get(expenseId)
+  return dbRow(prod, 'SELECT step, done_at FROM expenses WHERE id = ?', expenseId)
 }
 
 describe('gastos — autorización de invitaciones y mutaciones', () => {
@@ -80,7 +80,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
       })
     )
     expect(res.status).toBe(403)
-    const count = prod.prepare('SELECT COUNT(*) AS n FROM expense_invites WHERE expense_id = ?').get(expense.id)
+    const count = dbRow(prod, 'SELECT COUNT(*) AS n FROM expense_invites WHERE expense_id = ?', expense.id)
     expect(count.n).toBe(1)
     expect(stepOf(prod, expense.id).step).toBe('en-curso')
   })
@@ -90,7 +90,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
 
     const res = await app.request(`/api/invite/${invite.id}`, jsonReq(outsider, 'DELETE'))
     expect(res.status).toBe(403)
-    const count = prod.prepare('SELECT COUNT(*) AS n FROM expense_invites WHERE id = ?').get(invite.id)
+    const count = dbRow(prod, 'SELECT COUNT(*) AS n FROM expense_invites WHERE id = ?', invite.id)
     expect(count.n).toBe(1)
 
     const own = await app.request(`/api/invite/${invite.id}`, jsonReq(owner, 'DELETE'))
@@ -138,7 +138,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
       jsonReq(outsider, 'DELETE')
     )
     expect(res.status).toBe(403)
-    const row = prod.prepare('SELECT COUNT(*) AS n FROM expense_attachments WHERE id = ?').get(attachment.id)
+    const row = dbRow(prod, 'SELECT COUNT(*) AS n FROM expense_attachments WHERE id = ?', attachment.id)
     expect(row.n).toBe(1)
     expect(fs.readdirSync(uploadsDir)).toHaveLength(1)
 
@@ -153,7 +153,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
   it('el pagador (sin ser creador) conserva el control de la invitación y del move', async () => {
     const { app, prod, owner, outsider, expense } = await setup()
 
-    const outsiderId = prod.prepare('SELECT id FROM users WHERE username = ?').get('outsider').id
+    const outsiderId = dbRow(prod, 'SELECT id FROM users WHERE username = ?', 'outsider').id
     const upd = await app.request(
       `/api/expenses/${expense.id}`,
       jsonReq(owner, 'PUT', { payer_id: outsiderId })
