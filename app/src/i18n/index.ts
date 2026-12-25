@@ -1,4 +1,4 @@
-import i18n from 'i18next';
+import i18n, { type TFunction } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { es as dateEs, enUS as dateEnUS } from 'date-fns/locale';
 import { format } from 'date-fns';
@@ -100,7 +100,7 @@ export function parseISODate(iso: string): Date {
 /** Tiempo relativo traducido ("ahora", "hace 5 min", "ayer", fecha corta). */
 export function relTime(
   ts: number,
-  t: (key: string, opts?: Record<string, unknown>) => string,
+  t: TFunction,
 ): string {
   const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
   if (s < 45) return t('time.now');
