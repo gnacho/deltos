@@ -2,7 +2,7 @@
 // Cookie: session = "id.hmac" (HMAC-SHA256), httpOnly, SameSite=Lax, 30 días.
 import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
-import { serialize, parse } from 'cookie'
+import { stringifySetCookie, parseCookie } from 'cookie'
 import type Database from 'better-sqlite3'
 import type { Context, MiddlewareHandler } from 'hono'
 import type { AppEnv, SessionUser } from './types.js'
@@ -82,7 +82,9 @@ export function cookieFor(
   sessionId: string,
   { secure, maxAgeMs = SESSION_TTL_MS }: { secure: boolean; maxAgeMs?: number }
 ): string {
-  return serialize(COOKIE_NAME, `${sessionId}.${hmac(secret, sessionId)}`, {
+  return stringifySetCookie({
+    name: COOKIE_NAME,
+    value: `${sessionId}.${hmac(secret, sessionId)}`,
     httpOnly: true,
     secure,
     sameSite: 'lax',
@@ -92,7 +94,9 @@ export function cookieFor(
 }
 
 export function clearCookie({ secure }: { secure: boolean }): string {
-  return serialize(COOKIE_NAME, '', {
+  return stringifySetCookie({
+    name: COOKIE_NAME,
+    value: '',
     httpOnly: true,
     secure,
     sameSite: 'lax',
@@ -123,7 +127,7 @@ export function resolveSession(
   cookieHeader: string | undefined,
   ua: string | undefined
 ): ResolvedSession | null {
-  const cookies = parse(cookieHeader || '')
+  const cookies = parseCookie(cookieHeader || '')
   const raw = cookies[COOKIE_NAME]
   if (!raw) return null
   const dot = raw.lastIndexOf('.')
