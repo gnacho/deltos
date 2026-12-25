@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **The Node backend is gone.** `server/` had not been deployed since the Go
+  port landed in 2.8.0: `install.sh` only installs `deltos-go`, the README
+  documents `server-go` only, and the last functional commit to `server/src` is
+  #327. Everything after it was dependency bumps and CI, including five pull
+  requests of type errors in #373-#377 and most of the churn in 2.8.9, all spent
+  on code nobody runs. Route parity was verified before removing it:
+  `scripts/verify-routes.mjs` reported 117 routes with full parity, and that
+  script goes too, since it has nothing left to compare. The `test` CI job and
+  the `npm` / `/server` Dependabot ecosystem are removed with it. The code
+  remains in the history and in every tag up to v2.8.9 (#379).
+
 ### Fixed
 
 - **The nightly backup had not run since the Go swap.** `deploy/deltos-backup.sh`

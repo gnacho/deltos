@@ -70,7 +70,7 @@ import { fireConfetti } from '@/lib/confetti';
  *   useMemo de los consumidores recomputan al cambiar los datos.
  */
 
-/** Eventos de dominio del hub SSE (server/src/sse.js). */
+/** Eventos de dominio del hub SSE (server-go/internal/api/server.go). */
 const SSE_CHANGED_EVENTS = [
   'task.changed',
   'project.changed',

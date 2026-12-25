@@ -63,38 +63,6 @@ updates:
           - major
 
   - package-ecosystem: npm
-    directory: /server
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: chore(deps)
-    groups:
-      server-minor-and-patch:
-        patterns:
-          - '*'
-        update-types:
-          - minor
-          - patch
-      # One group rather than two, because @hono/zod-validator is pinned to
-      # both sides at once:
-      #
-      #   @hono/node-server@2.2.0    peer: hono ^4 || ^5.0.0-0
-      #   @hono/zod-validator@0.9.2  peer: hono >=4.11.2, zod ^3.25.0 || ^4.0.0
-      #
-      # A dependency joins only the first group it matches, so splitting this
-      # into hono-major and zod-major would put the validator in one of them
-      # and leave the other side free to move without it.
-      hono-and-zod-major:
-        patterns:
-          - 'hono'
-          - '@hono/*'
-          - 'zod'
-        update-types:
-          - major
-
-  - package-ecosystem: npm
     directory: /landing
     schedule:
       interval: monthly

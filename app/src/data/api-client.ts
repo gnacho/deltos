@@ -226,7 +226,7 @@ export function apiUpload<T>(path: string, form: FormData, init?: ApiOptions): P
   return apiFetch<T>(path, { method: 'POST', ...init, body: form });
 }
 
-/* --- Gamificación (rutas de server/src/routes-gamification.js) --- */
+/* --- Gamificación (rutas de server-go/internal/api/gamification.go) --- */
 
 /** GET /api/gamification/summary: saldos, karma semanal, rachas e historial. */
 export function getGamificationSummary(init?: ApiOptions): Promise<GamificationSummary> {
@@ -263,7 +263,7 @@ export function redeemReward(
   );
 }
 
-/* --- Decisiones (server/src/routes-decisions.js) --- */
+/* --- Decisiones (server-go/internal/api/decisions.go) --- */
 
 /** GET /api/decisions: lista filtrable por proyecto y estado. */
 export function getDecisions(
