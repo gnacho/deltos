@@ -66,7 +66,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.25'
+          go-version-file: server-go/go.mod
           cache-dependency-path: server-go/go.sum
 
       - name: Build
@@ -79,12 +79,12 @@ jobs:
 
       - name: Vet + staticcheck
         working-directory: server-go
-        # setup-go v7 sets GOTOOLCHAIN=local, where v5 left it at auto. The
-        # module compiles with the pinned 1.25, but staticcheck 2026.2.1
-        # resolves to honnef.co/go/tools v0.8.1, which requires go >= 1.26 to
-        # BUILD - so installing the tool needs a newer toolchain than the code
-        # does. auto here lets go fetch it for that one step, and leaves the
-        # build and the tests above on the version this project targets.
+        # setup-go v7 sets GOTOOLCHAIN=local, where v5 left it at auto, and a
+        # linter's own Go floor moves independently of this module's: today
+        # staticcheck 2026.2.1 resolves to honnef.co/go/tools v0.8.1, which
+        # requires go >= 1.26 to BUILD. auto here lets go fetch a toolchain for
+        # that one step. The build and the tests above stay on whatever
+        # go.mod asks for, which is now the only place the version is stated.
         env:
           GOTOOLCHAIN: auto
         run: |
