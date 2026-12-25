@@ -5,6 +5,50 @@ All notable changes to Deltos are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.9] - 2026-12-26
+
+### Fixed
+
+- **Photo crop saved the wrong framing.** In `PhotoCropDialog`, dragging the
+  image to reframe it and then pressing Enter saved the framing from *before*
+  the drag. The `keydown` effect closed over a stale `save()` because `offset`
+  was missing from its dependencies, while `zoom` being there is what hid it:
+  touching the zoom re-registered the listener and picked up the current offset,
+  so it only reproduced when panning without zooming. The Save button was never
+  affected (#371).
+- **Relative timestamps typed against i18next 27.** `relTime` took `t` untyped,
+  which broke under the new `TFunction` signature (#357).
+- **The release workflow reads `server-go/go.mod`.** It had the Go version
+  hardcoded, so a toolchain bump in the module left the release build on the old
+  one while CI was already on the new (#355, #360).
+
+### Changed
+
+- **The CI actually checks the frontend and the server types now.** `app/` was
+  neither built nor linted on pull requests, and `server/` had a `typecheck`
+  script that nothing ever called. Added jobs for both, with
+  `eslint --max-warnings=0` and `tsc --noEmit` over `src/` and `tests/`, which
+  meant clearing 8 lint errors, 9 lint warnings and 512 type errors first
+  (#369, #370, #371, #373, #374, #375, #376, #377).
+- **Dependency majors:** `web-push` 4 (namespace import), `cookie` 2 (off the
+  removed `serialize`/`parse` aliases), `i18next` 27 with `react-i18next` 18,
+  `framer-motion` 15, `vitest` 5 in the server, `hono` 4.13.28, plus the grouped
+  minor and patch updates across `app/`, `server/`, `server-go/` and `landing/`
+  (#334, #338, #344, #345, #349, #350, #352, #366, #368).
+- **Dependabot groups coupled families** so majors stop arriving one at a time
+  and breaking each other in sequence, and the workflow actions moved off
+  Node 20 (#342, #362).
+- **README and landing describe the Go stack**, with a downloads badge and a
+  reproducible screenshot pipeline under `scripts/screenshots/` (#331, #332,
+  #339).
+- Compiled Python bytecode is no longer tracked (#340, #372).
+
+### Security
+
+- `cross-spawn` 7.1.2 (GHSA-ghv9-86vm-4v8m, command injection), `react-router`
+  8.5.1 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj) and `minimatch` 11.0.10
+  (GHSA-cf2h-pxjq-68xw) (#335, #336, #337).
+
 ## [2.8.8] - 2026-11-10
 
 ### Security
