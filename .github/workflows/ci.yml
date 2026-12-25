@@ -32,6 +32,25 @@ jobs:
         working-directory: landing
         run: npm ci --no-audit --no-fund && npm run typecheck && npm run build
 
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # `build` is `tsc -b && vite build`, so this typechecks the frontend too.
+      # `lint` is deliberately not wired yet: it is red on main with 8 errors
+      # and 10 warnings, all react-hooks/exhaustive-deps and one
+      # react-refresh/only-export-components. See #358.
+      - name: App typecheck + build
+        working-directory: app
+        run: npm ci --no-audit --no-fund && npm run build
+
   test:
     runs-on: ubuntu-latest
     steps:
