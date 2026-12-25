@@ -1,19 +1,19 @@
 // attachments.test.js — subida multipart (límite 10 MB), descarga con
 // content-type y evento 'attachment'.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
 
 describe('adjuntos', () => {
   it('sube, registra evento y descarga con content-type', async () => {
     const { app, uploadsDir } = await makeInstance({ seedDemoData: false })
     const auth = await loginAdmin(app)
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
+      await json(await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' })))
     ).project
     const task = (
-      await (
+      await json(
         await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'Con adjunto' }))
-      ).json()
+      )
     ).task
 
     const form = new FormData()
@@ -24,11 +24,11 @@ describe('adjuntos', () => {
       body: form,
     })
     expect(up.status).toBe(201)
-    const { attachment } = await up.json()
+    const { attachment } = await json(up)
     expect(attachment.filename).toBe('nota.txt')
     expect(attachment.size).toBe(19)
 
-    const detail = await (await app.request(`/api/tasks/${task.id}`, { headers: { cookie: auth.cookie } })).json()
+    const detail = await json(await app.request(`/api/tasks/${task.id}`, { headers: { cookie: auth.cookie } }))
     expect(detail.attachments).toHaveLength(1)
     expect(detail.activity.some((e) => e.type === 'attachment' && e.data.filename === 'nota.txt')).toBe(true)
 
@@ -52,12 +52,12 @@ describe('adjuntos', () => {
     const { app } = await makeInstance({ seedDemoData: false })
     const auth = await loginAdmin(app)
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
+      await json(await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' })))
     ).project
     const task = (
-      await (
+      await json(
         await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'T' }))
-      ).json()
+      )
     ).task
     const form = new FormData()
     form.append('nada', 'x')
@@ -73,12 +73,12 @@ describe('adjuntos', () => {
     const { app } = await makeInstance({ seedDemoData: false })
     const auth = await loginAdmin(app)
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
+      await json(await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' })))
     ).project
     const task = (
-      await (
+      await json(
         await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'T' }))
-      ).json()
+      )
     ).task
     const form = new FormData()
     form.append('file', new File(['<script>alert(1)</script>'], 'malware.exe', { type: 'application/x-msdownload' }))
@@ -88,7 +88,7 @@ describe('adjuntos', () => {
       body: form,
     })
     expect(res.status).toBe(415)
-    expect((await res.json()).error.code).toBe('UPLOAD_INVALID_MIME')
+    expect((await json(res)).error.code).toBe('UPLOAD_INVALID_MIME')
   })
 
   it('un usuario no miembro del proyecto no puede descargar el adjunto (IDOR #169)', async () => {
@@ -102,12 +102,12 @@ describe('adjuntos', () => {
     const jordi = await loginUser(app, 'jordi', 'jordi1234567')
 
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
+      await json(await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' })))
     ).project
     const task = (
-      await (
+      await json(
         await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'Con adjunto' }))
-      ).json()
+      )
     ).task
     const form = new FormData()
     form.append('file', new File(['contenido de prueba'], 'nota.txt', { type: 'text/plain' }))
@@ -117,7 +117,7 @@ describe('adjuntos', () => {
       body: form,
     })
     expect(up.status).toBe(201)
-    const { attachment } = await up.json()
+    const { attachment } = await json(up)
 
     // el miembro (admin) sí descarga
     const ok = await app.request(`/api/attachments/${attachment.id}`, { headers: { cookie: auth.cookie } })
@@ -131,9 +131,9 @@ describe('adjuntos', () => {
     const { app } = await makeInstance()
     const demoRes = await app.request('/api/auth/demo', { method: 'POST' })
     const cookie = demoRes.headers.get('set-cookie').split(';')[0]
-    const boot = await (await app.request('/api/bootstrap', { headers: { cookie } })).json()
+    const boot = await json(await app.request('/api/bootstrap', { headers: { cookie } }))
     const t2 = boot.tasks.find((t) => t.counts.attachments === 2)
-    const detail = await (await app.request(`/api/tasks/${t2.id}`, { headers: { cookie } })).json()
+    const detail = await json(await app.request(`/api/tasks/${t2.id}`, { headers: { cookie } }))
     const down = await app.request(`/api/attachments/${detail.attachments[0].id}`, { headers: { cookie } })
     expect(down.status).toBe(200)
     expect(down.headers.get('content-type')).toContain('pdf')

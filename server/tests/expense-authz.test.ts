@@ -3,7 +3,7 @@
 // advisory GHSA-57q8-w8c6-96xh (un miembro cualquiera podía tocar gastos ajenos).
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
 import { kvSet } from '../src/db.js'
 
 const PASS = 'passwd1234567'
@@ -31,7 +31,7 @@ async function setup() {
     jsonReq(owner, 'POST', { title: 'Cena', amount_cents: 6000 })
   )
   expect(expRes.status).toBe(201)
-  const expense = (await expRes.json()).expense
+  const expense = (await json(expRes)).expense
 
   const invRes = await inst.app.request(
     '/api/invite/create',
@@ -42,7 +42,7 @@ async function setup() {
     })
   )
   expect(invRes.status).toBe(201)
-  const invite = (await invRes.json()).invite
+  const invite = (await json(invRes)).invite
 
   return { ...inst, admin, owner, outsider, expense, invite }
 }
@@ -59,13 +59,13 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
       headers: { cookie: owner.cookie },
     })
     expect(mine.status).toBe(200)
-    expect((await mine.json()).invites).toHaveLength(1)
+    expect((await json(mine)).invites).toHaveLength(1)
 
     const foreign = await app.request(`/api/expenses/${expense.id}/invites`, {
       headers: { cookie: outsider.cookie },
     })
     expect(foreign.status).toBe(403)
-    expect((await foreign.json()).error.code).toBe('PROJECT_NOT_MEMBER')
+    expect((await json(foreign)).error.code).toBe('PROJECT_NOT_MEMBER')
   })
 
   it('un miembro ajeno no puede crear invitaciones en un gasto ajeno', async () => {
@@ -131,7 +131,7 @@ describe('gastos — autorización de invitaciones y mutaciones', () => {
       body: form,
     })
     expect(up.status).toBe(201)
-    const attachment = await up.json()
+    const attachment = await json(up)
 
     const res = await app.request(
       `/api/expenses/${expense.id}/attachments/${attachment.id}`,

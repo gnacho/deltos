@@ -2,7 +2,7 @@
 // decisión y a soluciones, allowlist MIME estricta, límite por decisión,
 // permisos de descarga/borrado y migración del CHECK de decision_activity_events.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
 import { migrateSchema } from '../src/db.js'
 
 const PASS = 'passwd1234567'
@@ -17,7 +17,7 @@ async function createUser(app, admin, username) {
 }
 
 async function userIdOf(app, session) {
-  return (await (await app.request('/api/auth/me', { headers: { cookie: session.cookie } })).json()).user.id
+  return (await json(await app.request('/api/auth/me', { headers: { cookie: session.cookie } }))).user.id
 }
 
 async function makeAttachmentsInstance() {
@@ -28,7 +28,7 @@ async function makeAttachmentsInstance() {
     jsonReq(admin, 'POST', { name: 'Casa', emoji: 'house', color: 'sky' })
   )
   expect(projectRes.status).toBe(201)
-  const projectId = (await projectRes.json()).project.id
+  const projectId = (await json(projectRes)).project.id
   return { ...inst, admin, projectId }
 }
 
@@ -38,7 +38,7 @@ async function createDecision(app, session, projectId, extra = {}) {
     jsonReq(session, 'POST', { project_id: projectId, title: '¿Qué comemos?', ...extra })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).decision
+  return (await json(res)).decision
 }
 
 async function createSolution(app, session, decisionId, title = 'Pizza') {
@@ -47,7 +47,7 @@ async function createSolution(app, session, decisionId, title = 'Pizza') {
     jsonReq(session, 'POST', { title })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).solution
+  return (await json(res)).solution
 }
 
 function multipart(session, filename, type, content, solutionId?) {
@@ -71,7 +71,7 @@ describe('decisiones - adjuntos', () => {
       multipart(admin, 'notas.txt', 'text/plain', 'contenido de prueba')
     )
     expect(up.status).toBe(201)
-    const { attachment } = await up.json()
+    const { attachment } = await json(up)
     expect(attachment.filename).toBe('notas.txt')
     expect(attachment.size).toBe(19)
     expect(attachment.solution_id).toBeNull()
@@ -84,7 +84,7 @@ describe('decisiones - adjuntos', () => {
     expect(evs.some((e) => e.type === 'attachment' && JSON.parse(e.data).filename === 'notas.txt')).toBe(true)
 
     // Detalle hidratado con attachments en array plano
-    const detail = await (await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })).json()
+    const detail = await json(await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } }))
     expect(detail.attachments).toHaveLength(1)
     expect(detail.attachments[0]).toMatchObject({ id: attachment.id, solution_id: null, mime: 'text/plain' })
     expect(detail.attachments[0].uploaded_by_username).toBe('admin')
@@ -103,9 +103,9 @@ describe('decisiones - adjuntos', () => {
       multipart(admin, 'plano.pdf', 'application/pdf', '%PDF-1.4 prueba', s.id)
     )
     expect(up.status).toBe(201)
-    expect((await up.json()).attachment.solution_id).toBe(s.id)
+    expect((await json(up)).attachment.solution_id).toBe(s.id)
 
-    const detail = await (await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })).json()
+    const detail = await json(await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } }))
     expect(detail.attachments).toHaveLength(1)
     expect(detail.attachments[0].solution_id).toBe(s.id)
   })
@@ -118,7 +118,7 @@ describe('decisiones - adjuntos', () => {
       multipart(admin, 'paquete.zip', 'application/zip', 'PK')
     )
     expect(res.status).toBe(415)
-    expect((await res.json()).error.code).toBe('UPLOAD_INVALID_MIME')
+    expect((await json(res)).error.code).toBe('UPLOAD_INVALID_MIME')
   })
 
   it('solution_id de otra decisión -> 404 SOLUTION_NOT_FOUND', async () => {
@@ -131,7 +131,7 @@ describe('decisiones - adjuntos', () => {
       multipart(admin, 'a.txt', 'text/plain', 'x', s2.id)
     )
     expect(res.status).toBe(404)
-    expect((await res.json()).error.code).toBe('SOLUTION_NOT_FOUND')
+    expect((await json(res)).error.code).toBe('SOLUTION_NOT_FOUND')
   })
 
   it('no-miembro no puede subir ni descargar (403 upload, 404 download)', async () => {
@@ -140,7 +140,7 @@ describe('decisiones - adjuntos', () => {
     const d = await createDecision(app, admin, projectId)
     const up = await app.request(`/api/decisions/${d.id}/attachments`, multipart(admin, 'a.txt', 'text/plain', 'x'))
     expect(up.status).toBe(201)
-    const attId = (await up.json()).attachment.id
+    const attId = (await json(up)).attachment.id
 
     const upOut = await app.request(
       `/api/decisions/${d.id}/attachments`,
@@ -195,7 +195,7 @@ describe('decisiones - adjuntos', () => {
       `/api/decisions/${d.id}/attachments`,
       multipart(admin, 'informe.pdf', 'application/pdf', '%PDF-1.4 contenido')
     )
-    const attId = (await up.json()).attachment.id
+    const attId = (await json(up)).attachment.id
     const down = await app.request(`/api/decisions/attachments/${attId}`, { headers: { cookie: admin.cookie } })
     expect(down.status).toBe(200)
     expect(down.headers.get('content-type')).toContain('application/pdf')
@@ -217,7 +217,7 @@ describe('decisiones - adjuntos', () => {
       `/api/decisions/${d.id}/attachments`,
       multipart(ana, 'de-ana.txt', 'text/plain', 'x')
     )
-    const attAna = (await upAna.json()).attachment.id
+    const attAna = (await json(upAna)).attachment.id
     const delByOther = await app.request(
       `/api/decisions/attachments/${attAna}`,
       jsonReq(admin, 'DELETE')
@@ -230,7 +230,7 @@ describe('decisiones - adjuntos', () => {
       `/api/decisions/${d.id}/attachments`,
       multipart(ana, 'de-ana-2.txt', 'text/plain', 'x')
     )
-    const attAna2 = (await upAna2.json()).attachment.id
+    const attAna2 = (await json(upAna2)).attachment.id
     const delByAna = await app.request(
       `/api/decisions/attachments/${attAna2}`,
       jsonReq(ana, 'DELETE')
@@ -242,7 +242,7 @@ describe('decisiones - adjuntos', () => {
       `/api/decisions/${d.id}/attachments`,
       multipart(admin, 'del-admin.txt', 'text/plain', 'x')
     )
-    const attAdmin = (await upAdmin.json()).attachment.id
+    const attAdmin = (await json(upAdmin)).attachment.id
     const delByAnaForbidden = await app.request(
       `/api/decisions/attachments/${attAdmin}`,
       jsonReq(ana, 'DELETE')
@@ -255,13 +255,13 @@ describe('decisiones - adjuntos', () => {
       jsonReq(admin, 'DELETE')
     )
     expect(delByAdmin.status).toBe(204)
-    const detail = await (await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })).json()
+    const detail = await json(await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } }))
     expect(detail.attachments).toHaveLength(0)
 
     // El borrado dejó evento removed
-    const evs = await (
+    const evs = await json(
       await app.request(`/api/decisions/${d.id}`, { headers: { cookie: admin.cookie } })
-    ).json()
+    )
     const removed = evs.activity.filter((e) => e.type === 'attachment' && e.data.removed === true)
     expect(removed.length).toBeGreaterThanOrEqual(1)
   })
@@ -284,7 +284,7 @@ describe('decisiones - adjuntos', () => {
       multipart(admin, 'extra.txt', 'text/plain', 'x')
     )
     expect(res.status).toBe(409)
-    expect((await res.json()).error.code).toBe('ATTACHMENTS_LIMIT_EXCEEDED')
+    expect((await json(res)).error.code).toBe('ATTACHMENTS_LIMIT_EXCEEDED')
   })
 })
 

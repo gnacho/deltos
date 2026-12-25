@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
 
 describe('apply on-demand (flag)', () => {
   it('POST /api/update/apply escribe el flag en el dataDir y devuelve 202', async () => {
@@ -12,7 +12,7 @@ describe('apply on-demand (flag)', () => {
     const admin = await loginAdmin(inst.app)
     const res = await inst.app.request('/api/update/apply', jsonReq(admin, 'POST'))
     expect(res.status).toBe(202)
-    expect((await res.json()).requested).toBe(true)
+    expect((await json(res)).requested).toBe(true)
     const flag = path.join(inst.dir, '.update-requested')
     expect(fs.existsSync(flag)).toBe(true)
     // El flag lleva un timestamp ISO.
@@ -45,7 +45,7 @@ describe('progress (#189)', () => {
     )
     const res = await inst.app.request('/api/update/progress', jsonReq(admin, 'GET'))
     expect(res.status).toBe(200)
-    const j = await res.json()
+    const j = await json(res)
     expect(j.progress).toMatchObject({ step: 'download', pct: 25 })
   })
 
@@ -57,7 +57,7 @@ describe('progress (#189)', () => {
       JSON.stringify({ step: 'download', pct: 25, ts: Date.now() - 20 * 60 * 1000 })
     )
     const res = await inst.app.request('/api/update/progress', jsonReq(admin, 'GET'))
-    const j = await res.json()
+    const j = await json(res)
     expect(j.progress).toBeNull()
   })
 
@@ -65,7 +65,7 @@ describe('progress (#189)', () => {
     const inst = await makeInstance()
     const admin = await loginAdmin(inst.app)
     const res = await inst.app.request('/api/update/progress', jsonReq(admin, 'GET'))
-    expect((await res.json()).progress).toBeNull()
+    expect((await json(res)).progress).toBeNull()
     const noAuth = await inst.app.request('/api/update/progress', { method: 'GET' })
     expect(noAuth.status).toBe(401)
   })

@@ -1,6 +1,6 @@
 // search.test.js — búsqueda global de tareas (issue #223).
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq, loginUser } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, loginUser, json } from './helpers.js'
 
 async function setup() {
   const { app } = await makeInstance()
@@ -9,12 +9,12 @@ async function setup() {
     '/api/projects',
     jsonReq(auth, 'POST', { name: 'Reforma', emoji: '', color: 'sky' }),
   )
-  const project = (await projRes.json()).project
+  const project = (await json(projRes)).project
   const labelRes = await app.request(
     '/api/labels',
     jsonReq(auth, 'POST', { name: 'Urgente', color: 'rose' }),
   )
-  const label = (await labelRes.json()).label
+  const label = (await json(labelRes)).label
   await app.request(
     '/api/tasks',
     jsonReq(auth, 'POST', {
@@ -32,7 +32,7 @@ async function search(app, auth, q) {
     headers: { cookie: auth.cookie },
   })
   expect(res.status).toBe(200)
-  return (await res.json()).tasks
+  return (await json(res)).tasks
 }
 
 describe('búsqueda global', () => {

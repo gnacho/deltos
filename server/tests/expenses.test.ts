@@ -1,7 +1,7 @@
 // expenses.test.js — plugin de gastos, modelo v2 (payer + expense_shares):
 // gate, CRUD con partes, permisos, mi-parte, transición derivada, saldar, papelera.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, loginUser, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginUser, jsonReq, json } from './helpers.js'
 import { kvSet } from '../src/db.js'
 
 const PASS = 'passwd1234567'
@@ -16,7 +16,7 @@ async function createUser(app, admin, username) {
 }
 
 async function userId(app, session) {
-  return (await (await app.request('/api/auth/me', { headers: { cookie: session.cookie } })).json()).user.id
+  return (await json(await app.request('/api/auth/me', { headers: { cookie: session.cookie } }))).user.id
 }
 
 async function makeExpenseInstance() {
@@ -32,7 +32,7 @@ async function createExpense(app, session, extra = {}) {
     jsonReq(session, 'POST', { title: 'Cena', amount_cents: 6000, ...extra })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).expense
+  return (await json(res)).expense
 }
 
 describe('expenses v2 — gate y básicos', () => {
@@ -43,7 +43,7 @@ describe('expenses v2 — gate y básicos', () => {
       jsonReq(admin, 'POST', { text: 'cena aniversario ayer 89,90 €', lang: 'es' })
     )
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.parsed).toBe(true)
     expect(body.spent_at).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(body.amount_cents).toBe(8990)
@@ -53,7 +53,7 @@ describe('expenses v2 — gate y básicos', () => {
       '/api/expenses/parse',
       jsonReq(admin, 'POST', { text: 'cena normal', lang: 'es' })
     )
-    expect((await none.json()).parsed).toBe(false)
+    expect((await json(none)).parsed).toBe(false)
   })
 
   it('plugin OFF → 404; ON → listado vacío', async () => {
@@ -63,7 +63,7 @@ describe('expenses v2 — gate y básicos', () => {
     kvSet(inst.prod, 'plugin_expenses_enabled', '1')
     const on = await inst.app.request('/api/expenses', { headers: { cookie: admin.cookie } })
     expect(on.status).toBe(200)
-    expect((await on.json()).expenses).toEqual([])
+    expect((await json(on)).expenses).toEqual([])
   })
 
   it('crear sin partes: pagador = creador por defecto, spent_at presente', async () => {
@@ -83,7 +83,7 @@ describe('expenses v2 — gate y básicos', () => {
       '/api/projects',
       jsonReq(admin, 'POST', { name: 'Viaje', emoji: 'plane', color: 'sky' })
     )
-    const projectId = (await pr.json()).project.id
+    const projectId = (await json(pr)).project.id
     const when = Date.parse('2026-07-15')
     const exp = await createExpense(app, admin, { spent_at: when, project_id: projectId })
     expect(exp.spent_at).toBe(when)
@@ -176,7 +176,7 @@ describe('expenses v2 — mi parte y transición', () => {
       jsonReq(ana, 'PUT', { paid: true })
     )
     expect(res.status).toBe(200)
-    const upd = (await res.json()).expense
+    const upd = (await json(res)).expense
     expect(upd.shares.find((s) => s.user_id === anaId).paid).toBe(true)
     expect(upd.step).toBe('hecho')
     // desmarcar la devuelve a en-curso
@@ -184,7 +184,7 @@ describe('expenses v2 — mi parte y transición', () => {
       `/api/expenses/${exp.id}/my-share`,
       jsonReq(ana, 'PUT', { paid: false })
     )
-    expect((await undo.json()).expense.step).toBe('en-curso')
+    expect((await json(undo)).expense.step).toBe('en-curso')
   })
 
   it('editar: solo creador o pagador; cambiar importe con partes sin re-declararlas → 422', async () => {
@@ -214,7 +214,7 @@ describe('expenses v2 — mi parte y transición', () => {
       })
     )
     expect(ok.status).toBe(200)
-    expect((await ok.json()).expense.amount_cents).toBe(9000)
+    expect((await json(ok)).expense.amount_cents).toBe(9000)
   })
 })
 
@@ -237,10 +237,10 @@ describe('expenses v2 — saldar cuentas', () => {
       jsonReq(ana, 'POST', { other_user_id: meId })
     )
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.settled).toBe(2)
     expect(body.total_cents).toBe(5000)
-    const list = (await (await app.request('/api/expenses', { headers: { cookie: admin.cookie } })).json()).expenses
+    const list = (await json(await app.request('/api/expenses', { headers: { cookie: admin.cookie } }))).expenses
     for (const e of list) {
       expect(e.step).toBe('hecho')
       for (const sh of e.shares) expect(sh.paid).toBe(true)
@@ -265,9 +265,9 @@ describe('expenses v2 — papelera y export', () => {
     expect(asAna.status).toBe(403)
     const asAdmin = await app.request(`/api/expenses/${exp.id}`, jsonReq(admin, 'DELETE'))
     expect(asAdmin.status).toBe(204)
-    const trash = await (await app.request('/api/trash', { headers: { cookie: admin.cookie } })).json()
+    const trash = await json(await app.request('/api/trash', { headers: { cookie: admin.cookie } }))
     expect(trash.expenses.map((e) => e.id)).toContain(exp.id)
-    const dump = await (await app.request('/api/export', { headers: { cookie: admin.cookie } })).json()
+    const dump = await json(await app.request('/api/export', { headers: { cookie: admin.cookie } }))
     expect(dump).toHaveProperty('expenses')
   })
 })
@@ -284,7 +284,7 @@ describe('expenses v2 — fases con invitaciones (#113)', () => {
       })
     )
     expect(res.status).toBe(201)
-    return (await res.json()).invite
+    return (await json(res)).invite
   }
 
   it('crear invite en un gasto sin reparto → auto-transición a en-curso (Repartido)', async () => {

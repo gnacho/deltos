@@ -2,7 +2,7 @@
 // unarchive con ventana fresca, auto-archivo a los 3 días, done_at en
 // create/move/settle y reactivación al mover.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
 import { kvSet } from '../src/db.js'
 import { archiveStaleDoneExpenses } from '../src/db.js'
 
@@ -21,7 +21,7 @@ async function createExpense(app, auth, title, extra = {}) {
     jsonReq(auth, 'POST', { title, amount_cents: 1000, ...extra })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).expense
+  return (await json(res)).expense
 }
 
 async function rawExpense(db, id) {
@@ -35,10 +35,10 @@ describe('expense archive', () => {
 
     const res = await app.request(`/api/expenses/${paid.id}/archive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(200)
-    const expense = (await res.json()).expense
+    const expense = (await json(res)).expense
     expect(expense.archived_at).not.toBeNull()
 
-    const list = await (await app.request('/api/expenses', { headers: { cookie: auth.cookie } })).json()
+    const list = await json(await app.request('/api/expenses', { headers: { cookie: auth.cookie } }))
     const inList = list.expenses.find((e) => e.id === paid.id)
     expect(inList.archived_at).not.toBeNull()
     void prod
@@ -49,7 +49,7 @@ describe('expense archive', () => {
     const open = await createExpense(app, auth, 'Abierto', { step: 'nuevo' })
     const res = await app.request(`/api/expenses/${open.id}/archive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(422)
-    expect((await res.json()).error.code).toBe('EXPENSE_NOT_DONE')
+    expect((await json(res)).error.code).toBe('EXPENSE_NOT_DONE')
   })
 
   it('desarchivar devuelve el gasto al final de hecho con done_at fresco', async () => {

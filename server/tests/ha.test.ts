@@ -1,7 +1,7 @@
 // ha.test.js — integración Home Assistant: token (generar/revocar) y endpoints
 // públicos /api/ha/tasks (listar, crear, completar) con Bearer token.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
 
 async function setup() {
   const inst = await makeInstance({ seedDemoData: false })
@@ -10,7 +10,7 @@ async function setup() {
     '/api/projects',
     jsonReq(auth, 'POST', { name: 'Casa', emoji: '🏠', color: 'sky' })
   )
-  const project = (await proj.json()).project
+  const project = (await json(proj)).project
   return { ...inst, auth, project }
 }
 
@@ -20,7 +20,7 @@ async function genToken(app, auth, username) {
     jsonReq(auth, 'POST', username ? { username } : {})
   )
   expect(res.status).toBe(200)
-  return (await res.json()).token
+  return (await json(res)).token
 }
 
 describe('ha — token', () => {
@@ -28,7 +28,7 @@ describe('ha — token', () => {
     const { app, auth } = await setup()
     const token = await genToken(app, auth, 'admin')
 
-    const status = await (await app.request('/api/ha/status', { headers: { cookie: auth.cookie } })).json()
+    const status = await json(await app.request('/api/ha/status', { headers: { cookie: auth.cookie } }))
     expect(status.enabled).toBe(true)
     expect(status.username).toBe('admin')
 
@@ -37,7 +37,7 @@ describe('ha — token', () => {
 
     const del = await app.request('/api/ha/token', jsonReq(auth, 'DELETE'))
     expect(del.status).toBe(204)
-    const status2 = await (await app.request('/api/ha/status', { headers: { cookie: auth.cookie } })).json()
+    const status2 = await json(await app.request('/api/ha/status', { headers: { cookie: auth.cookie } }))
     expect(status2.enabled).toBe(false)
   })
 
@@ -51,11 +51,11 @@ describe('ha — token', () => {
       role: 'user',
     }))
     expect(reg.status).toBe(201)
-    const pepe = await (await app.request('/api/auth/login', {
+    const pepe = await json(await app.request('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: 'pepe', password: 'pepe1234567' }),
-    })).json()
+    }))
     const pepeAuth = { cookie: (await app.request('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -77,7 +77,7 @@ describe('ha — tareas públicas', () => {
     const { app, auth, project } = await setup()
     const token = await genToken(app, auth, 'admin')
 
-    const list1 = await (await app.request('/api/ha/tasks', { headers: { authorization: `Bearer ${token}` } })).json()
+    const list1 = await json(await app.request('/api/ha/tasks', { headers: { authorization: `Bearer ${token}` } }))
     expect(list1.tasks).toHaveLength(0)
     expect(list1.count).toBe(0)
 
@@ -88,11 +88,11 @@ describe('ha — tareas públicas', () => {
       body: JSON.stringify({ title: 'Comprar leche', project_id: project.id, due_date: '2026-08-30' }),
     })
     expect(created.status).toBe(201)
-    const task = (await created.json()).task
+    const task = (await json(created)).task
     expect(task.status).toBe('needs_action')
 
     // listar
-    const list2 = await (await app.request('/api/ha/tasks', { headers: { authorization: `Bearer ${token}` } })).json()
+    const list2 = await json(await app.request('/api/ha/tasks', { headers: { authorization: `Bearer ${token}` } }))
     expect(list2.count).toBe(1)
     expect(list2.tasks[0].summary).toBe('Comprar leche')
     expect(list2.tasks[0].due_date).toBe('2026-08-30')
@@ -104,32 +104,32 @@ describe('ha — tareas públicas', () => {
       headers: { authorization: `Bearer ${token}` },
     })
     expect(done.status).toBe(200)
-    expect((await done.json()).task.status).toBe('completed')
+    expect((await json(done)).task.status).toBe('completed')
 
-    const list3 = await (await app.request('/api/ha/tasks', { headers: { authorization: `Bearer ${token}` } })).json()
+    const list3 = await json(await app.request('/api/ha/tasks', { headers: { authorization: `Bearer ${token}` } }))
     expect(list3.count).toBe(0)
   })
 
   it('completar una tarea recurrente crea la siguiente instancia', async () => {
     const { app, auth, project } = await setup()
     const token = await genToken(app, auth, 'admin')
-    const t = (await (await app.request('/api/tasks', jsonReq(auth, 'POST', {
+    const t = (await json(await app.request('/api/tasks', jsonReq(auth, 'POST', {
       project_id: project.id,
       title: 'Piscina',
       recurrence: { freq: 'weekly', interval: 1, mode: 'due' },
       due_date: '2026-08-21',
-    }))).json()).task
+    })))).task
 
     await app.request(`/api/ha/tasks/${t.id}/complete`, {
       method: 'PATCH',
       headers: { authorization: `Bearer ${token}` },
     })
 
-    const list = await (await app.request('/api/ha/tasks', { headers: { authorization: `Bearer ${token}` } })).json()
+    const list = await json(await app.request('/api/ha/tasks', { headers: { authorization: `Bearer ${token}` } }))
     expect(list.count).toBe(1)
     expect(list.tasks[0].title).toBe('Piscina')
     // la nueva instancia debe tener recurrencia
-    const boot = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
+    const boot = await json(await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } }))
     const next = boot.tasks.find((x) => x.recurrence_group_id === t.id && x.column === 'nuevo')
     expect(next).toBeTruthy()
   })
@@ -143,9 +143,9 @@ describe('ha — tareas públicas', () => {
   it('el token solo actúa en proyectos del usuario configurado (membresía #170)', async () => {
     const { app, auth, project } = await setup()
     // proyecto ajeno (admin lo crea, nadie más es miembro) + usuario pepe
-    const other = (await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Ajeno' }))).json()).project
+    const other = (await json(await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Ajeno' })))).project
     await app.request('/api/users', jsonReq(auth, 'POST', { username: 'pepe', password: 'pepe1234567', role: 'user' }))
-    const t = (await (await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: other.id, title: 'Secreta' }))).json()).task
+    const t = (await json(await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: other.id, title: 'Secreta' })))).task
     const token = await genToken(app, auth, 'pepe')
 
     // pepe no es miembro de 'Ajeno': no puede crear ni completar ahí

@@ -1,6 +1,6 @@
 // short-id.test.js — id corto legible por tarea (issue #226).
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
 import { migrateSchema } from '../src/db.js'
 
 async function createProject(app, auth, name) {
@@ -8,7 +8,7 @@ async function createProject(app, auth, name) {
     '/api/projects',
     jsonReq(auth, 'POST', { name, emoji: '', color: 'sky' }),
   )
-  return (await res.json()).project
+  return (await json(res)).project
 }
 
 async function createTask(app, auth, projectId, title) {
@@ -17,7 +17,7 @@ async function createTask(app, auth, projectId, title) {
     jsonReq(auth, 'POST', { project_id: projectId, title }),
   )
   expect(res.status).toBe(201)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 describe('id corto de tarea', () => {

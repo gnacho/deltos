@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { makeInstance, loginAdmin, jsonReq, loginUser } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, loginUser, json } from './helpers.js'
 
 describe('ajustes del servidor', () => {
   it('GET /api/settings/server devuelve la configuración por defecto (admin)', async () => {
@@ -10,7 +10,7 @@ describe('ajustes del servidor', () => {
     const auth = await loginAdmin(app)
     const res = await app.request('/api/settings/server', { headers: { cookie: auth.cookie } })
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.backup_enabled).toBe(true)
     expect(body.backup_retention_days).toBe(3)
     expect(body.max_attachments_per_task).toBe(50)
@@ -40,7 +40,7 @@ describe('ajustes del servidor', () => {
       archive_after_days: 14,
     }))
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.backup_enabled).toBe(false)
     expect(body.backup_retention_days).toBe(30)
     expect(body.max_attachments_per_task).toBe(20)
@@ -83,7 +83,7 @@ describe('ajustes del servidor', () => {
     const auth = await loginAdmin(app)
     const res = await app.request('/api/settings/backup/run', jsonReq(auth, 'POST'))
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.ok).toBe(true)
     expect(body.path).toContain('deltos-')
     expect(body.size).toBeGreaterThan(0)
@@ -103,12 +103,12 @@ describe('ajustes del servidor', () => {
       archive_after_days: 3,
     }))
     const project = (
-      await (await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' }))).json()
+      await json(await app.request('/api/projects', jsonReq(auth, 'POST', { name: 'Casa' })))
     ).project
     const task = (
-      await (
+      await json(
         await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id: project.id, title: 'T' }))
-      ).json()
+      )
     ).task
     for (let i = 0; i < 5; i++) {
       const form = new FormData()
@@ -128,6 +128,6 @@ describe('ajustes del servidor', () => {
       body: form,
     })
     expect(overflow.status).toBe(409)
-    expect((await overflow.json()).error.code).toBe('ATTACHMENTS_LIMIT_EXCEEDED')
+    expect((await json(overflow)).error.code).toBe('ATTACHMENTS_LIMIT_EXCEEDED')
   })
 })

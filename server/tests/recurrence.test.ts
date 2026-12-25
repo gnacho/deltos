@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import { makeInstance, loginAdmin, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
 import {
   normalizeRecurrence,
   nextOccurrence,
@@ -22,20 +22,20 @@ async function setup() {
     '/api/projects',
     jsonReq(auth, 'POST', { name: 'Casa', emoji: '🏠', color: 'sky' })
   )
-  const project = (await proj.json()).project
+  const project = (await json(proj)).project
   return { ...inst, auth, project }
 }
 
 async function createTask(app, auth, project_id, body) {
   const res = await app.request('/api/tasks', jsonReq(auth, 'POST', { project_id, title: 'Riega', ...body }))
   expect(res.status).toBe(201)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 async function moveTask(app, auth, taskId, column) {
   const res = await app.request(`/api/tasks/${taskId}/move`, jsonReq(auth, 'POST', { column, position: 0 }))
   expect(res.status).toBe(200)
-  return res.json()
+  return json(res)
 }
 
 describe('recurrence — lógica pura', () => {
@@ -195,7 +195,7 @@ describe('recurrence — integración API', () => {
 
     // la nueva instancia debe existir en 'nuevo' con la próxima fecha
     const res = await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })
-    const boot = await res.json()
+    const boot = await json(res)
     const next = boot.tasks.find((x) => x.title === 'Riega' && x.column === 'nuevo')
     expect(next).toBeTruthy()
     expect(next.recurrence).toEqual({ freq: 'weekly', interval: 1, weekdays: null, mode: 'due' })
@@ -210,7 +210,7 @@ describe('recurrence — integración API', () => {
     })
     // 1er completado: sin historia → intervalo configurado (7 días desde hoy)
     await moveTask(app, auth, t.id, 'hecho')
-    let boot = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
+    let boot = await json(await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } }))
     let next = boot.tasks.find((x) => x.recurrence_group_id === t.id && x.column === 'nuevo')
     expect(next).toBeTruthy()
     const due1 = next.due_date
@@ -219,7 +219,7 @@ describe('recurrence — integración API', () => {
     // (crear + mover las siguientes instancias; los events van a Date.now)
     // 2º y 3er completado: los movemos para acumular gaps
     await moveTask(app, auth, next.id, 'hecho')
-    boot = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
+    boot = await json(await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } }))
     next = boot.tasks.find((x) => x.recurrence_group_id === t.id && x.column === 'nuevo')
     await moveTask(app, auth, next.id, 'hecho')
     expect(next).toBeTruthy()
@@ -240,13 +240,13 @@ describe('recurrence — integración API', () => {
       jsonReq(auth, 'PATCH', { recurrence: { freq: 'daily', interval: 1, mode: 'due' } })
     )
     expect(res.status).toBe(200)
-    const patched = (await res.json()).task
+    const patched = (await json(res)).task
     expect(patched.recurrence).toEqual({ freq: 'daily', interval: 1, weekdays: null, mode: 'due' })
     expect(patched.recurrence_group_id).toBe(t.id)
 
     const res2 = await app.request(`/api/tasks/${t.id}`, jsonReq(auth, 'PATCH', { recurrence: null }))
     expect(res2.status).toBe(200)
-    const task2 = (await res2.json()).task
+    const task2 = (await json(res2)).task
     expect(task2.recurrence).toBeNull()
     expect(task2.recurrence_group_id).toBeNull()
   })
@@ -259,7 +259,7 @@ describe('recurrence — integración API', () => {
     })
     const res = await app.request('/api/tasks/recurring', { headers: { cookie: auth.cookie } })
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.series).toHaveLength(1)
     const s = body.series[0]
     expect(s.group_id).toBe(t.id)
@@ -277,7 +277,7 @@ describe('recurrence — integración API', () => {
     })
     const res = await app.request('/api/tasks/recurring', { headers: { cookie: auth.cookie } })
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await json(res)
     expect(body.series[0].status).toBe('waiting')
     expect(body.series[0].active_task_id).toBeNull()
   })
@@ -290,17 +290,17 @@ describe('recurrence — integración API', () => {
     })
     const pause = await app.request(`/api/tasks/recurring/${t.id}/pause`, jsonReq(auth, 'POST', {}))
     expect(pause.status).toBe(204)
-    const list = await (await app.request('/api/tasks/recurring', { headers: { cookie: auth.cookie } })).json()
+    const list = await json(await app.request('/api/tasks/recurring', { headers: { cookie: auth.cookie } }))
     expect(list.series[0].status).toBe('paused')
 
     await app.request(`/api/tasks/${t.id}/move`, jsonReq(auth, 'POST', { column: 'hecho', position: 0 }))
-    const boot = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
+    const boot = await json(await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } }))
     const next = boot.tasks.find((x) => x.recurrence_group_id === t.id && x.column === 'nuevo')
     expect(next).toBeUndefined()
 
     const resume = await app.request(`/api/tasks/recurring/${t.id}/resume`, jsonReq(auth, 'POST', {}))
     expect(resume.status).toBe(204)
-    const resumed = await (await app.request('/api/tasks/recurring', { headers: { cookie: auth.cookie } })).json()
+    const resumed = await json(await app.request('/api/tasks/recurring', { headers: { cookie: auth.cookie } }))
     expect(resumed.series[0].status).toBe('waiting')
   })
 })

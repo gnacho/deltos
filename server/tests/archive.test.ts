@@ -2,7 +2,7 @@
 // ventana fresca, auto-archivo a los 3 días (archiveStaleDoneTasks), done_at
 // en create/move y exclusión de archivadas en counts del bootstrap.
 import { describe, it, expect } from 'vitest'
-import { makeInstance, loginAdmin, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, jsonReq, json } from './helpers.js'
 import { archiveStaleDoneTasks, kvSet } from '../src/db.js'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -14,7 +14,7 @@ async function setup() {
     '/api/projects',
     jsonReq(auth, 'POST', { name: 'Casa', emoji: '🏠', color: 'sky' })
   )
-  const project = (await proj.json()).project
+  const project = (await json(proj)).project
   return { ...inst, auth, project }
 }
 
@@ -24,7 +24,7 @@ async function createTask(app, auth, project_id, title, extra = {}) {
     jsonReq(auth, 'POST', { project_id, title, ...extra })
   )
   expect(res.status).toBe(201)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 async function move(app, auth, id, column, position = 0) {
@@ -33,7 +33,7 @@ async function move(app, auth, id, column, position = 0) {
     jsonReq(auth, 'POST', { column, position })
   )
   expect(res.status).toBe(200)
-  return (await res.json()).task
+  return (await json(res)).task
 }
 
 async function rawTask(db, id) {
@@ -52,12 +52,12 @@ describe('task archive', () => {
       jsonReq(auth, 'POST', {})
     )
     expect(res.status).toBe(200)
-    const task = (await res.json()).task
+    const task = (await json(res)).task
     expect(task.archived_at).not.toBeNull()
 
     // bootstrap: la tarea sigue llegando (con archived_at) pero el count de
     // 'hecho' del proyecto la excluye (2 hechas - 1 archivada = 1).
-    const boot = await (await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } })).json()
+    const boot = await json(await app.request('/api/bootstrap', { headers: { cookie: auth.cookie } }))
     const inList = boot.tasks.find((t) => t.id === done.id)
     expect(inList.archived_at).not.toBeNull()
     const counts = boot.projects.find((p) => p.id === project.id).counts
@@ -71,7 +71,7 @@ describe('task archive', () => {
     const t = await createTask(app, auth, project.id, 'Abierta')
     const res = await app.request(`/api/tasks/${t.id}/archive`, jsonReq(auth, 'POST', {}))
     expect(res.status).toBe(422)
-    expect((await res.json()).error.code).toBe('TASK_NOT_DONE')
+    expect((await json(res)).error.code).toBe('TASK_NOT_DONE')
   })
 
   it('desarchivar devuelve la tarea al final de hecho con done_at fresco', async () => {

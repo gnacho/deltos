@@ -1,7 +1,7 @@
 // push.test.js — endpoints de suscripción Web Push y motor de envío
 // (preferencias, quiet hours, borrado 404/410, demo, cola consolidada).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { makeInstance, loginAdmin, loginDemo, jsonReq } from './helpers.js'
+import { makeInstance, loginAdmin, loginDemo, jsonReq, json } from './helpers.js'
 import { configurePush, notifyUsers, flushNotificationQueue, _setSendFn, _resetForTests } from '../src/push.js'
 import * as webpush from 'web-push'
 
@@ -51,7 +51,7 @@ describe('endpoints /api/push', () => {
     const auth = await loginAdmin(inst.app)
     const res = await inst.app.request('/api/push/vapid-public-key', jsonReq(auth, 'GET'))
     expect(res.status).toBe(200)
-    expect((await res.json()).publicKey).toBe(KEYS.publicKey)
+    expect((await json(res)).publicKey).toBe(KEYS.publicKey)
   })
 
   it('subscribe exige sesión (401 sin cookie)', async () => {
@@ -83,16 +83,16 @@ describe('endpoints /api/push', () => {
     const auth = await loginAdmin(inst.app)
     const res = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', { endpoint: SUB.endpoint }))
     expect(res.status).toBe(422)
-    expect((await res.json()).error.code).toBe('VALIDATION_FAILED')
+    expect((await json(res)).error.code).toBe('VALIDATION_FAILED')
   })
 
   it('en modo demo: clave devuelve {demo:true} y subscribe se rechaza (solo lectura)', async () => {
     const auth = await loginDemo(inst.app)
     const res = await inst.app.request('/api/push/vapid-public-key', jsonReq(auth, 'GET'))
-    expect((await res.json()).demo).toBe(true)
+    expect((await json(res)).demo).toBe(true)
     const res2 = await inst.app.request('/api/push/subscribe', jsonReq(auth, 'POST', SUB))
     expect(res2.status).toBe(403)
-    expect((await res2.json()).error.code).toBe('DEMO_READ_ONLY')
+    expect((await json(res2)).error.code).toBe('DEMO_READ_ONLY')
     expect(inst.demo.prepare('SELECT * FROM push_subscriptions').all()).toHaveLength(0)
   })
 })
@@ -200,7 +200,7 @@ describe('motor notifyUsers', () => {
     const auth = await loginAdmin(inst.app)
     let res = await inst.app.request('/api/push/preferences', jsonReq(auth, 'GET'))
     expect(res.status).toBe(200)
-    let prefs = (await res.json()).prefs
+    let prefs = (await json(res)).prefs
     expect(prefs.asignacion).toBe(true)
     expect(prefs.vencimiento).toBe(true)
     expect(Object.keys(prefs).sort()).toEqual(['asignacion', 'comentario', 'mencion', 'pago_completado', 'pago_requerido', 'tarea_movida', 'vencimiento'])
@@ -212,7 +212,7 @@ describe('motor notifyUsers', () => {
     )
     expect(res.status).toBe(200)
     res = await inst.app.request('/api/push/preferences', jsonReq(auth, 'GET'))
-    prefs = (await res.json()).prefs
+    prefs = (await json(res)).prefs
     expect(prefs.comentario).toBe(false)
     expect(prefs.asignacion).toBe(true)
   })

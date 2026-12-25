@@ -88,3 +88,15 @@ export function jsonReq(session, method, body?) {
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   }
 }
+
+/**
+ * Cuerpo JSON de una respuesta, para afirmar sobre él.
+ *
+ * `Response.json()` devuelve `Promise<unknown>`, así que `(await res.json()).user`
+ * no compila: era el origen de 428 de los 440 errores de tsconfig.test.json
+ * (#364). El parámetro de tipo permite acotarlo donde interese, en vez de
+ * debilitar `Response` entero con una declaración global.
+ */
+export function json<T = any>(res: Response): Promise<T> {
+  return res.json() as Promise<T>
+}
