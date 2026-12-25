@@ -22,6 +22,10 @@ const STEPS: { id: ExpenseStep; color: string }[] = [
   { id: 'hecho', color: 'emerald' },
 ];
 
+/* Identidad estable para useStepSwipe: COLUMNS.map(...) en el render creaba un
+   array nuevo cada vez y obligaba al hook a comparar por contenido. */
+const STEP_IDS = STEPS.map((st) => st.id);
+
 const STEP_ACCENT_RGB: Record<string, string> = {
   sky: '14 165 233',
   amber: '245 158 11',
@@ -204,7 +208,7 @@ export default function ExpenseBoard() {
     })();
   };
 
-  useStepSwipe<ExpenseStep>(STEPS.map((st) => st.id), seg, setSeg, mobileTrackRef, data.ready);
+  useStepSwipe<ExpenseStep>(STEP_IDS, seg, setSeg, mobileTrackRef, data.ready);
 
   if (!data.ready) {
     if (data.bootstrapError) {

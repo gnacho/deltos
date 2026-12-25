@@ -230,6 +230,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [bump],
   );
 
+  const fetchExpenseDetail = useCallback(
+    async (id: string): Promise<void> => {
+      if (expenseDetailPending.current.has(id)) return;
+      expenseDetailPending.current.add(id);
+      try {
+        const detail = await apiFetch<ExpenseDetail>(
+          `/api/expenses/${encodeURIComponent(id)}/detail`,
+        );
+        if (!mounted.current) return;
+        expenseDetailCache.current.set(id, detail);
+        bump();
+      } catch {
+        /* se reintenta al reabrir */
+      } finally {
+        expenseDetailPending.current.delete(id);
+      }
+    },
+    [bump],
+  );
+
   /* Refetch tras mutaciones propias y eventos SSE (debounce para ráfagas). */
   const sseTimer = useRef<number | null>(null);
   const refreshAll = useCallback(() => {
@@ -239,7 +259,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     for (const id of detailCache.current.keys()) void fetchDetail(id);
     for (const id of expenseDetailCache.current.keys()) void fetchExpenseDetail(id);
     for (const id of decisionDetailCache.current.keys()) void fetchDecisionDetail(id);
-  }, [fetchBootstrap, fetchExpenses, fetchDecisions, fetchDetail, fetchDecisionDetail]);
+  }, [
+    fetchBootstrap,
+    fetchExpenses,
+    fetchDecisions,
+    fetchDetail,
+    fetchExpenseDetail,
+    fetchDecisionDetail,
+  ]);
 
   const scheduleRefresh = useCallback(() => {
     if (sseTimer.current !== null) window.clearTimeout(sseTimer.current);
@@ -299,8 +326,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (sseTimer.current !== null) window.clearTimeout(sseTimer.current);
       es?.close();
     };
+    /* Todas estas identidades son estables: cada fetch* es un useCallback con
+       deps [bump], y bump es useCallback(..., []). Añadir fetchExpenses no
+       cambia cuántas veces corre este efecto, que monta el EventSource y pone
+       mounted.current a false al limpiar. */
   }, [
     fetchBootstrap,
+    fetchExpenses,
     fetchGamification,
     fetchDecisions,
     scheduleRefresh,
@@ -574,26 +606,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
     },
     [fetchExpenses, restoreExpense],
-  );
-
-  const fetchExpenseDetail = useCallback(
-    async (id: string): Promise<void> => {
-      if (expenseDetailPending.current.has(id)) return;
-      expenseDetailPending.current.add(id);
-      try {
-        const detail = await apiFetch<ExpenseDetail>(
-          `/api/expenses/${encodeURIComponent(id)}/detail`,
-        );
-        if (!mounted.current) return;
-        expenseDetailCache.current.set(id, detail);
-        bump();
-      } catch {
-        /* se reintenta al reabrir */
-      } finally {
-        expenseDetailPending.current.delete(id);
-      }
-    },
-    [bump],
   );
 
   const setMyShare = useCallback(

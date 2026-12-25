@@ -48,10 +48,7 @@ jobs:
         working-directory: app
         run: npm ci --no-audit --no-fund && npm run build
 
-      # `eslint .` fails on errors only. Nine react-hooks/exhaustive-deps and
-      # react-refresh warnings remain and are tracked in #358; they are not
-      # promoted to errors here because fixing an effect's dependency array can
-      # change runtime behaviour, which is not a CI-wiring decision.
+      # `eslint . --max-warnings=0`: warnings fail too, same as netgrip.
       - name: App lint
         working-directory: app
         run: npm run lint

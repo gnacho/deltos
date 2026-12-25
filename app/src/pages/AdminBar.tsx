@@ -799,7 +799,7 @@ export default function AdminBar() {
         applyRelease: null,
       });
     }
-  }, [upd.state, upd.latest, upd.swWaiting, upd.applyRelease]);
+  }, [upd.state, upd.latest, upd.swWaiting, upd.applyRelease, upd.applySw, upd.dismissVersion]);
 
   if (user.role !== 'admin') return null;
 

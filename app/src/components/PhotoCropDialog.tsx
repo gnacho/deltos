@@ -345,7 +345,7 @@ export function PhotoCropDialog({
     });
   };
 
-  const save = async () => {
+  const save = useCallback(async () => {
     if (!img || !box || !coverScale) return;
     setSaving(true);
     try {
@@ -355,7 +355,7 @@ export function PhotoCropDialog({
       onClose();
     } catch { /* caller handles */ }
     finally { setSaving(false); }
-  };
+  }, [img, box, coverScale, free, ratio, exif, offset.x, offset.y, zoom, maxLongSide, quality, onSave, onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -374,7 +374,7 @@ export function PhotoCropDialog({
     window.addEventListener('keydown', onKey, true);
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', onKey, true); document.body.style.overflow = ''; };
-  }, [open, zoom, clamp, onClose]);
+  }, [open, zoom, clamp, onClose, save]);
 
   const ratioLabel = (r: number) => {
     if (r === 0) return t('crop.free');

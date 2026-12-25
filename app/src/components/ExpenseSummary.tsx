@@ -9,7 +9,7 @@ import { announce } from '@/lib/announce';
 import { fmtMoney } from '@/lib/format';
 
 /** Saldos netos por pareja (deudor → acreedor) a partir de las partes sin pagar. */
-export function useBalances(expenses: Expense[]) {
+function useBalances(expenses: Expense[]) {
   return useMemo(() => {
     const names = new Map<string, string>();
     const net = new Map<string, number>(); // clave "a|b" con a<b; positivo: a debe a b

@@ -12,7 +12,7 @@ import { useKanbanDnD } from '@/hooks/useKanbanDnD';
 import { useStepSwipe } from '@/hooks/useStepSwipe';
 import { Filters, FiltersToggleButton } from '@/components/Filters';
 import { emptyFilters, type FilterState } from '@/components/filters-state';
-import { COLUMNS } from '@/lib/constants';
+import { COLUMNS, COLUMN_IDS } from '@/lib/constants';
 import { SkeletonBoard } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { colorOf, COLUMN_ACCENT_RGB } from '@/lib/colors';
@@ -295,7 +295,7 @@ export default function BoardPage() {
     if (ok) setSeg(toCol as ColumnId);
   };
 
-  useStepSwipe<ColumnId>(COLUMNS.map((c) => c.id), seg, setSeg, mobileTrackRef, data.ready);
+  useStepSwipe<ColumnId>(COLUMN_IDS, seg, setSeg, mobileTrackRef, data.ready);
 
   if (!data.ready) {
     if (data.bootstrapError) {
