@@ -9,7 +9,7 @@
 //   notifyUsers recibe la BD de la petición. En demo NUNCA se envía push real.
 // - Tiempos en epoch ms (convención del resto del esquema).
 import crypto from 'node:crypto'
-import webpush from 'web-push'
+import * as webpush from 'web-push'
 import type Database from 'better-sqlite3'
 import { logger, hashUserId } from './logger.js'
 

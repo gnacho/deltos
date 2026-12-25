@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { makeInstance, loginAdmin, loginDemo, jsonReq } from './helpers.js'
 import { configurePush, notifyUsers, flushNotificationQueue, _setSendFn, _resetForTests } from '../src/push.js'
-import webpush from 'web-push'
+import * as webpush from 'web-push'
 
 // Par VAPID real (setVapidDetails valida formato; claves fake no pasan).
 const KEYS = webpush.generateVAPIDKeys()
