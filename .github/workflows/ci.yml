@@ -44,12 +44,17 @@ jobs:
           cache-dependency-path: app/package-lock.json
 
       # `build` is `tsc -b && vite build`, so this typechecks the frontend too.
-      # `lint` is deliberately not wired yet: it is red on main with 8 errors
-      # and 10 warnings, all react-hooks/exhaustive-deps and one
-      # react-refresh/only-export-components. See #358.
       - name: App typecheck + build
         working-directory: app
         run: npm ci --no-audit --no-fund && npm run build
+
+      # `eslint .` fails on errors only. Nine react-hooks/exhaustive-deps and
+      # react-refresh warnings remain and are tracked in #358; they are not
+      # promoted to errors here because fixing an effect's dependency array can
+      # change runtime behaviour, which is not a CI-wiring decision.
+      - name: App lint
+        working-directory: app
+        run: npm run lint
 
   test:
     runs-on: ubuntu-latest
