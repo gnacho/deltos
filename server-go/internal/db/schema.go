@@ -378,12 +378,18 @@ CREATE TABLE IF NOT EXISTS decision_attachments (
 CREATE INDEX IF NOT EXISTS idx_decision_attachments_decision ON decision_attachments(decision_id);
 
 -- Idempotency: cache de respuestas POST para reintentos seguros (TTL 24h).
+-- La clave se reserva con status 0 ("en vuelo") ANTES de ejecutar el handler y
+-- se completa al terminar, de modo que dos reintentos simultáneos con la misma
+-- clave no ejecuten los dos (issue #397). La clave primaria es (key, user_id)
+-- porque la consulta siempre filtra por ambas: con la PK solo en 'key', la
+-- clave de un usuario bloqueaba en silencio la del otro.
 CREATE TABLE IF NOT EXISTS idempotency_keys (
-  key TEXT PRIMARY KEY,
+  key TEXT NOT NULL,
   user_id TEXT NOT NULL REFERENCES users(id),
   status INTEGER NOT NULL,
   response_body TEXT,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (key, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_idempotency_expiry ON idempotency_keys(created_at);
 
