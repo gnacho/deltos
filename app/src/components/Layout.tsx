@@ -285,7 +285,6 @@ function UpdateAutoCheck() {
     try {
       const last = Number(window.localStorage.getItem(UPDATE_CHECK_KEY) || 0);
       if (Date.now() - last < 7 * 24 * 60 * 60 * 1000) return;
-      window.localStorage.setItem(UPDATE_CHECK_KEY, String(Date.now()));
     } catch {
       /* sin storage: comprobar igualmente */
     }
@@ -295,6 +294,14 @@ function UpdateAutoCheck() {
         const s = await apiFetch<{ current: string; latest: string | null; available: boolean }>(
           '/api/update/status',
         );
+        // The weekly mark is written once the check has actually come back.
+        // Writing it before the request meant a single transient network error
+        // cost the admin seven days of version notices (#400).
+        try {
+          window.localStorage.setItem(UPDATE_CHECK_KEY, String(Date.now()));
+        } catch {
+          /* sin storage */
+        }
         if (stale || !s?.available || !s.latest) return;
         const latest = s.latest;
         if (window.localStorage.getItem(UPDATE_DISMISS_KEY) === latest) return;

@@ -7,7 +7,6 @@ import { DueBadge, PriorityBadge, TagChip, UnassignedAvatar } from '@/components
 import { colorOf } from '@/lib/colors';
 import { projectDisplayName } from '@/lib/projects';
 import { fmtFullDate } from '@/i18n';
-import { fireConfetti } from '@/lib/confetti';
 import type { Task } from '@/data/types';
 
 function localDayKey(d: Date): string {
@@ -49,9 +48,11 @@ export default function TodayPage() {
   const complete = (task: Task) => {
     setBusy((prev) => new Set(prev).add(task.id));
     setError(null);
+    // No confetti here: moveTask already fires it when a task reaches 'hecho',
+    // and with a better guard (it skips tasks that were already done), so this
+    // route used to fire it twice (#400).
     data
       .moveTask(task.id, 'hecho', 0)
-      .then(() => fireConfetti())
       .catch(() => setError(t('today.completeError', { title: task.title })))
       .finally(() => {
         setBusy((prev) => {

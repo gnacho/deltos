@@ -75,16 +75,31 @@ function fmtDate(iso: string | null, locale: string) {
 function UpdateCheck({ upd }: { upd: ReturnType<typeof useAppUpdate> }) {
   const { t } = useTranslation();
 
+  const check = upd.check;
   useEffect(() => {
     const week = 7 * 24 * 60 * 60 * 1000;
-    const last = localStorage.getItem('deltos-last-update-check');
-    const lastTime = last ? Number(last) : 0;
+    // Guarded: merely reading localStorage throws SecurityError in a browser
+    // with storage blocked, and from inside an effect that exception
+    // propagates into the tree (#400). Same convention as the rest of the app.
+    let lastTime = 0;
+    try {
+      lastTime = Number(localStorage.getItem('deltos-last-update-check')) || 0;
+    } catch {
+      /* sin storage: comprobar igualmente */
+    }
     if (!lastTime || Date.now() - lastTime > week) {
-      void upd.check().then(() => {
-        localStorage.setItem('deltos-last-update-check', Date.now().toString());
+      void check().then(() => {
+        try {
+          localStorage.setItem('deltos-last-update-check', Date.now().toString());
+        } catch {
+          /* sin storage */
+        }
       });
     }
-  }, [upd]);
+    // `check` only, not the whole `upd` object: the hook used to return a fresh
+    // literal on every render, so depending on it fired this effect on every
+    // render and spent two GitHub requests per check.
+  }, [check]);
 
   if (!upd.supported) return null;
 
