@@ -4,4 +4,4 @@
 package version
 
 // Version is the Deltos server version.
-var Version = "2.8.10"
+var Version = "2.8.11"
