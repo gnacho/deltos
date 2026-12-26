@@ -266,6 +266,45 @@ func containsSplit(s, sub string) bool {
 	return false
 }
 
+// Issue #402: the primary key of login_attempts moved from (ip) to
+// (ip, username), which ALTER TABLE cannot do, so Migrate recreates the table.
+func TestLoginAttemptsRekeyedByIPAndUsername(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "app.db")
+	seedOld(t, file, `
+	CREATE TABLE login_attempts (ip TEXT PRIMARY KEY, attempts INTEGER DEFAULT 0, locked_until INTEGER DEFAULT 0);
+	INSERT INTO login_attempts (ip, attempts, locked_until) VALUES ('192.168.1.201', 5, 9999999999999);
+	`)
+	d, err := Open(file)
+	if err != nil {
+		t.Fatalf("open with the old login_attempts shape: %v", err)
+	}
+	defer d.Close()
+
+	if !hasColumn(t, d, "login_attempts", "username") {
+		t.Fatal("login_attempts must gain the username column")
+	}
+	// Two accounts from the same address must be able to coexist, which the
+	// old single-column primary key made impossible.
+	for _, u := range []string{"jefa", "atacante"} {
+		if _, err := d.Exec(
+			"INSERT INTO login_attempts (ip, username, attempts, locked_until) VALUES (?, ?, 1, 0)",
+			"192.168.1.201", u,
+		); err != nil {
+			t.Fatalf("insert for %q: %v", u, err)
+		}
+	}
+	var n int
+	if err := d.QueryRow("SELECT COUNT(*) FROM login_attempts WHERE ip = '192.168.1.201'").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	// 2, not 3: the stale lockout from the old table is dropped with it, which
+	// is the documented trade-off of recreating instead of copying.
+	if n != 2 {
+		t.Fatalf("rows for the proxy address = %d, want 2", n)
+	}
+}
+
 func TestEnsureInboxIdempotent(t *testing.T) {
 	d := openTemp(t)
 	id1, err := d.EnsureInbox()

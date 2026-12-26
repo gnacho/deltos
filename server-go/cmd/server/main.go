@@ -92,6 +92,16 @@ func run() error {
 	if err := os.MkdirAll(filepath.Join(cfg.DataDir, "uploads"), 0o700); err != nil {
 		return err
 	}
+	// Issue #402: with TRUSTED_PROXY unset, ClientIP falls back to the peer
+	// address, which behind a reverse proxy is the proxy itself for every
+	// remote client. The consequence is worth naming, because the variable
+	// reads like optional hardening: without it the app cannot tell its users
+	// apart by address, so per-client limits all collapse into one bucket.
+	if cfg.Production && cfg.TrustedProxy == "" {
+		log.Warn("trusted_proxy_unset",
+			"consequence", "every remote client is seen as the proxy address; per-client rate limits share one bucket",
+			"fix", "set TRUSTED_PROXY to the address of the reverse proxy")
+	}
 	// Self-heal for installations created before #390: older versions made
 	// the data dir 0755 and the database, backups and attachments 0644, so
 	// any other local user could read password hashes, sessions, CSRF tokens

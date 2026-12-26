@@ -354,7 +354,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		validationFailed(w, issues)
 		return
 	}
-	if auth.LoginRateLimited(s.Prod, r, s.Cfg.TrustedProxy) {
+	if auth.LoginRateLimited(s.Prod, r, s.Cfg.TrustedProxy, body.Username) {
 		errors.Write(w, errors.New(http.StatusTooManyRequests, errors.AuthRateLimited))
 		return
 	}
@@ -364,11 +364,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if user == nil {
-		_ = auth.RegisterLoginFail(s.Prod, r, s.Cfg.TrustedProxy)
+		_ = auth.RegisterLoginFail(s.Prod, r, s.Cfg.TrustedProxy, body.Username)
 		errors.Write(w, errors.New(http.StatusUnauthorized, errors.AuthInvalidCreds))
 		return
 	}
-	_ = auth.LoginOK(s.Prod, r, s.Cfg.TrustedProxy)
+	_ = auth.LoginOK(s.Prod, r, s.Cfg.TrustedProxy, body.Username)
 	if previous := s.Auth.ResolveSession(r); previous != nil {
 		_ = auth.DestroySession(previous.DB, previous.SessionID)
 	}

@@ -178,7 +178,7 @@ The service reads its environment (installer: `/etc/deltos/env`):
 | `STATIC_DIR`        | `./static` (installer: `/opt/deltos/current/dist`) | Built frontend to serve. |
 | `AUTH_USER`/`AUTH_PASS` | - | Bootstrap admin on first boot (idempotent). |
 | `COOKIE_SECURE`     | `false`                 | `true` only behind HTTPS. |
-| `TRUSTED_PROXY`     | - | Reverse proxy address(es) allowed to set `X-Forwarded-For`. |
+| `TRUSTED_PROXY`     | - | Address of the reverse proxy, so `X-Forwarded-For` is honoured. **Set it whenever there is a proxy**: without it every remote client is seen as the proxy itself, and per-client rate limits all share one bucket. A warning is logged at startup in production. |
 | `SESSION_SECRET`    | auto-generated          | HMAC secret; persisted in the DB if unset. |
 | `MAX_SSE_CLIENTS`   | `20`                    | Concurrent live-sync clients. |
 | `MAX_UPLOAD_MB`     | `10`                    | Attachment size limit. |

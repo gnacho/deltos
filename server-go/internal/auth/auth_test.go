@@ -154,27 +154,68 @@ func TestLoginLockout(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", nil)
 	req.RemoteAddr = "192.168.1.55:1234"
 	for i := 0; i < 4; i++ {
-		if LoginRateLimited(prod, req, "") {
+		if LoginRateLimited(prod, req, "", "jefa") {
 			t.Fatalf("attempt %d must not be locked yet", i+1)
 		}
-		if err := RegisterLoginFail(prod, req, ""); err != nil {
+		if err := RegisterLoginFail(prod, req, "", "jefa"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if LoginRateLimited(prod, req, "") {
+	if LoginRateLimited(prod, req, "", "jefa") {
 		t.Fatal("4 failures must not lock yet (lock on the 5th)")
 	}
-	if err := RegisterLoginFail(prod, req, ""); err != nil {
+	if err := RegisterLoginFail(prod, req, "", "jefa"); err != nil {
 		t.Fatal(err)
 	}
-	if !LoginRateLimited(prod, req, "") {
-		t.Fatal("5 failures must lock the IP")
+	if !LoginRateLimited(prod, req, "", "jefa") {
+		t.Fatal("5 failures must lock the account from this address")
 	}
-	if err := LoginOK(prod, req, ""); err != nil {
+	if err := LoginOK(prod, req, "", "jefa"); err != nil {
 		t.Fatal(err)
 	}
-	if LoginRateLimited(prod, req, "") {
+	if LoginRateLimited(prod, req, "", "jefa") {
 		t.Fatal("login OK must clear the lockout")
+	}
+}
+
+// Issue #402: the lock used to be keyed by address alone, so behind a reverse
+// proxy, where every remote client is seen as the proxy, a stranger hammering
+// a nonexistent user locked the real accounts out too.
+func TestLoginLockoutIsPerAccount(t *testing.T) {
+	_, prod := testService(t)
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", nil)
+	req.RemoteAddr = "192.168.1.201:1234" // the proxy, shared by everyone
+	for i := 0; i < 5; i++ {
+		if err := RegisterLoginFail(prod, req, "", "atacante"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !LoginRateLimited(prod, req, "", "atacante") {
+		t.Fatal("the hammered account must be locked")
+	}
+	if LoginRateLimited(prod, req, "", "jefa") {
+		t.Fatal("a different account from the same address must NOT be locked")
+	}
+	// Clearing one account must not clear the other.
+	if err := LoginOK(prod, req, "", "jefa"); err != nil {
+		t.Fatal(err)
+	}
+	if !LoginRateLimited(prod, req, "", "atacante") {
+		t.Fatal("another account logging in must not clear the attacker's lock")
+	}
+}
+
+func TestLoginLockoutIgnoresUsernameCase(t *testing.T) {
+	_, prod := testService(t)
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", nil)
+	req.RemoteAddr = "192.168.1.201:1234"
+	for _, u := range []string{"jefa", "JEFA", "Jefa", "jEfA", "JeFa"} {
+		if err := RegisterLoginFail(prod, req, "", u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !LoginRateLimited(prod, req, "", "jefa") {
+		t.Fatal("case variants must share one budget, not get one each")
 	}
 }
 

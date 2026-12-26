@@ -182,7 +182,7 @@ El servicio lee su entorno (instalador: `/etc/deltos/env`):
 | `STATIC_DIR`        | `./static` (instalador: `/opt/deltos/current/dist`) | Frontend compilado a servir. |
 | `AUTH_USER`/`AUTH_PASS` | - | Admin de arranque en el primer boot (idempotente). |
 | `COOKIE_SECURE`     | `false`                 | `true` solo tras HTTPS. |
-| `TRUSTED_PROXY`     | - | Dirección(es) del proxy inverso autorizadas a fijar `X-Forwarded-For`. |
+| `TRUSTED_PROXY`     | - | Dirección del proxy inverso, para que se honre `X-Forwarded-For`. **Ponlo siempre que haya proxy**: sin él todos los clientes remotos se ven como el propio proxy y los límites por cliente comparten un único cubo. En producción se registra un aviso al arrancar. |
 | `SESSION_SECRET`    | auto-generado           | Secreto HMAC; se persiste en la BD si no se define. |
 | `MAX_SSE_CLIENTS`   | `20`                    | Clientes de sync en vivo concurrentes. |
 | `MAX_UPLOAD_MB`     | `10`                    | Tamaño máximo de adjunto. |
