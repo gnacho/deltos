@@ -214,7 +214,10 @@ export function ExpenseSummary({ expenses }: { expenses: Expense[] }) {
     return out;
   }, [expenses, month]);
 
-  const maxCat = byCategory[0]?.cents ?? 1;
+  // Math.max guards a zero largest category, not just an empty list: the bars
+  // divide by this and would end up with width: NaN% (#400). Same shape as
+  // maxMonth below.
+  const maxCat = Math.max(byCategory[0]?.cents ?? 0, 1);
   const maxMonth = Math.max(...series.map((s) => s.cents), 1);
 
   return (

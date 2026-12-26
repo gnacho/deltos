@@ -7,7 +7,7 @@
  * Incluye dismiss de versión (#119): el ribbon se puede descartar por versión
  * y vuelve a salir solo si aparece una más nueva.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiPost } from '../data/api-client';
 
 export type UpdateState = 'idle' | 'checking' | 'up-to-date' | 'available' | 'error';
@@ -55,7 +55,11 @@ export function useAppUpdate(currentVersion: string, repoUrl?: string) {
 
   const repo = repoUrl?.match(/github\.com\/([^/]+\/[^/.]+)/)?.[1];
 
-  const check = async () => {
+  // Memoised: callers put `check` (or the returned object) in an effect's
+  // dependency list, and a new identity on every render fired the effect every
+  // render, spending two of the 60 anonymous GitHub requests per hour on each
+  // single check (#400).
+  const check = useCallback(async () => {
     if (!repo) return;
     setState('checking');
     try {
@@ -86,7 +90,7 @@ export function useAppUpdate(currentVersion: string, repoUrl?: string) {
     } catch {
       setState('error');
     }
-  };
+  }, [repo, repoUrl, currentVersion]);
 
   const applySw = useCallback(() => {
     if (!swWaiting) return;
@@ -113,5 +117,8 @@ export function useAppUpdate(currentVersion: string, repoUrl?: string) {
 
   const isDismissed = latest ? dismissed === latest.version : false;
 
-  return { supported: !!repo || swSupported, state, latest, check, swWaiting, applySw, applyRelease, dismissVersion, isDismissed };
+  return useMemo(
+    () => ({ supported: !!repo || swSupported, state, latest, check, swWaiting, applySw, applyRelease, dismissVersion, isDismissed }),
+    [repo, swSupported, state, latest, check, swWaiting, applySw, applyRelease, dismissVersion, isDismissed],
+  );
 }

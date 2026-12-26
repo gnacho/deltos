@@ -353,6 +353,22 @@ func TestInvite(t *testing.T) {
 		if c.StatusCode != 201 {
 			t.Fatalf("public comment: %d %s", c.StatusCode, cb)
 		}
+		// #399: the created comment comes back, so the guest's browser does not
+		// have to mint an id with crypto.randomUUID(), which throws outside a
+		// secure context after the comment has already been stored.
+		created, ok := decodeMap(t, cb)["comment"].(map[string]any)
+		if !ok {
+			t.Fatalf("the response must carry the created comment: %s", cb)
+		}
+		if created["id"] == "" || created["id"] == nil {
+			t.Errorf("comment id missing: %s", cb)
+		}
+		if created["body"] != "listo" {
+			t.Errorf("comment body = %v, want listo", created["body"])
+		}
+		if created["username"] != "Ana ext" {
+			t.Errorf("comment username = %v, want the invite name", created["username"])
+		}
 		// pay
 		p, pb := doReq(t, ts, http.MethodPut, "/api/invite/"+token+"/pay", map[string]any{}, nil)
 		if p.StatusCode != 200 {

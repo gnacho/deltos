@@ -163,9 +163,14 @@ export default function App() {
           <Route
             path="invite/:token"
             element={
-              <Suspense fallback={<RouteFallback />}>
-                <InvitePage />
-              </Suspense>
+              // The only screen someone outside the household ever sees, and
+              // the one person who cannot report a blank page. It was the sole
+              // route without a boundary (#399).
+              <ErrorBoundary>
+                <Suspense fallback={<RouteFallback />}>
+                  <InvitePage />
+                </Suspense>
+              </ErrorBoundary>
             }
           />
           <Route path="*" element={<ProtectedRoutes />} />

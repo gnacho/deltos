@@ -92,6 +92,9 @@ export default function InvitePage() {
   const [commentBody, setCommentBody] = useState('');
   const [commentSending, setCommentSending] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
+  // The guest has no account, no devtools and no way to report anything, so a
+  // swallowed failure reads as "nothing happened" and invites a resend (#399).
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -111,6 +114,7 @@ export default function InvitePage() {
   const handlePay = async () => {
     if (!token) return;
     setPaying(true);
+    setActionError(null);
     try {
       const res = await fetch(`/api/invite/${encodeURIComponent(token)}/pay`, {
         method: 'PUT',
@@ -120,7 +124,7 @@ export default function InvitePage() {
       if (!res.ok) throw res;
       setPaid(true);
     } catch {
-      // ignore
+      setActionError(t('common.error'));
     } finally {
       setPaying(false);
     }
@@ -130,22 +134,32 @@ export default function InvitePage() {
     e.preventDefault();
     if (!token || !commentBody.trim() || commentSending) return;
     setCommentSending(true);
+    setActionError(null);
+    const sent = commentBody.trim();
     try {
       const res = await fetch(`/api/invite/${encodeURIComponent(token)}/comments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body: commentBody.trim() }),
+        body: JSON.stringify({ body: sent }),
       });
       if (!res.ok) throw res;
-      setComments((prev) => [...prev, {
-        id: crypto.randomUUID(),
-        body: commentBody.trim(),
+      // The server returns the stored comment. The id used to be minted here
+      // with crypto.randomUUID(), which does not exist outside a secure
+      // context, so over plain HTTP it threw after the comment was already
+      // saved: the guest saw nothing appear and sent it again (#399).
+      const created: Comment | undefined = await res
+        .json()
+        .then((j: { comment?: Comment }) => j?.comment)
+        .catch(() => undefined);
+      setComments((prev) => [...prev, created ?? {
+        id: `local-${prev.length}-${Date.now()}`,
+        body: sent,
         created_at: Date.now(),
         username: data?.invite.invite_name || '?',
       }]);
       setCommentBody('');
     } catch {
-      // ignore
+      setActionError(t('common.error'));
     } finally {
       setCommentSending(false);
     }
@@ -255,6 +269,11 @@ export default function InvitePage() {
                   {paying ? t('common.saving') : t('invite.markAsPaid')}
                 </button>
               </div>
+            )}
+            {actionError && (
+              <p role="alert" className="mt-3 text-[13px] text-rose-600 dark:text-rose-400">
+                {actionError}
+              </p>
             )}
           </div>
           {expense.notes && (

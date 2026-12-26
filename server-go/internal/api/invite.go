@@ -394,7 +394,17 @@ func (s *Server) handleInviteComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, map[string]any{"ok": true})
+	// The created comment comes back in the same shape the GET returns, so the
+	// guest's browser does not have to invent an id for it. It used to mint one
+	// with crypto.randomUUID(), which does not exist outside a secure context
+	// and threw after the comment had already been stored (#399).
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"ok": true,
+		"comment": map[string]any{
+			"id": id, "body": body.Body, "created_at": now,
+			"username": invite.InviteName, "user_color": nil, "author_name": invite.InviteName,
+		},
+	})
 }
 
 func (s *Server) handleInviteDelete(w http.ResponseWriter, r *http.Request) {

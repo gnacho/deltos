@@ -395,10 +395,21 @@ export function ExpenseDetailModal({ expense: initialExpense, onClose, onDeleted
                     <input
                       type="text"
                       inputMode="decimal"
+                      // Remount when the expense changes under us, like the
+                      // title field above: defaultValue only applies on mount,
+                      // so otherwise the DOM keeps the old amount and merely
+                      // blurring would PATCH it back over the other person's
+                      // edit (#398).
+                      key={`amount-${expense.id}-${expense.updated_at}`}
                       defaultValue={(expense.amount_cents / 100).toFixed(2).replace('.', ',')}
                       onBlur={(e) => {
                         const n = parseFloat(e.target.value.replace(',', '.'));
-                        if (!isNaN(n) && n > 0) patch({ amount_cents: Math.round(n * 100) });
+                        if (isNaN(n) || n <= 0) {
+                          e.target.value = (expense.amount_cents / 100).toFixed(2).replace('.', ',');
+                          return;
+                        }
+                        const cents = Math.round(n * 100);
+                        if (cents !== expense.amount_cents) patch({ amount_cents: cents });
                       }}
                       className="w-28 px-3 py-2 rounded-lg bg-surface2 border border-app text-sm text-text focus:outline-none focus:border-brand"
                     />
@@ -467,6 +478,10 @@ export function ExpenseDetailModal({ expense: initialExpense, onClose, onDeleted
                   {t('expenses.notes')}
                 </p>
                 <textarea
+                  // Without the remount the guard below compares the stale DOM
+                  // text against the fresh notes, which is precisely the
+                  // condition that guarantees the stale PATCH is sent (#398).
+                  key={`notes-${expense.id}-${expense.updated_at}`}
                   defaultValue={expense.notes}
                   onBlur={(e) => {
                     if (e.target.value !== expense.notes) patch({ notes: e.target.value });
@@ -540,18 +555,25 @@ export function ExpenseDetailModal({ expense: initialExpense, onClose, onDeleted
                           <input
                             type="text"
                             inputMode="decimal"
+                            // Remount on every change to the expense: the DOM
+                            // would otherwise keep this share's old value and
+                            // blurring would write it back, reverting the other
+                            // person's edit of this very row (#398).
+                            key={`share-${sh.user_id}-${expense.updated_at}`}
                             defaultValue={(sh.share_cents / 100).toFixed(2).replace('.', ',')}
                             onBlur={async (e) => {
                               const n = parseFloat(e.target.value.replace(',', '.'));
-                              if (!isNaN(n) && n >= 0) {
-                                const newShares = expense.shares.map((s) => ({
-                                  user_id: s.user_id,
-                                  share_cents: s.user_id === sh.user_id ? Math.round(n * 100) : s.share_cents,
-                                }));
-                                await data.updateExpense(expense.id, { shares: newShares });
-                              } else {
+                              if (isNaN(n) || n < 0) {
                                 e.target.value = (sh.share_cents / 100).toFixed(2).replace('.', ',');
+                                return;
                               }
+                              const cents = Math.round(n * 100);
+                              if (cents === sh.share_cents) return;
+                              const newShares = expense.shares.map((s) => ({
+                                user_id: s.user_id,
+                                share_cents: s.user_id === sh.user_id ? cents : s.share_cents,
+                              }));
+                              await data.updateExpense(expense.id, { shares: newShares });
                             }}
                             className="w-20 px-2 py-1 rounded-lg bg-surface border border-app text-[13px] font-semibold text-right outline-none focus:border-brand tnum"
                           />
