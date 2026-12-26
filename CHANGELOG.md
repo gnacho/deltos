@@ -5,6 +5,36 @@ All notable changes to Deltos are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.12] - 2026-12-26
+
+### Security
+
+- **Clickjacking rested on a header a proxy could rewrite.** The app sent
+  `X-Frame-Options: DENY`, and the reverse proxy in front of it replaced that
+  with `SAMEORIGIN` on every route. The CSP now states `frame-ancestors 'none'`,
+  which proxies pass through untouched, along with `base-uri 'self'`,
+  `form-action 'self'` and `object-src 'none'` (#406).
+- **`Idempotency-Key` did not protect against concurrent retries.** The key was
+  only recorded after the handler had finished, so two simultaneous retries both
+  ran it and created the resource twice. The key is now reserved atomically
+  before the handler runs: a retry arriving mid-flight gets a 409, a failed
+  response frees the key, and a reservation abandoned by a crash is taken over
+  after a minute instead of blocking the key for 24h (#397).
+
+### Fixed
+
+- **Writes that never happened were reported as success.** The gamification
+  helpers and the expense-split writer discarded the error of every statement,
+  and SQLite does not abort a transaction on a failed statement, so the commit
+  went through regardless. In the worst case an expense ended up with no
+  participants and was marked settled, for money nobody paid. Failures are now
+  propagated and turn into a 500 (#395).
+- **Duplicate digests when quiet hours ended.** The queue was grouped by
+  severity but deleted without it, so a type with two severities produced two
+  partial digests, one saying 1 and another saying 2 instead of one saying 3.
+  The digest is now consolidated per user and type, keeping the highest severity
+  it covers (#396).
+
 ## [2.8.11] - 2026-12-26
 
 ### Fixed
