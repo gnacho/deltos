@@ -2,14 +2,27 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/gnacho/deltos/server-go/internal/logger"
 )
+
+// withRoute attaches the chi context a matched route would have left behind.
+// Without it a request looks like one that fell through to r.NotFound, which
+// since #386 is skipped: these tests are about API requests, so they have to
+// look like API requests.
+func withRoute(req *http.Request, pattern string) *http.Request {
+	rctx := chi.NewRouteContext()
+	rctx.RoutePatterns = []string{pattern}
+	return req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+}
 
 // wideEvent touches nothing on the Server, so a zero value is enough here and
 // the test stays about the log contract instead of about booting a stack.
@@ -48,7 +61,7 @@ func okHandler(status int) http.Handler {
 // with nothing.
 func TestWideEventRequestIDReachesTheClient(t *testing.T) {
 	rec, lines := captureWideEvent(t, okHandler(http.StatusOK),
-		httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil))
+		withRoute(httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil), "/api/bootstrap"))
 
 	header := rec.Header().Get("X-Request-Id")
 	if header == "" {
@@ -65,7 +78,7 @@ func TestWideEventRequestIDReachesTheClient(t *testing.T) {
 // An inbound header is not echoed: it would put attacker-controlled text in
 // the log and in the response.
 func TestWideEventIgnoresInboundRequestID(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil)
+	req := withRoute(httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil), "/api/bootstrap")
 	req.Header.Set("X-Request-Id", "injected\"value")
 
 	rec, lines := captureWideEvent(t, okHandler(http.StatusOK), req)
@@ -90,7 +103,7 @@ func TestWideEventLevelFollowsStatus(t *testing.T) {
 		{http.StatusBadGateway, "error"},
 	} {
 		_, lines := captureWideEvent(t, okHandler(tc.status),
-			httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil))
+			withRoute(httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil), "/api/bootstrap"))
 		if len(lines) != 1 {
 			t.Fatalf("status %d: expected 1 event, got %d", tc.status, len(lines))
 		}
@@ -122,11 +135,47 @@ func TestWideEventSkipsHealthAndEvents(t *testing.T) {
 // hash that looks like one.
 func TestWideEventHashesAnonymousUserToEmpty(t *testing.T) {
 	_, lines := captureWideEvent(t, okHandler(http.StatusUnauthorized),
-		httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil))
+		withRoute(httptest.NewRequest(http.MethodGet, "/api/bootstrap", nil), "/api/bootstrap"))
 	if got := lines[0]["user_id_hash"]; got != "" {
 		t.Errorf("user_id_hash = %v, want empty for an unauthenticated request", got)
 	}
 	if _, present := lines[0]["user_id"]; present {
 		t.Error("user_id is still being logged unhashed")
+	}
+}
+
+// The exclusion the #382 work missed: a successful GET/HEAD that matched no
+// route is a static asset or an SPA navigation. A matrix rather than a single
+// case, because the previous test only covered the paths I had thought of and
+// passed while this one was broken (#386).
+//
+// No chi route context here, so RoutePattern is empty: exactly the situation of
+// a request falling through to r.NotFound.
+func TestWideEventSkipsSuccessfulStaticRequests(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		method string
+		status int
+		logged bool
+	}{
+		{"asset served", http.MethodGet, http.StatusOK, false},
+		{"asset HEAD", http.MethodHead, http.StatusOK, false},
+		{"SPA navigation", http.MethodGet, http.StatusNoContent, false},
+		{"redirect", http.MethodGet, http.StatusMovedPermanently, false},
+		{"missing asset", http.MethodGet, http.StatusNotFound, true},
+		{"server error on a file", http.MethodGet, http.StatusInternalServerError, true},
+		{"POST to the fallback", http.MethodPost, http.StatusOK, true},
+		{"DELETE to the fallback", http.MethodDelete, http.StatusOK, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, lines := captureWideEvent(t, okHandler(tc.status),
+				httptest.NewRequest(tc.method, "/assets/index-abc123.js", nil))
+			if tc.logged && len(lines) != 1 {
+				t.Errorf("%s %d: expected a wide event, got %d", tc.method, tc.status, len(lines))
+			}
+			if !tc.logged && len(lines) != 0 {
+				t.Errorf("%s %d: should have been skipped, logged %v", tc.method, tc.status, lines)
+			}
+		})
 	}
 }

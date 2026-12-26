@@ -275,6 +275,16 @@ func (s *Server) wideEvent(next http.Handler) http.Handler {
 			if rctx := chi.RouteContext(req.Context()); rctx != nil {
 				route = rctx.RoutePattern()
 			}
+			// Statics and the SPA are served from r.NotFound, so chi leaves the
+			// pattern empty: no route matched. A successful GET/HEAD there is
+			// one line per asset and per navigation saying nothing but "a file
+			// was served", which is most of the volume (#386). A 404 is >= 400
+			// and still logged, as is anything non-GET reaching the fallback.
+			if route == "" && ww.status < 400 &&
+				(req.Method == http.MethodGet || req.Method == http.MethodHead) {
+				return
+			}
+
 			userID := ""
 			if u := auth.UserFrom(req); u != nil {
 				userID = u.ID
