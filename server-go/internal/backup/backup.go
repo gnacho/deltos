@@ -101,7 +101,7 @@ func verifyBackup(source *db.DB, backupPath string, before map[string]int) error
 func ExecBackup(prodDb *db.DB, dataDir string) Result {
 	dbPath := filepath.Join(dataDir, "app.db")
 	backupsDir := filepath.Join(dataDir, "backups")
-	if err := os.MkdirAll(backupsDir, 0o755); err != nil {
+	if err := os.MkdirAll(backupsDir, 0o700); err != nil {
 		return Result{Error: err.Error()}
 	}
 

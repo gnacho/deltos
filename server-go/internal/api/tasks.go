@@ -1319,11 +1319,11 @@ func (s *Server) handleAttachmentCreate(w http.ResponseWriter, r *http.Request) 
 		internalErr(w)
 		return
 	}
-	if err := os.MkdirAll(s.UploadsDir, 0o755); err != nil {
+	if err := os.MkdirAll(s.UploadsDir, 0o700); err != nil {
 		internalErr(w)
 		return
 	}
-	if err := os.WriteFile(filepath.Join(s.UploadsDir, stored), buf, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(s.UploadsDir, stored), buf, 0o600); err != nil {
 		internalErr(w)
 		return
 	}

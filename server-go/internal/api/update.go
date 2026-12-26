@@ -45,7 +45,7 @@ func (s *Server) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
 	// deltos-update.service (root) on-demand. The apply is async: the front
 	// polls /api/version until the build changes.
 	flag := filepath.Join(s.Cfg.DataDir, ".update-requested")
-	if err := os.WriteFile(flag, []byte(time.Now().UTC().Format("2006-01-02T15:04:05.000Z")), 0o644); err != nil {
+	if err := os.WriteFile(flag, []byte(time.Now().UTC().Format("2006-01-02T15:04:05.000Z")), 0o600); err != nil {
 		internalErr(w)
 		return
 	}

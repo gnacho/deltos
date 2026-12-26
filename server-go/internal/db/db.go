@@ -28,7 +28,7 @@ type DB struct {
 // Open mirrors openDb: create dir, open with pragmas, drop pre-v2 expenses
 // table if present, run the schema and the tolerant migrations.
 func Open(file string) (*DB, error) {
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return nil, fmt.Errorf("mkdir data dir: %w", err)
 	}
 	dsn := "file:" + file +

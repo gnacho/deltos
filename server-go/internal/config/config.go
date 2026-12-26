@@ -12,7 +12,12 @@ import (
 
 // Config is the validated configuration (equivalent of Config in config.ts).
 type Config struct {
-	Port            int
+	Port int
+	// BindHost restricts the listening interface. Empty (the default) keeps
+	// the historical behaviour of binding every interface; set it to
+	// 127.0.0.1 when a reverse proxy on the same host is the only client, so
+	// the app is not reachable in cleartext from the LAN (issue #391).
+	BindHost        string
 	DataDir         string
 	StaticDir       string
 	SessionSecret   string // empty in dev => generated and persisted in kv
@@ -59,7 +64,7 @@ func envInt(env map[string]string, key string, def, min, max int) (int, error) {
 func Load(getenv func(string) string) (*Config, error) {
 	env := map[string]string{}
 	for _, k := range []string{
-		"NODE_ENV", "PORT", "DATA_DIR", "STATIC_DIR", "SESSION_SECRET",
+		"NODE_ENV", "PORT", "BIND_HOST", "DATA_DIR", "STATIC_DIR", "SESSION_SECRET",
 		"AUTH_USER", "AUTH_PASS", "COOKIE_SECURE", "TRUSTED_PROXY",
 		"MAX_SSE_CLIENTS", "MAX_UPLOAD_MB",
 		"VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT",
@@ -87,6 +92,7 @@ func Load(getenv func(string) string) (*Config, error) {
 
 	cfg := &Config{
 		Port:            port,
+		BindHost:        env["BIND_HOST"],
 		DataDir:         dataDir,
 		StaticDir:       staticDir,
 		SessionSecret:   env["SESSION_SECRET"],
