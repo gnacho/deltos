@@ -3,11 +3,6 @@
 How Deltos emits logs and how they are operated on the host (user log-ops
 skill). Summary: **JSON NDJSON to stdout → journald rotates, nobody else rotates.**
 
-> **This section describes the intended contract, not today's behaviour.** It was
-> written for the Node backend, retired in #379. The deployed Go backend diverges
-> on the event name, the route field, user hashing, error levels, the
-> `x-request-id` header and redaction, all measured in #382. The operational half
-> of this document (journald, rotation, retention, queries) is accurate for both.
 
 ## What Deltos emits
 
@@ -16,14 +11,22 @@ levels `debug`/`info`/`warn`/`error`, minimum via `LOG_LEVEL` (default `info`).
 Static messages (event name in `msg`, snake_case) + key-value attributes —
 never interpolated strings with variable data in `msg`.
 
-- **Wide events** (`server-go/internal/api/server.go`, `wideEvent`): exactly **1 JSON event per
-  API request** (`msg: "http_request"`), emitted at the end with `request_id`
-  (also in the `x-request-id` response header), `method`, `route` (Hono
-  template `/api/tasks/:id`, not the raw path → no query or PII), `status`,
-  `duration_ms`, `user_id_hash` and `error.{code,message}` if there was an
-  exception. `error` level if status ≥ 500 or an exception; `info` otherwise.
-  (Go today: event `request`, raw `path`, unhashed `user_id`, always `info`, no
-  response header - #382.)
+- **Wide events** (`server-go/internal/api/server.go`, `wideEvent`): exactly
+  **1 JSON event per API request** (`event: "request"`), emitted at the end with
+  `request_id`, `method`, `route`, `status`, `duration_ms`, `user_id_hash` and
+  `error_code` when the request failed. `error` level if status ≥ 500, `info`
+  otherwise.
+  - `request_id` is **also returned in the `X-Request-Id` response header**, and
+    it is the same value in both places. That is the entire point: a user says
+    "it broke", quotes the header, and the line is found. An inbound
+    `X-Request-Id` is ignored, not echoed, since that would put client text in
+    the log.
+  - `route` is the route **template** (`/api/attachments/{id}`), never the raw
+    path. One log series per endpoint instead of one per record, and no ids in
+    the logs that were never meant to be kept. chi only knows the pattern once
+    routing has happened, so it is read after the handler returns.
+  - `user_id_hash` is `logger.UserHash(id)`, never the id. Empty for an
+    unauthenticated request, which is not the same as a hash of nothing.
 - **Excluded from the wide event** (anti-noise, 80-95 % of the volume):
   `GET /health`, `GET /api/events` (SSE: long-lived connection) and GET/HEAD
   of static/SPA that respond < 400.
@@ -33,7 +36,8 @@ never interpolated strings with variable data in `msg`.
 
 ## PII policy (structured redaction by key, not regex over the message)
 
-`redact()` walks the attributes and censors to `[REDACTED]` any key from the
+`redact()` (`server-go/internal/logger/logger.go`) walks the attributes and
+censors to `[REDACTED]` any key from the
 canonical list (case-insensitive): `password`, `passwd`, `pwd`, `secret`,
 `token`, `access_token`, `refresh_token`, `id_token`, `api_key`, `apikey`,
 `authorization`, `auth`, `cookie`, `set-cookie`, `session`, `session_id`,
@@ -43,13 +47,18 @@ canonical list (case-insensitive): `password`, `passwd`, `pwd`, `secret`,
 Never in logs: passwords (not even hashed), tokens, `Authorization`, cookies,
 full emails, request/response bodies, push endpoints (secret capability
 URLs). IPs: at most truncated /24. `user_id` is always `user_id_hash` =
-`u_` + truncated SHA-256 (12 hex), stable for correlation.
+`u_` + truncated SHA-256 (12 hex), stable for correlation. Unsalted on purpose:
+the ids are random UUIDs, so there is nothing to walk back, and a per-process
+salt would break the correlation the field exists for.
 Stack traces: only with `LOG_LEVEL=debug` (which never touches disk in
 production).
 
-Policy test: a trap object with `password`/`authorization`/`email` → everything
-comes out `[REDACTED]`. It lived in the Node suite and has no Go counterpart yet,
-because `redact()` itself has not been ported (#382).
+Policy test (`internal/logger/logger_test.go`): a trap object with one field per
+canonical key → everything comes out `[REDACTED]`, including on child loggers
+and regardless of case. The companion test pins the opposite direction, that
+`route`, `username`, `key` and the rest survive untouched: redaction that eats
+real fields is its own kind of outage. Matching is by **key**, never by a scan
+over values, so `key: "session_secret"` passes through intact.
 
 ## Rotation and retention: journald, nobody else
 
