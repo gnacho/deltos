@@ -102,9 +102,16 @@ func New(a *auth.Service, prod, demo *db.DB, cfg Config) *Server {
 			if cfg.CookieSecure {
 				h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 			}
+			// frame-ancestors is what actually protects against clickjacking
+			// here: X-Frame-Options above says DENY, but a reverse proxy may
+			// rewrite it (the home deployment sits behind one that forces
+			// SAMEORIGIN on every route), while the CSP goes through
+			// untouched. base-uri and form-action close the two directives
+			// that default-src does not cover (issue #406).
 			h.Set("Content-Security-Policy",
 				"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "+
-					"img-src 'self' data: blob:; connect-src 'self' https://api.github.com")
+					"img-src 'self' data: blob:; connect-src 'self' https://api.github.com; "+
+					"frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
 			next.ServeHTTP(w, req)
 		})
 	})
