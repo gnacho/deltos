@@ -184,7 +184,7 @@ func SeedDemo(d *db.DB, uploadsDir string) bool {
 	}
 
 	// --- Full detail of 3 tasks: description + attachments + comments + events ---
-	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {
+	if err := os.MkdirAll(uploadsDir, 0o700); err != nil {
 		rollback()
 		return false
 	}
@@ -213,7 +213,7 @@ func SeedDemo(d *db.DB, uploadsDir string) bool {
 		seq++
 		meta := seedFiles[filename]
 		stored := "seed-" + filename
-		if err := os.WriteFile(filepath.Join(uploadsDir, stored), []byte(meta.content), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(uploadsDir, stored), []byte(meta.content), 0o600); err != nil {
 			return
 		}
 		_, _ = tx.Exec(

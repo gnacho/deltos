@@ -177,6 +177,7 @@ El servicio lee su entorno (instalador: `/etc/deltos/env`):
 | Variable            | Default                 | Descripción |
 | ------------------- | ----------------------- | ----------- |
 | `PORT`              | `3000`                  | Puerto de escucha (tras Nginx Proxy Manager). |
+| `BIND_HOST`         | todas las interfaces    | Interfaz en la que escuchar. Ponlo a `127.0.0.1` cuando el proxy inverso corre en la misma máquina, para que la app no quede accesible en claro desde la LAN. |
 | `DATA_DIR`          | `/var/lib/deltos`       | Ficheros SQLite + uploads. |
 | `STATIC_DIR`        | `./static` (instalador: `/opt/deltos/current/dist`) | Frontend compilado a servir. |
 | `AUTH_USER`/`AUTH_PASS` | - | Admin de arranque en el primer boot (idempotente). |
@@ -198,6 +199,24 @@ Reinicia tras cambios: `sudo systemctl restart deltos`.
   contraseña). Base de datos demo aparte (`app_demo.db`), sembrada con 3
   usuarios, 4 proyectos, 6 etiquetas y 15 tareas. Desactivable en Ajustes
   (solo admin).
+
+### Si olvidas la contraseña de admin
+
+La recuperación exige acceso por shell a la máquina, a propósito: una conexión
+por loopback no basta, porque puede haber otros servicios en el mismo host.
+
+```sh
+# 1. autoriza una recuperación (como usuario del servicio o root)
+touch /opt/deltos/data/.recover-ticket
+# 2. canjéala desde la propia máquina
+curl -X POST http://127.0.0.1:8082/api/auth/recover
+# -> {"ok":true,"username":"admin","tempPassword":"..."}
+```
+
+La petición consume el ticket, así que cada recuperación necesita uno nuevo. El
+admin más antiguo recibe la contraseña temporal y se cierran todas sus
+sesiones; entra con ella y cámbiala en el acto. Los demás usuarios se pueden
+resetear luego desde Ajustes.
 
 ## Desarrollo
 

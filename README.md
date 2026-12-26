@@ -173,6 +173,7 @@ The service reads its environment (installer: `/etc/deltos/env`):
 | Variable            | Default                 | Description |
 | ------------------- | ----------------------- | ----------- |
 | `PORT`              | `3000`                  | Listen port (behind Nginx Proxy Manager). |
+| `BIND_HOST`         | all interfaces          | Interface to listen on. Set it to `127.0.0.1` when the reverse proxy runs on the same host, so the app is not reachable in cleartext from the LAN. |
 | `DATA_DIR`          | `/var/lib/deltos`       | SQLite files + uploads. |
 | `STATIC_DIR`        | `./static` (installer: `/opt/deltos/current/dist`) | Built frontend to serve. |
 | `AUTH_USER`/`AUTH_PASS` | - | Bootstrap admin on first boot (idempotent). |
@@ -192,6 +193,24 @@ Restart after changes: `sudo systemctl restart deltos`.
 - **Demo**: "Sign in as demo" button on the login screen (no password).
   Separate demo database (`app_demo.db`), seeded with 3 users, 4 projects,
   6 labels and 15 tasks. Can be disabled in Settings (admin only).
+
+### Forgot the admin password
+
+Recovery needs shell access to the server, on purpose. A loopback connection
+alone is not enough, because other services may share the host:
+
+```sh
+# 1. authorise one recovery (as the service user or root)
+touch /opt/deltos/data/.recover-ticket
+# 2. redeem it from the machine itself
+curl -X POST http://127.0.0.1:8082/api/auth/recover
+# -> {"ok":true,"username":"admin","tempPassword":"..."}
+```
+
+The ticket is consumed by the request, so each recovery needs a new one. The
+oldest admin gets the temporary password and all of its sessions are dropped;
+log in with it and change the password straight away. Any other account can
+then be reset from Settings.
 
 ## Development
 

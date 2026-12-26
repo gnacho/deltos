@@ -23,6 +23,7 @@ import (
 	"github.com/gnacho/deltos/server-go/internal/db"
 	demopkg "github.com/gnacho/deltos/server-go/internal/demo"
 	"github.com/gnacho/deltos/server-go/internal/digest"
+	"github.com/gnacho/deltos/server-go/internal/fsperm"
 	"github.com/gnacho/deltos/server-go/internal/logger"
 	"github.com/gnacho/deltos/server-go/internal/push"
 	"github.com/gnacho/deltos/server-go/internal/update"
@@ -85,11 +86,20 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
+	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Join(cfg.DataDir, "uploads"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cfg.DataDir, "uploads"), 0o700); err != nil {
 		return err
+	}
+	// Self-heal for installations created before #390: older versions made
+	// the data dir 0755 and the database, backups and attachments 0644, so
+	// any other local user could read password hashes, sessions, CSRF tokens
+	// and push keys. Never widens permissions, only narrows them.
+	if n, err := fsperm.Tighten(cfg.DataDir); err != nil {
+		log.Warn("data_dir_perms_partial", "changed", n, "error", err.Error())
+	} else if n > 0 {
+		log.Info("data_dir_perms_tightened", "changed", n)
 	}
 
 	// Two separate databases: demo data NEVER mixes with production.
@@ -174,12 +184,13 @@ func run() error {
 	digest.ScheduleDigestVencimiento(prod, delivery, false)
 
 	httpServer := &http.Server{
-		Addr:              ":" + strconv.Itoa(cfg.Port),
+		Addr:              cfg.BindHost + ":" + strconv.Itoa(cfg.Port),
 		Handler:           srv,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {
-		log.Info("server_listening", "port", cfg.Port, "data_dir", cfg.DataDir, "static_dir", cfg.StaticDir)
+		log.Info("server_listening", "port", cfg.Port, "bind_host", cfg.BindHost,
+			"data_dir", cfg.DataDir, "static_dir", cfg.StaticDir)
 		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("listen_failed", "error", err.Error())
 			os.Exit(1)
