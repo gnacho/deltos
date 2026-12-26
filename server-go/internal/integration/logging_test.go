@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -138,5 +140,59 @@ func TestHealthEmitsNoWideEventThroughTheRouter(t *testing.T) {
 	})
 	if len(events) != 0 {
 		t.Errorf("/health emitted %d wide events", len(events))
+	}
+}
+
+// The exclusion #382 left out: assets and SPA navigations are most of the
+// traffic and say nothing. Through the real router, because the unit test for
+// this uses an empty chi context, which is an assumption about how the static
+// handler is reached rather than a demonstration of it (#386).
+func TestStaticRequestsEmitNoWideEvent(t *testing.T) {
+	ts, _, _, dir := boot(t)
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("<!doctype html>spa"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "asset.js"), []byte("export {}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	events := captureRequests(t, func() {
+		for _, p := range []string{"/", "/asset.js", "/some/spa/route"} {
+			res, err := client.Get(ts.URL + p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.StatusCode >= 400 {
+				t.Fatalf("%s returned %d: the fixture is not serving statics", p, res.StatusCode)
+			}
+			_ = res.Body.Close()
+		}
+	})
+
+	if len(events) != 0 {
+		t.Errorf("static traffic emitted %d wide events: %v", len(events), events)
+	}
+}
+
+// The other half: a real API route must still be logged. Without this the fix
+// above could silence everything and the suite would stay green.
+func TestAPIRequestsStillEmitWideEventsAfterTheStaticExclusion(t *testing.T) {
+	ts, _, _, _ := boot(t)
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	events := captureRequests(t, func() {
+		res, err := client.Get(ts.URL + "/api/auth/me")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+	})
+	if len(events) != 1 {
+		t.Fatalf("expected 1 wide event for an API request, got %d", len(events))
+	}
+	if events[0]["route"] != "/api/auth/me" {
+		t.Errorf("route = %v, want /api/auth/me", events[0]["route"])
 	}
 }

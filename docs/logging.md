@@ -29,7 +29,10 @@ never interpolated strings with variable data in `msg`.
     unauthenticated request, which is not the same as a hash of nothing.
 - **Excluded from the wide event** (anti-noise, 80-95 % of the volume):
   `GET /health`, `GET /api/events` (SSE: long-lived connection) and GET/HEAD
-  of static/SPA that respond < 400.
+  of static/SPA that respond < 400. The last one is detected by an empty
+  `route`: statics and the SPA are served from `r.NotFound`, so chi leaves no
+  pattern behind. A 404 is >= 400 and still logged, as is anything non-GET
+  reaching the fallback.
 - Business/startup events: `server_listening`, `bootstrap_admin_created`,
   `demo_seeded`, `schema_migrated`, `sessions_expired_purged`,
   `push_send_failed`, `unhandled_error`… always with attributes, never with PII.
