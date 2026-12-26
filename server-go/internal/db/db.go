@@ -42,6 +42,12 @@ func Open(file string) (*DB, error) {
 	}
 	// modernc/sqlite serializes writes; one connection keeps the single-writer
 	// discipline explicit and avoids SQLITE_BUSY under concurrency.
+	//
+	// The corollary, and the reason every Begin in this repo is followed by a
+	// deferred Rollback: a transaction that is neither committed nor rolled
+	// back holds the only connection, so the next query blocks forever and the
+	// process stops answering, /health included (issue #394). The error paths
+	// already rolled back; the deferred one covers the panic path.
 	sqlDB.SetMaxOpenConns(1)
 	d := &DB{sqlDB}
 
@@ -291,6 +297,7 @@ func (d *DB) Migrate() error {
 		if err != nil {
 			return err
 		}
+		defer func() { _ = tx.Rollback() }()
 		stmts := []string{
 			`ALTER TABLE gam_points_ledger RENAME TO gam_points_ledger_old`,
 			`CREATE TABLE gam_points_ledger (
@@ -452,6 +459,7 @@ func (d *DB) rebuildTableIfSQLMissing(table, marker, createAndCopy string) error
 	if err != nil {
 		return err
 	}
+	defer func() { _ = tx.Rollback() }()
 	stmts := []string{
 		"ALTER TABLE " + table + " RENAME TO " + table + "_old",
 		createAndCopy,
@@ -529,6 +537,7 @@ func (d *DB) backfillShortIds() error {
 	if err != nil {
 		return err
 	}
+	defer func() { _ = tx.Rollback() }()
 	rows, err := tx.Query("SELECT id, name, task_seq FROM projects")
 	if err != nil {
 		_ = tx.Rollback()
@@ -731,6 +740,7 @@ func archiveStaleDone(d *DB, table, col string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	defer func() { _ = tx.Rollback() }()
 	selfHeal := "UPDATE " + table + " SET done_at = updated_at WHERE " + col +
 		" = 'hecho' AND done_at IS NULL AND archived_at IS NULL AND deleted_at IS NULL"
 	if _, err := tx.Exec(selfHeal); err != nil {

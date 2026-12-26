@@ -585,6 +585,7 @@ func (s *Server) createRecurringInstance(d *db.DB, done *taskRow, actorID string
 	if err != nil {
 		return nil
 	}
+	defer func() { _ = tx.Rollback() }()
 	shortID, _ := d.AllocateShortId(tx, done.ProjectID)
 	_, err = tx.Exec(
 		`INSERT INTO tasks (id, project_id, title, description, "column", position, priority, due_date, assignee_id, created_by, created_at, updated_at, recurrence, recurrence_group_id, short_id)

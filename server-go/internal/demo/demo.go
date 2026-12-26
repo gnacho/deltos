@@ -46,6 +46,7 @@ func SeedDemo(d *db.DB, uploadsDir string) bool {
 	if err != nil {
 		return false
 	}
+	defer func() { _ = tx.Rollback() }()
 	rollback := func() {
 		_ = tx.Rollback()
 	}

@@ -277,6 +277,7 @@ func (s *Server) handleHaTasksCreate(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	shortID, _ := s.Prod.AllocateShortId(tx, projectID)
 	if _, err := tx.Exec(
 		`INSERT INTO tasks (id, project_id, title, description, "column", position, priority, due_date, assignee_id, created_by, created_at, updated_at, short_id)
@@ -330,6 +331,7 @@ func (s *Server) handleHaTasksComplete(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	var targetCount int64
 	_ = tx.QueryRow(`SELECT COUNT(*) AS n FROM tasks WHERE "column" = ? AND id != ? AND archived_at IS NULL AND deleted_at IS NULL`, "hecho", task.ID).Scan(&targetCount)
 	if !task.ArchivedAt.Valid {
@@ -371,6 +373,10 @@ func (s *Server) handleHaTasksComplete(w http.ResponseWriter, r *http.Request) {
 				}
 				ntx, err := s.Prod.Begin()
 				if err == nil {
+					// Rolled back unless it was committed (#394). Here it is
+					// not only the panic path: if the Commit below fails, no
+					// branch rolls back, and that leaks the only connection.
+					defer func() { _ = ntx.Rollback() }()
 					shortID, _ := s.Prod.AllocateShortId(ntx, task.ProjectID)
 					if _, err := ntx.Exec(
 						`INSERT INTO tasks (id, project_id, title, description, "column", position, priority, due_date, assignee_id, created_by, created_at, updated_at, recurrence, recurrence_group_id, short_id)

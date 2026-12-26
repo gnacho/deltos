@@ -189,6 +189,7 @@ func (s *Server) handleTaskCreate(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	shortID, _ := d.AllocateShortId(tx, body.ProjectID)
 	recStr := any(nil)
 	recGroup := any(nil)
@@ -316,6 +317,7 @@ func (s *Server) handleTaskPatch(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if body.Title != nil && *body.Title != task.Title {
 		if _, err := tx.Exec("UPDATE tasks SET title = ? WHERE id = ?", *body.Title, task.ID); err != nil {
 			_ = tx.Rollback()
@@ -572,6 +574,7 @@ func (s *Server) handleTaskMove(w http.ResponseWriter, r *http.Request) {
 			internalErr(w)
 			return
 		}
+		defer func() { _ = tx.Rollback() }()
 		if task.ArchivedAt.Valid {
 			if _, err := tx.Exec(`UPDATE tasks SET position = position + 1 WHERE "column" = ? AND position >= ? AND archived_at IS NULL AND deleted_at IS NULL`, toCol, toPos); err != nil {
 				_ = tx.Rollback()
@@ -667,6 +670,7 @@ func (s *Server) handleTaskDelete(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("UPDATE tasks SET deleted_at = ? WHERE id = ?", nowMs(), task.ID); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
@@ -752,6 +756,7 @@ func (s *Server) handleTaskArchive(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("UPDATE tasks SET archived_at = ? WHERE id = ?", now, task.ID); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
@@ -806,6 +811,7 @@ func (s *Server) handleTaskDoneAndArchive(w http.ResponseWriter, r *http.Request
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if task.Column != "hecho" {
 		if _, err := tx.Exec(`UPDATE tasks SET position = position - 1 WHERE "column" = ? AND position > ? AND archived_at IS NULL AND deleted_at IS NULL`, task.Column, task.Position); err != nil {
 			_ = tx.Rollback()
@@ -1335,6 +1341,7 @@ func (s *Server) handleAttachmentCreate(w http.ResponseWriter, r *http.Request) 
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("INSERT INTO attachments (id, task_id, filename, stored_name, size, mime, uploaded_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 		id, task.ID, filename, stored, len(buf), mime, user.ID, now); err != nil {
 		_ = tx.Rollback()

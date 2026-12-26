@@ -298,6 +298,7 @@ func (s *Server) handleProjectCreate(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("INSERT INTO projects (id, name, emoji, color, position, owner_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
 		id, body.Name, body.Emoji, body.Color, pos, user.ID, now); err != nil {
 		_ = tx.Rollback()
@@ -508,6 +509,7 @@ func (s *Server) handleProjectMembers(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("DELETE FROM project_members WHERE project_id = ? AND role = 'member'", p.ID); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)

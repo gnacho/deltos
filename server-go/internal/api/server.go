@@ -8,7 +8,6 @@ package api
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -659,7 +658,13 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 
 	client := sse.NewHTTPClient(w, flusher)
 	s.Hub.Add(client)
-	defer s.Hub.Remove(client)
+	// Remove first, so no new broadcast picks this client up, then Close,
+	// which waits for any broadcast already writing and refuses later ones:
+	// past this point the ResponseWriter is no longer ours to touch (#393).
+	defer func() {
+		s.Hub.Remove(client)
+		client.Close()
+	}()
 	s.Hub.Hello(client)
 	s.Hub.Resync(client, r.Header.Get("Last-Event-ID"))
 
@@ -669,11 +674,17 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
+		case <-s.Hub.Done():
+			// The server is shutting down. Returning here is what lets
+			// http.Server.Shutdown finish instead of waiting out its whole
+			// grace period on a stream that is open by design (#393).
+			return
 		case <-ticker.C:
-			if _, err := io.WriteString(w, ": ping\n\n"); err != nil {
+			// Through the client, not straight to w: the heartbeat shares the
+			// writer with every broadcast (#393).
+			if err := client.Ping(); err != nil {
 				return
 			}
-			flusher.Flush()
 		}
 	}
 }
