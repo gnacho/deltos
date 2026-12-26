@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
 	"github.com/gnacho/deltos/server-go/internal/db"
@@ -124,8 +123,6 @@ func New(a *auth.Service, prod, demo *db.DB, cfg Config) *Server {
 			next.ServeHTTP(w, req)
 		})
 	})
-
-	r.Use(middleware.RequestID)
 
 	// /api group: body limit, auth, demo read-only, CSRF, rate limit,
 	// idempotency. Routes are registered with full /api/ paths (Group shares
@@ -258,22 +255,47 @@ func (s *Server) wideEvent(next http.Handler) http.Handler {
 			next.ServeHTTP(w, req)
 			return
 		}
+		// One id, generated here, logged and returned. Before #382 there were
+		// two: chi's middleware.RequestID, which nothing read, and this one,
+		// which never left the process. A user reporting an error could not be
+		// matched to a log line. Deliberately NOT honouring an inbound
+		// X-Request-Id: echoing client text into the log is an injection path,
+		// and nothing in front of this needs the ids to agree.
 		requestID := ids.New()
+		w.Header().Set("X-Request-Id", requestID)
+
 		start := time.Now()
 		ww := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		defer func() {
+			// The route TEMPLATE, not the path: /api/tasks/{id} is one log
+			// series, /api/tasks/<uuid> is one per task, and carries ids that
+			// were never meant to be kept. Only readable once routing has
+			// happened, hence reading it here and not above.
+			route := ""
+			if rctx := chi.RouteContext(req.Context()); rctx != nil {
+				route = rctx.RoutePattern()
+			}
 			userID := ""
 			if u := auth.UserFrom(req); u != nil {
 				userID = u.ID
 			}
-			log.Info("request",
+			kv := []any{
 				"request_id", requestID,
 				"method", req.Method,
-				"path", req.URL.Path,
+				"route", route,
 				"status", ww.status,
 				"duration_ms", time.Since(start).Milliseconds(),
-				"user_id", userID,
-			)
+				"user_id_hash", logger.UserHash(userID),
+			}
+			if ww.errCode != "" {
+				kv = append(kv, "error_code", ww.errCode)
+			}
+			// A 5xx that logs at info is a 5xx nobody is alerted on.
+			if ww.status >= 500 {
+				log.Error("request", kv...)
+				return
+			}
+			log.Info("request", kv...)
 		}()
 		next.ServeHTTP(ww, req)
 	})
@@ -281,9 +303,14 @@ func (s *Server) wideEvent(next http.Handler) http.Handler {
 
 type statusWriter struct {
 	http.ResponseWriter
-	status int
-	wrote  bool
+	status  int
+	wrote   bool
+	errCode string
 }
+
+// RecordErrorCode receives the domain code from errors.Write so the wide event
+// can say WHICH error it was, not just that the status was 4xx.
+func (w *statusWriter) RecordErrorCode(code string) { w.errCode = code }
 
 func (w *statusWriter) WriteHeader(code int) {
 	if !w.wrote {

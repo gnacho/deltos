@@ -484,7 +484,7 @@ func (s *Service) NotifyUsers(d *db.DB, userIDs []string, tipo string, datos Dat
 		payload := composePayload(lang, tipo, datos, url)
 
 		if opts.Demo {
-			log.Debug("push_demo_skipped", "user_id_hash", userID, "tipo", tipo)
+			log.Debug("push_demo_skipped", "user_id_hash", logger.UserHash(userID), "tipo", tipo)
 			res.Omitidos++
 			continue
 		}

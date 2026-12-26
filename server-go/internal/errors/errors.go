@@ -41,7 +41,15 @@ func Envelope(code Code, details any) envelopeBody {
 
 // Write serializes an HTTPError as the single error envelope. Every 4xx/5xx
 // of the API must go through here (or the router recovery), never hand-built.
+// errorCodeRecorder is implemented by the wide-event response writer. Handing
+// the code over here rather than through the request context keeps it to one
+// hop: Write already holds the writer the middleware wrapped.
+type errorCodeRecorder interface{ RecordErrorCode(string) }
+
 func Write(w http.ResponseWriter, e *HTTPError) {
+	if rec, ok := w.(errorCodeRecorder); ok {
+		rec.RecordErrorCode(string(e.Code))
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(e.Status)
 	_ = json.NewEncoder(w).Encode(Envelope(e.Code, e.Details))

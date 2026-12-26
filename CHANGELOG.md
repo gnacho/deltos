@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`request_id` correlated with nothing.** The wide event logged an id that
+  never left the process, while chi's `middleware.RequestID` minted a second one
+  that nothing read and that was not returned either, so a user reporting an
+  error could not be matched to a log line. There is now one id, returned in the
+  `X-Request-Id` response header and written to the log, with a test pinning
+  that the two agree. An inbound header is ignored rather than echoed (#382).
+- **The wide event logged the raw path instead of the route template.** One log
+  series per record, carrying ids that were never meant to be kept. It now logs
+  `route` as the chi pattern (`/api/attachments/{id}`), read after routing,
+  which is the only point where it is known (#382).
+- **`user_id_hash` was not hashed.** The one place using the documented field
+  name, `internal/push`, passed the raw id, and no hashing helper existed. It is
+  now `logger.UserHash`: `u_` plus 12 hex of SHA-256, empty for anonymous
+  requests. The wide event uses it too, where it logged a raw `user_id` (#382).
+- **A 500 logged at `info`.** The wide event is now `error` level for status
+  >= 500, and carries `error_code` from the domain error, so a failed request
+  says which error it was and not just that it failed (#382).
+- **`SetOutput` and `SetLevel` did not reach child loggers.** Both were copied
+  into each `Child`, which made them silently useless on every component logger
+  the application actually uses. Root and children now share a sink, which is
+  also what made these behaviours testable (#382).
+
+### Added
+
+- **`redact()` in the Go logger.** The PII policy in `docs/logging.md` had no
+  implementation after the port: any key passed to a log call went out verbatim.
+  No call site was leaking - every key in the module was checked - but the net
+  was missing. Redaction is by key (canonical list plus anything containing
+  `token`, `secret` or `password`), case-insensitive, inherited by child
+  loggers, with a trap-object test and a companion test that legitimate fields
+  survive (#382).
+
+### Changed
+
+- **Logs go to stdout**, as `docs/logging.md` states and as the Node server did.
+  They were going to stderr (#382).
+
 ### Removed
 
 - **The Node backend is gone.** `server/` had not been deployed since the Go
