@@ -246,6 +246,12 @@ func run() error {
 	s := <-sig
 	log.Info("server_shutdown", "signal", s.String())
 	close(stop)
+	// Tell the open SSE streams we are going before waiting on them. Hub
+	// Shutdown had no caller outside its own test, so every restart sat out
+	// the full 5s grace period: http.Server.Shutdown waits for active handlers
+	// and does not cancel their request contexts, and an SSE handler is active
+	// by design until its client goes away (#393).
+	srv.Hub.Shutdown()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	return httpServer.Shutdown(ctx)

@@ -6,6 +6,8 @@ package sse
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"sync"
@@ -45,12 +47,20 @@ type Hub struct {
 	clients    map[Client]struct{}
 	seq        int64
 	maxClients int
+	done       chan struct{}
+	closed     bool
 }
 
 // NewHub builds a hub with the given client cap.
 func NewHub(maxClients int) *Hub {
-	return &Hub{clients: make(map[Client]struct{}), maxClients: maxClients}
+	return &Hub{clients: make(map[Client]struct{}), maxClients: maxClients, done: make(chan struct{})}
 }
+
+// Done is closed by Shutdown. Stream handlers select on it so they return
+// instead of blocking until their request context is cancelled, which
+// http.Server.Shutdown does not do: it waits for active handlers, so an open
+// stream otherwise holds the shutdown for the whole grace period (#393).
+func (h *Hub) Done() <-chan struct{} { return h.done }
 
 // MaxClients returns the configured client cap.
 func (h *Hub) MaxClients() int { return h.maxClients }
@@ -131,7 +141,8 @@ func (h *Hub) Broadcast(entity string) {
 	}
 }
 
-// Shutdown notifies every client and clears the set.
+// Shutdown notifies every client, clears the set and releases the stream
+// handlers waiting on Done. Safe to call more than once.
 func (h *Hub) Shutdown() {
 	h.mu.Lock()
 	clients := make([]Client, 0, len(h.clients))
@@ -139,9 +150,16 @@ func (h *Hub) Shutdown() {
 		clients = append(clients, c)
 	}
 	h.clients = make(map[Client]struct{})
+	alreadyClosed := h.closed
+	h.closed = true
 	h.mu.Unlock()
+	// The event goes out before the handlers are released, so a browser that
+	// cares hears about it rather than just seeing the socket drop.
 	for _, c := range clients {
 		_ = c.WriteEvent("", "shutdown", "{}")
+	}
+	if !alreadyClosed {
+		close(h.done)
 	}
 }
 
@@ -159,10 +177,22 @@ func WriteEvent(w interface{ Write([]byte) (int, error) }, id, event, data strin
 	return err
 }
 
+// ErrClosed is returned when the stream's handler has already returned, so its
+// ResponseWriter must not be touched again.
+var ErrClosed = errors.New("sse: client closed")
+
 // HTTPClient adapts an http.ResponseWriter + Flusher into a Client.
+//
+// The mutex is not redundant with the Hub's: the Hub's lock protects the client
+// SET, and Broadcast deliberately releases it before writing, so several
+// goroutines can reach the same ResponseWriter at once. Add the stream's own
+// heartbeat and there were three unsynchronised writers per connection, which
+// is a data race on the writer's internal buffer (issue #393).
 type HTTPClient struct {
-	w http.ResponseWriter
-	f http.Flusher
+	mu     sync.Mutex
+	w      http.ResponseWriter
+	f      http.Flusher
+	closed bool
 }
 
 // NewHTTPClient builds a client that flushes after each event.
@@ -172,9 +202,40 @@ func NewHTTPClient(w http.ResponseWriter, f http.Flusher) *HTTPClient {
 
 // WriteEvent writes and flushes one event.
 func (c *HTTPClient) WriteEvent(id, event, data string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return ErrClosed
+	}
 	if err := WriteEvent(c.w, id, event, data); err != nil {
 		return err
 	}
 	c.f.Flush()
 	return nil
+}
+
+// Ping writes the keep-alive comment. It goes through the same lock as the
+// events, which is the whole point: the heartbeat used to write straight to the
+// ResponseWriter from the handler's goroutine while a broadcast was writing to
+// it from another.
+func (c *HTTPClient) Ping() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return ErrClosed
+	}
+	if _, err := io.WriteString(c.w, ": ping\n\n"); err != nil {
+		return err
+	}
+	c.f.Flush()
+	return nil
+}
+
+// Close marks the client dead. Called by the handler as it returns, so a
+// broadcast that is already holding the lock finishes first and any later one
+// is refused instead of writing to a ResponseWriter that is no longer valid.
+func (c *HTTPClient) Close() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.closed = true
 }

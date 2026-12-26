@@ -536,6 +536,7 @@ func (s *Server) handleExpenseSettle(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	for _, p := range pending {
 		if _, err := tx.Exec("UPDATE expense_shares SET paid = 1 WHERE expense_id = ? AND user_id = ?", p.expenseID, p.userID); err != nil {
 			_ = tx.Rollback()
@@ -815,6 +816,7 @@ func (s *Server) handleExpenseCreate(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec(
 		`INSERT INTO expenses (id, title, amount_cents, label_id, project_id, notes, payer_id,
 		 payment_method, spent_at, step, position, created_by, created_at, updated_at, done_at)
@@ -974,6 +976,7 @@ func (s *Server) handleExpenseUpdate(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	newTitle := current.Title
 	if body.Title != nil {
 		newTitle = *body.Title
@@ -1088,6 +1091,7 @@ func (s *Server) handleExpenseMyShare(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	paidInt := 0
 	if body.Paid {
 		paidInt = 1
@@ -1172,6 +1176,7 @@ func (s *Server) handleExpenseMove(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if current.ArchivedAt.Valid {
 		if _, err := tx.Exec("UPDATE expenses SET position = position + 1 WHERE step = ? AND deleted_at IS NULL AND archived_at IS NULL AND position >= ?", body.Step, clamped); err != nil {
 			_ = tx.Rollback()
@@ -1245,6 +1250,7 @@ func (s *Server) handleExpenseArchive(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("UPDATE expenses SET archived_at = ? WHERE id = ?", nowMs(), id); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
@@ -1333,6 +1339,7 @@ func (s *Server) handleExpenseDelete(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("UPDATE expenses SET deleted_at = ?, updated_at = ? WHERE id = ?", now, now, id); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
@@ -1537,6 +1544,7 @@ func (s *Server) handleExpenseAttachmentCreate(w http.ResponseWriter, r *http.Re
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("INSERT INTO expense_attachments (id, expense_id, filename, stored_name, size, mime, uploaded_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 		attID, id, filename, stored, len(buf), mime, user.ID, now); err != nil {
 		_ = tx.Rollback()

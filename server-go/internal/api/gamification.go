@@ -547,6 +547,7 @@ func (s *Server) handleRewardRedeem(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if err := tx.QueryRow("SELECT COALESCE(SUM(points), 0) FROM gam_points_ledger WHERE user_id = ? AND reverted_at IS NULL", user.ID).Scan(&earned); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)

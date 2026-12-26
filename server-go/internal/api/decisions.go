@@ -471,6 +471,7 @@ func (s *Server) handleDecisionCreate(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec(
 		"INSERT INTO decisions (id, project_id, title, description, status, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, 'open', ?, ?, ?)",
 		id, body.ProjectID, body.Title, body.Description, user.ID, now, now); err != nil {
@@ -550,6 +551,7 @@ func (s *Server) handleDecisionPatch(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if body.Title != nil && *body.Title != current.Title {
 		if _, err := tx.Exec("UPDATE decisions SET title = ?, updated_at = ? WHERE id = ?", *body.Title, now, id); err != nil {
 			_ = tx.Rollback()
@@ -600,6 +602,7 @@ func (s *Server) handleDecisionDelete(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("UPDATE decisions SET deleted_at = ?, updated_at = ? WHERE id = ?", now, now, id); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
@@ -658,6 +661,7 @@ func (s *Server) handleSolutionCreate(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec(
 		"INSERT INTO decision_solutions (id, decision_id, title, description, proposer_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
 		solutionID, id, body.Title, body.Description, user.ID, now, now); err != nil {
@@ -743,6 +747,7 @@ func (s *Server) handleSolutionPatch(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("UPDATE decision_solutions SET title = ?, description = ?, updated_at = ? WHERE id = ?",
 		newTitle, newDescription, now, solutionID); err != nil {
 		_ = tx.Rollback()
@@ -790,6 +795,7 @@ func (s *Server) handleSolutionDelete(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("DELETE FROM decision_solutions WHERE id = ?", solutionID); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
@@ -860,6 +866,7 @@ func (s *Server) handleDecisionVote(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec(
 		`INSERT INTO decision_votes (decision_id, solution_id, user_id, created_at) VALUES (?, ?, ?, ?)
 		 ON CONFLICT(decision_id, user_id) DO UPDATE SET solution_id = excluded.solution_id, created_at = excluded.created_at`,
@@ -900,6 +907,7 @@ func (s *Server) handleDecisionUnvote(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("DELETE FROM decision_votes WHERE decision_id = ? AND user_id = ?", id, user.ID); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
@@ -963,6 +971,7 @@ func (s *Server) handleDecisionChoose(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if solutionID != nil {
 		var exists string
 		if err := tx.QueryRow("SELECT id FROM decision_solutions WHERE id = ? AND decision_id = ?", *solutionID, id).Scan(&exists); err != nil {
@@ -1023,6 +1032,7 @@ func (s *Server) handleDecisionReopen(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("UPDATE decisions SET status = 'open', chosen_solution_id = NULL, decided_at = NULL, updated_at = ? WHERE id = ?",
 		nowMs(), id); err != nil {
 		_ = tx.Rollback()
@@ -1105,6 +1115,7 @@ func (s *Server) handleDecisionCommentCreate(w http.ResponseWriter, r *http.Requ
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("INSERT INTO decision_comments (id, decision_id, user_id, body, created_at) VALUES (?, ?, ?, ?, ?)",
 		commentID, id, user.ID, body.Body, now); err != nil {
 		_ = tx.Rollback()
@@ -1228,6 +1239,7 @@ func (s *Server) handleDecisionAttachmentCreate(w http.ResponseWriter, r *http.R
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec(
 		"INSERT INTO decision_attachments (id, decision_id, solution_id, filename, stored_name, size, mime, uploaded_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		attID, id, solutionID, filename, stored, len(buf), mime, user.ID, now); err != nil {
@@ -1325,6 +1337,7 @@ func (s *Server) handleDecisionAttachmentDelete(w http.ResponseWriter, r *http.R
 		internalErr(w)
 		return
 	}
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec("DELETE FROM decision_attachments WHERE id = ?", aid); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
