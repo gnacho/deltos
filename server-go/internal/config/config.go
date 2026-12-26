@@ -17,13 +17,16 @@ type Config struct {
 	// the historical behaviour of binding every interface; set it to
 	// 127.0.0.1 when a reverse proxy on the same host is the only client, so
 	// the app is not reachable in cleartext from the LAN (issue #391).
-	BindHost        string
-	DataDir         string
-	StaticDir       string
-	SessionSecret   string // empty in dev => generated and persisted in kv
-	AuthUser        string
-	AuthPass        string
-	CookieSecure    bool
+	BindHost      string
+	DataDir       string
+	StaticDir     string
+	SessionSecret string // empty in dev => generated and persisted in kv
+	AuthUser      string
+	AuthPass      string
+	CookieSecure  bool
+	// Production mirrors NODE_ENV=production, so startup checks can warn about
+	// settings that only matter in a real deployment.
+	Production      bool
 	TrustedProxy    string
 	MaxSSEClients   int
 	MaxUploadMB     int
@@ -93,6 +96,7 @@ func Load(getenv func(string) string) (*Config, error) {
 	cfg := &Config{
 		Port:            port,
 		BindHost:        env["BIND_HOST"],
+		Production:      env["NODE_ENV"] == "production",
 		DataDir:         dataDir,
 		StaticDir:       staticDir,
 		SessionSecret:   env["SESSION_SECRET"],

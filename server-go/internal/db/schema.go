@@ -29,10 +29,15 @@ CREATE TABLE IF NOT EXISTS sessions (
   csrf_token TEXT
 );
 
+-- Keyed by (ip, username), not by ip alone: behind a reverse proxy every
+-- remote client shares one address, so an ip-only lock let a stranger's
+-- failed attempts lock out every real account (issue #402).
 CREATE TABLE IF NOT EXISTS login_attempts (
-  ip TEXT PRIMARY KEY,
+  ip TEXT NOT NULL,
+  username TEXT NOT NULL DEFAULT '',
   attempts INTEGER DEFAULT 0,
-  locked_until INTEGER DEFAULT 0
+  locked_until INTEGER DEFAULT 0,
+  PRIMARY KEY (ip, username)
 );
 
 CREATE TABLE IF NOT EXISTS kv (

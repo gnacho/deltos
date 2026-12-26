@@ -558,28 +558,42 @@ func ClientIP(r *http.Request, trustedProxy string) string {
 	return peer
 }
 
-// LoginRateLimited reports whether the IP is locked right now.
-func LoginRateLimited(d *db.DB, r *http.Request, trustedProxy string) bool {
+// lockKey identifies the login bucket: the client address plus the account
+// being targeted. The address alone is not enough, because behind a reverse
+// proxy every remote client shares one address, so a stranger's failures
+// would lock out every real account (issue #402). The username is lowercased
+// so case variants cannot each get their own budget.
+func lockKey(r *http.Request, trustedProxy, username string) (string, string) {
+	return ClientIP(r, trustedProxy), strings.ToLower(username)
+}
+
+// LoginRateLimited reports whether this address is locked out of this account.
+func LoginRateLimited(d *db.DB, r *http.Request, trustedProxy, username string) bool {
+	ip, user := lockKey(r, trustedProxy, username)
 	var lockedUntil int64
-	err := d.QueryRow("SELECT locked_until FROM login_attempts WHERE ip = ?", ClientIP(r, trustedProxy)).Scan(&lockedUntil)
+	err := d.QueryRow(
+		"SELECT locked_until FROM login_attempts WHERE ip = ? AND username = ?", ip, user,
+	).Scan(&lockedUntil)
 	return err == nil && lockedUntil > time.Now().UnixMilli()
 }
 
-// RegisterLoginFail counts a failed attempt; 5 in a row lock the IP 5 min.
-// The CASE reads attempts pre-UPDATE (SQLite semantics), same as the TS.
-func RegisterLoginFail(d *db.DB, r *http.Request, trustedProxy string) error {
-	ip := ClientIP(r, trustedProxy)
+// RegisterLoginFail counts a failed attempt; 5 in a row against the same
+// account from the same address lock that pair for 5 min. The CASE reads
+// attempts pre-UPDATE (SQLite semantics), same as the TS.
+func RegisterLoginFail(d *db.DB, r *http.Request, trustedProxy, username string) error {
+	ip, user := lockKey(r, trustedProxy, username)
 	_, err := d.Exec(
-		`INSERT INTO login_attempts (ip, attempts, locked_until) VALUES (?, 1, 0)
-		 ON CONFLICT(ip) DO UPDATE SET
+		`INSERT INTO login_attempts (ip, username, attempts, locked_until) VALUES (?, ?, 1, 0)
+		 ON CONFLICT(ip, username) DO UPDATE SET
 		   attempts = attempts + 1,
 		   locked_until = CASE WHEN attempts >= 4 THEN ? ELSE locked_until END`,
-		ip, time.Now().UnixMilli()+lockMs)
+		ip, user, time.Now().UnixMilli()+lockMs)
 	return err
 }
 
-// LoginOK clears the failure counter of the IP.
-func LoginOK(d *db.DB, r *http.Request, trustedProxy string) error {
-	_, err := d.Exec("DELETE FROM login_attempts WHERE ip = ?", ClientIP(r, trustedProxy))
+// LoginOK clears the failure counter of this address for this account.
+func LoginOK(d *db.DB, r *http.Request, trustedProxy, username string) error {
+	ip, user := lockKey(r, trustedProxy, username)
+	_, err := d.Exec("DELETE FROM login_attempts WHERE ip = ? AND username = ?", ip, user)
 	return err
 }

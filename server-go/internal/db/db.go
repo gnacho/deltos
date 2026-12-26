@@ -138,6 +138,30 @@ func (d *DB) Migrate() error {
 		}
 	}
 
+	// login_attempts: the primary key changed from (ip) to (ip, username) in
+	// #402, which ALTER TABLE cannot do. The table holds nothing but ephemeral
+	// counters, so it is recreated rather than copied: the worst case is that
+	// an in-flight lockout is forgotten on the restart that applies the fix.
+	attemptCols, err := columnNames(d, "login_attempts")
+	if err != nil {
+		return err
+	}
+	if len(attemptCols) > 0 && !contains(attemptCols, "username") {
+		if _, err := d.Exec("DROP TABLE login_attempts"); err != nil {
+			return err
+		}
+		if _, err := d.Exec(`CREATE TABLE login_attempts (
+  ip TEXT NOT NULL,
+  username TEXT NOT NULL DEFAULT '',
+  attempts INTEGER DEFAULT 0,
+  locked_until INTEGER DEFAULT 0,
+  PRIMARY KEY (ip, username)
+)`); err != nil {
+			return err
+		}
+		log.Info("schema_migrated", "table", "login_attempts", "action", "recreated_keyed_by_ip_and_username")
+	}
+
 	// sessions
 	sessionCols, err := columnNames(d, "sessions")
 	if err != nil {
