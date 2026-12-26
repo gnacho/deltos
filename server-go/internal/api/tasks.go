@@ -619,9 +619,17 @@ func (s *Server) handleTaskMove(w http.ResponseWriter, r *http.Request) {
 		}
 		addEvent(tx, task.ID, user.ID, "moved", map[string]any{"from": fromCol, "to": toCol})
 		if fromCol != "hecho" && toCol == "hecho" {
-			granted = grantCompletionPoints(tx, task.ID, task.Priority, user.ID)
+			var err error
+			if granted, err = grantCompletionPoints(tx, task.ID, task.Priority, user.ID); err != nil {
+				internalErr(w)
+				return
+			}
 		} else if fromCol == "hecho" && toCol != "hecho" {
-			reverted = revertCompletionPoints(tx, task.ID)
+			var err error
+			if reverted, err = revertCompletionPoints(tx, task.ID); err != nil {
+				internalErr(w)
+				return
+			}
 		}
 		if err := tx.Commit(); err != nil {
 			internalErr(w)
@@ -826,7 +834,11 @@ func (s *Server) handleTaskDoneAndArchive(w http.ResponseWriter, r *http.Request
 			return
 		}
 		addEvent(tx, task.ID, user.ID, "moved", map[string]any{"from": task.Column, "to": "hecho"})
-		granted = grantCompletionPoints(tx, task.ID, task.Priority, user.ID)
+		var err error
+		if granted, err = grantCompletionPoints(tx, task.ID, task.Priority, user.ID); err != nil {
+			internalErr(w)
+			return
+		}
 	}
 	if _, err := tx.Exec("UPDATE tasks SET archived_at = ? WHERE id = ?", now, task.ID); err != nil {
 		_ = tx.Rollback()

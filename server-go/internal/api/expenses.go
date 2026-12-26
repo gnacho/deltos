@@ -298,17 +298,28 @@ func addExpenseEvent(q querier, expenseID any, userID, typ string, data map[stri
 		ids.New(), expenseID, userID, typ, string(b), nowMs())
 }
 
-func writeShares(q querier, expenseID string, shares []expenseShareIn, payerID *string) {
-	_, _ = q.Exec("DELETE FROM expense_shares WHERE expense_id = ?", expenseID)
+// The error is returned, not discarded. The DELETE drops the previous split and
+// the INSERTs are what replace it, so a failure between the two left the
+// expense with no participants at all, and resolveStep then reads an empty
+// expense_shares, concludes nobody is pending and marks the expense "hecho":
+// settled, for money nobody paid. SQLite does not abort the transaction on a
+// failed statement, so the Commit used to commit exactly that (issue #395).
+func writeShares(q querier, expenseID string, shares []expenseShareIn, payerID *string) error {
+	if _, err := q.Exec("DELETE FROM expense_shares WHERE expense_id = ?", expenseID); err != nil {
+		return err
+	}
 	for _, sh := range shares {
 		paid := 0
 		if payerID != nil && sh.UserID == *payerID {
 			paid = 1
 		}
-		_, _ = q.Exec(
+		if _, err := q.Exec(
 			"INSERT INTO expense_shares (expense_id, user_id, share_cents, paid) VALUES (?, ?, ?, ?)",
-			expenseID, sh.UserID, sh.ShareCents, paid)
+			expenseID, sh.UserID, sh.ShareCents, paid); err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
 // validateShares rejects duplicate users (422 VALIDATION_FAILED) and unknown
@@ -827,7 +838,10 @@ func (s *Server) handleExpenseCreate(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
-	writeShares(tx, id, body.Shares, &payerID)
+	if err := writeShares(tx, id, body.Shares, &payerID); err != nil {
+		internalErr(w)
+		return
+	}
 	step := resolveStep(tx, id, &payerID, body.Step)
 	if step != body.Step {
 		if _, err := tx.Exec("UPDATE expenses SET step = ? WHERE id = ?", step, id); err != nil {
@@ -1011,7 +1025,10 @@ func (s *Server) handleExpenseUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Shares != nil {
-		writeShares(tx, id, *body.Shares, &payerID)
+		if err := writeShares(tx, id, *body.Shares, &payerID); err != nil {
+			internalErr(w)
+			return
+		}
 	}
 	requested := current.Step
 	if body.Step != nil {

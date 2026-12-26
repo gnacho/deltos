@@ -807,7 +807,11 @@ func (s *Server) handleSolutionDelete(w http.ResponseWriter, r *http.Request) {
 			internalErr(w)
 			return
 		}
-		revertedPoints = revertChosenPoints(tx, id)
+		var err error
+		if revertedPoints, err = revertChosenPoints(tx, id); err != nil {
+			internalErr(w)
+			return
+		}
 	}
 	addDecisionEvent(tx, id, user.ID, "solution_removed", map[string]any{"solution_id": solutionID, "reopen": wasChosen})
 	if err := tx.Commit(); err != nil {
@@ -880,7 +884,11 @@ func (s *Server) handleDecisionVote(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
-	granted = grantVotePoints(tx, id, user.ID)
+	var gamErr error
+	if granted, gamErr = grantVotePoints(tx, id, user.ID); gamErr != nil {
+		internalErr(w)
+		return
+	}
 	addDecisionEvent(tx, id, user.ID, "voted", map[string]any{"solution_id": body.SolutionID})
 	if err := tx.Commit(); err != nil {
 		internalErr(w)
@@ -918,7 +926,11 @@ func (s *Server) handleDecisionUnvote(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
-	reverted = revertVotePoints(tx, id, user.ID)
+	var gamErr error
+	if reverted, gamErr = revertVotePoints(tx, id, user.ID); gamErr != nil {
+		internalErr(w)
+		return
+	}
 	addDecisionEvent(tx, id, user.ID, "voted", map[string]any{"removed": true})
 	if err := tx.Commit(); err != nil {
 		internalErr(w)
@@ -989,8 +1001,18 @@ func (s *Server) handleDecisionChoose(w http.ResponseWriter, r *http.Request) {
 			internalErr(w)
 			return
 		}
-		gamReverted += revertChosenPoints(tx, id)
-		gamGranted += grantChosenPoints(tx, id, *solutionID)
+		rev, err := revertChosenPoints(tx, id)
+		if err != nil {
+			internalErr(w)
+			return
+		}
+		gran, err := grantChosenPoints(tx, id, *solutionID)
+		if err != nil {
+			internalErr(w)
+			return
+		}
+		gamReverted += rev
+		gamGranted += gran
 		addDecisionEvent(tx, id, user.ID, "chosen", map[string]any{"solution_id": *solutionID})
 	} else {
 		if _, err := tx.Exec("UPDATE decisions SET chosen_solution_id = NULL, status = 'decided', decided_at = ?, updated_at = ? WHERE id = ?",
@@ -999,7 +1021,12 @@ func (s *Server) handleDecisionChoose(w http.ResponseWriter, r *http.Request) {
 			internalErr(w)
 			return
 		}
-		gamReverted += revertChosenPoints(tx, id)
+		rev, err := revertChosenPoints(tx, id)
+		if err != nil {
+			internalErr(w)
+			return
+		}
+		gamReverted += rev
 		addDecisionEvent(tx, id, user.ID, "unchosen", map[string]any{})
 	}
 	if err := tx.Commit(); err != nil {
@@ -1039,7 +1066,11 @@ func (s *Server) handleDecisionReopen(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
-	reverted = revertChosenPoints(tx, id)
+	var gamErr error
+	if reverted, gamErr = revertChosenPoints(tx, id); gamErr != nil {
+		internalErr(w)
+		return
+	}
 	addDecisionEvent(tx, id, user.ID, "reopened", map[string]any{})
 	if err := tx.Commit(); err != nil {
 		internalErr(w)
