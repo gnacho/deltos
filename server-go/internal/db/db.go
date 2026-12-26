@@ -168,6 +168,24 @@ func (d *DB) Migrate() error {
 		log.Info("schema_migrated", "table", "login_attempts", "action", "recreated_keyed_by_ip_and_username")
 	}
 
+	// idempotency_keys: the primary key went from (key) to (key, user_id) in
+	// #397, so that one user's key cannot collide with another's. The rows are
+	// copied over, which the wider key always accepts.
+	if err := d.rebuildTableIfSQLMissing("idempotency_keys", "PRIMARY KEY (key, user_id)", `
+		CREATE TABLE idempotency_keys (
+		  key TEXT NOT NULL,
+		  user_id TEXT NOT NULL REFERENCES users(id),
+		  status INTEGER NOT NULL,
+		  response_body TEXT,
+		  created_at INTEGER NOT NULL,
+		  PRIMARY KEY (key, user_id)
+		);
+		INSERT INTO idempotency_keys (key, user_id, status, response_body, created_at)
+		  SELECT key, user_id, status, response_body, created_at FROM idempotency_keys_old;
+	`); err != nil {
+		return err
+	}
+
 	// sessions
 	sessionCols, err := columnNames(d, "sessions")
 	if err != nil {
@@ -481,6 +499,8 @@ func (d *DB) rebuildTableIfSQLMissing(table, marker, createAndCopy string) error
 		_, _ = d.Exec("CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_events(created_at)")
 	case "decision_activity_events":
 		_, _ = d.Exec("CREATE INDEX IF NOT EXISTS idx_decision_activity_decision ON decision_activity_events(decision_id, created_at)")
+	case "idempotency_keys":
+		_, _ = d.Exec("CREATE INDEX IF NOT EXISTS idx_idempotency_expiry ON idempotency_keys(created_at)")
 	}
 	log.Info("schema_migrated", "table", table, "change", "rebuild")
 	return nil

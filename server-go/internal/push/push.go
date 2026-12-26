@@ -633,13 +633,34 @@ func (s *Service) FlushNotificationQueue(d *db.DB, demo bool) {
 	if err != nil {
 		return
 	}
+	// The rows are grouped per severity but consolidated here into one entry
+	// per user+tipo, which is the contract stated above and in the schema.
+	// They used to be sent per severity while the DELETE only filtered by
+	// user+tipo, so the first group wiped the rows of every severity and the
+	// rest were still sent, each with a count of rows that no longer existed:
+	// several partial digests of the same type, one saying 3 and another 2
+	// instead of one saying 5 (issue #396). Reachable, since the daily digest
+	// emits 'high' or 'normal' for the same 'vencimiento' type depending on
+	// whether anything is overdue.
 	var groups []queueGroup
+	indice := map[string]int{}
 	for rows.Next() {
 		var g queueGroup
 		if err := rows.Scan(&g.UserID, &g.Tipo, &g.Severity, &g.Total); err != nil {
 			rows.Close()
 			return
 		}
+		clave := g.UserID + "\x00" + g.Tipo
+		if i, ok := indice[clave]; ok {
+			groups[i].Total += g.Total
+			// The whole digest takes the highest severity of what it covers,
+			// so an overdue item is not downgraded by a merge.
+			if severityIdx(Severity(g.Severity)) > severityIdx(Severity(groups[i].Severity)) {
+				groups[i].Severity = g.Severity
+			}
+			continue
+		}
+		indice[clave] = len(groups)
 		groups = append(groups, g)
 	}
 	rows.Close()

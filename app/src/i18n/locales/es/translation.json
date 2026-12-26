@@ -804,6 +804,7 @@
     "SSE_TOO_MANY_CLIENTS": "Demasiados clientes conectados",
     "PUSH_NOT_CONFIGURED": "El servidor no tiene claves push configuradas",
     "PUSH_DEMO_UNAVAILABLE": "Las notificaciones push no están disponibles en modo demo",
+    "IDEMPOTENCY_IN_FLIGHT": "Esa misma petición ya se está procesando, espera un momento",
     "EXPENSE_NOT_FOUND": "Gasto no encontrado",
     "DECISION_NOT_FOUND": "Decisión no encontrada",
     "DECISION_NOT_OPEN": "La decisión ya está cerrada",

@@ -218,7 +218,13 @@ func run() error {
 			case <-t.C:
 				prod.HourlyMaintenance("prod")
 				demo.HourlyMaintenance("demo")
-				if n, err := prod.ArchiveStaleDoneTasks(); err == nil && n > 0 {
+				// The production error is logged like its three siblings
+				// below. It used to be discarded by `err == nil && n > 0`,
+				// which is the one branch where auto-archiving could start
+				// failing with no trace in the log (#395).
+				if n, err := prod.ArchiveStaleDoneTasks(); err != nil {
+					log.Error("hourly_maintenance_failed", "db", "prod", "error", err.Error())
+				} else if n > 0 {
 					// Auto-archive changed the board: notify SSE clients.
 					srv.Hub.Broadcast("tasks")
 				}

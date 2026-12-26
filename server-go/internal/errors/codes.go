@@ -61,6 +61,7 @@ const (
 	SSETooManyClients   Code = "SSE_TOO_MANY_CLIENTS"
 	PushNotConfigured   Code = "PUSH_NOT_CONFIGURED"
 	PushDemoUnavailable Code = "PUSH_DEMO_UNAVAILABLE"
+	IdempotencyInFlight Code = "IDEMPOTENCY_IN_FLIGHT"
 )
 
 // MessagesES is the Spanish fallback per code (source of truth for users is
@@ -117,6 +118,7 @@ var MessagesES = map[Code]string{
 	SSETooManyClients:   "Demasiados clientes conectados",
 	PushNotConfigured:   "Push no configurado en el servidor",
 	PushDemoUnavailable: "Sin push real en modo demo",
+	IdempotencyInFlight: "Esa misma petición ya se está procesando",
 }
 
 // Message returns the Spanish fallback for a code.

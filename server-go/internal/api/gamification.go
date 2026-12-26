@@ -28,133 +28,173 @@ const (
 
 var priorityBonus = map[string]int{"alta": 5, "media": 2, "baja": 0}
 
+// The grant/revert pair returns the points AND the write error. The points
+// alone used to be the only thing the callers saw, and they put that number in
+// the response body and broadcast it, so a discarded INSERT announced "+5" for
+// a row that was never written: SQLite does not abort a transaction when one
+// statement fails, and the Commit afterwards committed the truncated state
+// (issue #395). The callers now roll back instead.
+
 // grantCompletionPoints grants points for completing a task. Call INSIDE the
 // move transaction. Returns the points granted (0 when anti-farming blocks a
 // fresh grant). Reactivates a reverted entry still inside the window.
-func grantCompletionPoints(q querier, taskID string, priority sql.NullString, userID string) int {
+func grantCompletionPoints(q querier, taskID string, priority sql.NullString, userID string) (int, error) {
 	cutoff := nowMs() - antiFarmingMs
 	var one int
 	if err := q.QueryRow(
 		"SELECT 1 FROM gam_points_ledger WHERE task_id = ? AND created_at >= ? AND reverted_at IS NULL LIMIT 1",
 		taskID, cutoff).Scan(&one); err == nil {
-		return 0
+		return 0, nil
 	}
 	var id string
 	var points int
 	if err := q.QueryRow(
 		"SELECT id, points FROM gam_points_ledger WHERE task_id = ? AND created_at >= ? AND reverted_at IS NOT NULL ORDER BY created_at DESC LIMIT 1",
 		taskID, cutoff).Scan(&id, &points); err == nil {
-		_, _ = q.Exec("UPDATE gam_points_ledger SET reverted_at = NULL WHERE id = ?", id)
-		return points
+		if _, err := q.Exec("UPDATE gam_points_ledger SET reverted_at = NULL WHERE id = ?", id); err != nil {
+			return 0, err
+		}
+		return points, nil
 	}
 	pts := basePoints
 	if priority.Valid {
 		pts += priorityBonus[priority.String]
 	}
-	_, _ = q.Exec(
+	if _, err := q.Exec(
 		"INSERT INTO gam_points_ledger (id, user_id, task_id, points, reason, created_at, reverted_at) VALUES (?, ?, ?, ?, 'task_done', ?, NULL)",
-		ids.New(), userID, taskID, pts, nowMs())
-	return pts
+		ids.New(), userID, taskID, pts, nowMs()); err != nil {
+		return 0, err
+	}
+	return pts, nil
 }
 
 // revertCompletionPoints reverts the last active task grant when a task leaves
 // 'hecho'. Returns the points reverted (0 if none active).
-func revertCompletionPoints(q querier, taskID string) int {
+func revertCompletionPoints(q querier, taskID string) (int, error) {
 	var id string
 	var points int
 	if err := q.QueryRow(
 		"SELECT id, points FROM gam_points_ledger WHERE task_id = ? AND reverted_at IS NULL ORDER BY created_at DESC LIMIT 1",
 		taskID).Scan(&id, &points); err != nil {
-		return 0
+		return 0, nil
 	}
-	_, _ = q.Exec("UPDATE gam_points_ledger SET reverted_at = ? WHERE id = ?", nowMs(), id)
-	return points
+	if _, err := q.Exec("UPDATE gam_points_ledger SET reverted_at = ? WHERE id = ?", nowMs(), id); err != nil {
+		return 0, err
+	}
+	return points, nil
 }
 
 // grantChosenPoints grants +8 to the chosen solution author. Call INSIDE the
 // choose transaction, AFTER revertChosenPoints. One decision pays one author.
-func grantChosenPoints(q querier, decisionID, solutionID string) int {
+func grantChosenPoints(q querier, decisionID, solutionID string) (int, error) {
 	var proposerID string
 	if err := q.QueryRow("SELECT proposer_id FROM decision_solutions WHERE id = ? AND decision_id = ?", solutionID, decisionID).Scan(&proposerID); err != nil {
-		return 0
+		return 0, nil
 	}
 	var id string
 	var points int
 	if err := q.QueryRow(
 		"SELECT id, points FROM gam_points_ledger WHERE decision_id = ? AND user_id = ? AND reason = 'decision_chosen' AND reverted_at IS NULL LIMIT 1",
 		decisionID, proposerID).Scan(&id, &points); err == nil {
-		return 0
+		return 0, nil
 	}
 	cutoff := nowMs() - antiFarmingMs
 	if err := q.QueryRow(
 		"SELECT id, points FROM gam_points_ledger WHERE decision_id = ? AND user_id = ? AND reason = 'decision_chosen' AND reverted_at IS NOT NULL AND created_at >= ? ORDER BY created_at DESC LIMIT 1",
 		decisionID, proposerID, cutoff).Scan(&id, &points); err == nil {
-		_, _ = q.Exec("UPDATE gam_points_ledger SET reverted_at = NULL WHERE id = ?", id)
-		return points
+		if _, err := q.Exec("UPDATE gam_points_ledger SET reverted_at = NULL WHERE id = ?", id); err != nil {
+			return 0, err
+		}
+		return points, nil
 	}
-	_, _ = q.Exec(
+	if _, err := q.Exec(
 		"INSERT INTO gam_points_ledger (id, user_id, task_id, decision_id, points, reason, created_at, reverted_at) VALUES (?, ?, NULL, ?, ?, 'decision_chosen', ?, NULL)",
-		ids.New(), proposerID, decisionID, chosenPoints, nowMs())
-	return chosenPoints
+		ids.New(), proposerID, decisionID, chosenPoints, nowMs()); err != nil {
+		return 0, err
+	}
+	return chosenPoints, nil
 }
 
 // revertChosenPoints reverts ALL active decision_chosen grants of a decision
 // (reopen, choose another / close without solution, delete the chosen
 // solution). Returns the points reverted (0 if none).
-func revertChosenPoints(q querier, decisionID string) int {
+func revertChosenPoints(q querier, decisionID string) (int, error) {
 	rows, err := q.Query("SELECT id, points FROM gam_points_ledger WHERE decision_id = ? AND reason = 'decision_chosen' AND reverted_at IS NULL", decisionID)
 	if err != nil {
-		return 0
+		return 0, err
 	}
-	defer rows.Close()
+	// Collected first and updated after the cursor is closed, rather than
+	// writing while iterating it on the single connection this pool allows.
+	type entry struct {
+		id     string
+		points int
+	}
+	var found []entry
+	for rows.Next() {
+		var e entry
+		if err := rows.Scan(&e.id, &e.points); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		found = append(found, e)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return 0, err
+	}
+	rows.Close()
+
 	now := nowMs()
 	total := 0
-	for rows.Next() {
-		var id string
-		var points int
-		if rows.Scan(&id, &points) != nil {
-			continue
+	for _, e := range found {
+		if _, err := q.Exec("UPDATE gam_points_ledger SET reverted_at = ? WHERE id = ?", now, e.id); err != nil {
+			return 0, err
 		}
-		_, _ = q.Exec("UPDATE gam_points_ledger SET reverted_at = ? WHERE id = ?", now, id)
-		total += points
+		total += e.points
 	}
-	return total
+	return total, nil
 }
 
 // grantVotePoints grants +1 for voting, ONCE per user per decision. Moving the
 // vote does not re-grant; re-voting after unvote reactivates the reverted row.
-func grantVotePoints(q querier, decisionID, userID string) int {
+func grantVotePoints(q querier, decisionID, userID string) (int, error) {
 	var one int
 	if err := q.QueryRow(
 		"SELECT 1 FROM gam_points_ledger WHERE decision_id = ? AND user_id = ? AND reason = 'decision_vote' AND reverted_at IS NULL LIMIT 1",
 		decisionID, userID).Scan(&one); err == nil {
-		return 0
+		return 0, nil
 	}
 	var id string
 	var points int
 	if err := q.QueryRow(
 		"SELECT id, points FROM gam_points_ledger WHERE decision_id = ? AND user_id = ? AND reason = 'decision_vote' AND reverted_at IS NOT NULL ORDER BY created_at DESC LIMIT 1",
 		decisionID, userID).Scan(&id, &points); err == nil {
-		_, _ = q.Exec("UPDATE gam_points_ledger SET reverted_at = NULL WHERE id = ?", id)
-		return points
+		if _, err := q.Exec("UPDATE gam_points_ledger SET reverted_at = NULL WHERE id = ?", id); err != nil {
+			return 0, err
+		}
+		return points, nil
 	}
-	_, _ = q.Exec(
+	if _, err := q.Exec(
 		"INSERT INTO gam_points_ledger (id, user_id, task_id, decision_id, points, reason, created_at, reverted_at) VALUES (?, ?, NULL, ?, ?, 'decision_vote', ?, NULL)",
-		ids.New(), userID, decisionID, votePoints, nowMs())
-	return votePoints
+		ids.New(), userID, decisionID, votePoints, nowMs()); err != nil {
+		return 0, err
+	}
+	return votePoints, nil
 }
 
 // revertVotePoints reverts the +1 of a user's vote in a decision (on unvote).
-func revertVotePoints(q querier, decisionID, userID string) int {
+func revertVotePoints(q querier, decisionID, userID string) (int, error) {
 	var id string
 	var points int
 	if err := q.QueryRow(
 		"SELECT id, points FROM gam_points_ledger WHERE decision_id = ? AND user_id = ? AND reason = 'decision_vote' AND reverted_at IS NULL LIMIT 1",
 		decisionID, userID).Scan(&id, &points); err != nil {
-		return 0
+		return 0, nil
 	}
-	_, _ = q.Exec("UPDATE gam_points_ledger SET reverted_at = ? WHERE id = ?", nowMs(), id)
-	return points
+	if _, err := q.Exec("UPDATE gam_points_ledger SET reverted_at = ? WHERE id = ?", nowMs(), id); err != nil {
+		return 0, err
+	}
+	return points, nil
 }
 
 // mondayStartMs is the local Monday 00:00 of the current week (epoch ms).
