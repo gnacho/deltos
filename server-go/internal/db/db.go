@@ -687,8 +687,9 @@ func (d *DB) EnsureUserInInbox(userID string) error {
 // --- Maintenance -------------------------------------------------------------
 
 // HourlyMaintenance ports hourlyMaintenance: WAL truncate checkpoint +
-// expired sessions, 30-day trash, stale login attempts.
-func (d *DB) HourlyMaintenance(label string) {
+// expired sessions, 30-day trash with its files in uploadsDir, stale login
+// attempts.
+func (d *DB) HourlyMaintenance(label, uploadsDir string) {
 	if _, err := d.Exec("PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
 		log.Error("wal_checkpoint_failed", "db", label, "error", err.Error())
 	}
@@ -704,11 +705,64 @@ func (d *DB) HourlyMaintenance(label string) {
 	}
 	purge("DELETE FROM sessions WHERE expires_at < ?", now())
 	cutoff := now() - 30*24*60*60*1000
-	purge("DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?", cutoff)
-	purge("DELETE FROM expenses WHERE deleted_at IS NOT NULL AND deleted_at < ?", cutoff)
-	purge("DELETE FROM decisions WHERE deleted_at IS NOT NULL AND deleted_at < ?", cutoff)
+	for _, t := range []struct{ table, attachments, fk string }{
+		{"tasks", "attachments", "task_id"},
+		{"expenses", "expense_attachments", "expense_id"},
+		{"decisions", "decision_attachments", "decision_id"},
+	} {
+		n, err := d.purgeTrash(t.table, t.attachments, t.fk, uploadsDir, cutoff)
+		if err != nil {
+			log.Error("maintenance_purge_failed", "db", label, "table", t.table, "error", err.Error())
+		} else if n > 0 {
+			log.Info("maintenance_purged", "db", label, "table", t.table, "rows", n)
+		}
+	}
 	oneHourAgo := now() - 3600*1000
 	purge("DELETE FROM login_attempts WHERE locked_until > 0 AND locked_until < ?", oneHourAgo)
+}
+
+// purgeTrash deletes the rows of table trashed before cutoff, then their
+// attachment files. The names are read in the same transaction as the delete,
+// so a row restored meanwhile keeps its files.
+func (d *DB) purgeTrash(table, attachments, fk, uploadsDir string, cutoff int64) (int64, error) {
+	tx, err := d.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	const expired = "deleted_at IS NOT NULL AND deleted_at < ?"
+	rows, err := tx.Query("SELECT stored_name FROM "+attachments+" WHERE "+fk+
+		" IN (SELECT id FROM "+table+" WHERE "+expired+")", cutoff)
+	if err != nil {
+		return 0, err
+	}
+	var files []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			_ = rows.Close()
+			return 0, err
+		}
+		files = append(files, name)
+	}
+	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	res, err := tx.Exec("DELETE FROM "+table+" WHERE "+expired, cutoff)
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	for _, name := range files {
+		if err := os.Remove(filepath.Join(uploadsDir, filepath.Base(name))); err != nil && !os.IsNotExist(err) {
+			log.Warn("maintenance_file_remove_failed", "table", table, "error", err.Error())
+		}
+	}
+	n, _ := res.RowsAffected()
+	return n, nil
 }
 
 // --- kv -----------------------------------------------------------------------

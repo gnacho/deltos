@@ -12,7 +12,6 @@ import (
 	"github.com/gnacho/deltos/server-go/internal/db"
 	"github.com/gnacho/deltos/server-go/internal/errors"
 	"github.com/gnacho/deltos/server-go/internal/ids"
-	"github.com/gnacho/deltos/server-go/internal/recurrence"
 )
 
 const (
@@ -354,46 +353,10 @@ func (s *Server) handleHaTasksComplete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	nextTask := any(nil)
-	if task.Recurrence.Valid {
-		rec := parseRec(task.Recurrence)
-		if rec != nil {
-			nextDue := recurrence.ComputeNextDue(s.Prod, recurrence.RecurrentTask{
-				ID:                task.ID,
-				DueDate:           nstr(task.DueDate),
-				Recurrence:        nstr(task.Recurrence),
-				RecurrenceGroupID: nstr(task.RecurrenceGroupID),
-			}, recurrence.TodayLocal())
-			if nextDue != nil {
-				nid := ids.New()
-				var npos int64
-				_ = s.Prod.QueryRow(`SELECT COALESCE(MAX(position) + 1, 0) AS p FROM tasks WHERE "column" = ?`, "nuevo").Scan(&npos)
-				groupID := task.ID
-				if task.RecurrenceGroupID.Valid {
-					groupID = task.RecurrenceGroupID.String
-				}
-				ntx, err := s.Prod.Begin()
-				if err == nil {
-					// Rolled back unless it was committed (#394). Here it is
-					// not only the panic path: if the Commit below fails, no
-					// branch rolls back, and that leaks the only connection.
-					defer func() { _ = ntx.Rollback() }()
-					shortID, _ := s.Prod.AllocateShortId(ntx, task.ProjectID)
-					if _, err := ntx.Exec(
-						`INSERT INTO tasks (id, project_id, title, description, "column", position, priority, due_date, assignee_id, created_by, created_at, updated_at, recurrence, recurrence_group_id, short_id)
-						 VALUES (?, ?, ?, ?, 'nuevo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-						nid, task.ProjectID, task.Title, task.Description, npos,
-						sqlStr(task.Priority), *nextDue, sqlStr(task.AssigneeID), sqlStr(task.CreatedBy), now, now,
-						recurrence.SerializeRecurrence(rec), groupID, shortID); err == nil {
-						addEvent(ntx, nid, orEmptyStr(task.CreatedBy), "created", map[string]any{})
-						if err := ntx.Commit(); err == nil {
-							nextTask = map[string]any{"id": nid, "title": task.Title}
-						}
-					} else {
-						_ = ntx.Rollback()
-					}
-				}
-			}
-		}
+	// Same path as the app, so the next instance keeps labels, subtasks and size
+	// and a paused series stays paused.
+	if next := s.createRecurringInstance(s.Prod, task, orEmptyStr(task.CreatedBy)); next != nil {
+		nextTask = map[string]any{"id": next.ID, "title": next.Title}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"task": map[string]any{"id": task.ID, "status": "completed"},

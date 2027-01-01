@@ -585,6 +585,11 @@ func (s *Server) createRecurringInstance(d *db.DB, done *taskRow, actorID string
 	if nextDue == nil {
 		return nil
 	}
+	due := recurrence.TodayLocal()
+	if done.DueDate.Valid {
+		due = done.DueDate.String
+	}
+	recurrence.RememberMonthDay(rec, due)
 	id := ids.New()
 	now := nowMs()
 	var pos int64

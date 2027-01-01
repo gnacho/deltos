@@ -34,6 +34,9 @@ type Recurrence struct {
 	Interval int    `json:"interval"`
 	Weekdays []int  `json:"weekdays"` // nil serializes as null
 	Mode     string `json:"mode"`
+	// MonthDay is the day a monthly series belongs to (29-31). It is stored
+	// only when a short month could make the series lose it (#427).
+	MonthDay int `json:"month_day,omitempty"`
 }
 
 var frequencies = map[string]bool{"daily": true, "weekly": true, "monthly": true}
@@ -74,7 +77,12 @@ func NormalizeRecurrence(rec map[string]any) *Recurrence {
 	if m, _ := rec["mode"].(string); m == "completion" {
 		mode = "completion"
 	}
-	return &Recurrence{Freq: freq, Interval: interval, Weekdays: weekdays, Mode: mode}
+	monthDay := 0
+	if md, ok := rec["month_day"].(float64); ok && freq == "monthly" && mode == "due" &&
+		md >= 29 && md <= 31 && md == math.Trunc(md) {
+		monthDay = int(md)
+	}
+	return &Recurrence{Freq: freq, Interval: interval, Weekdays: weekdays, Mode: mode, MonthDay: monthDay}
 }
 
 // SerializeRecurrence returns the JSON representation stored in the DB.
@@ -118,14 +126,42 @@ func addDays(s string, n int) string {
 	return dateUTC(s).AddDate(0, 0, n).Format("2006-01-02")
 }
 
-func addMonths(s string, n int) string {
-	y, m, d := parseISO(s)
+// addMonths moves s by n months and lands on day d, or on the last day of the
+// month when it is shorter.
+func addMonths(s string, n, d int) string {
+	y, m, _ := parseISO(s)
 	target := time.Date(y, time.Month(m)+time.Month(n), 1, 0, 0, 0, 0, time.UTC)
 	lastDay := time.Date(target.Year(), target.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
 	if d > lastDay {
 		d = lastDay
 	}
 	return fmtISO(target.Year(), int(target.Month()), d)
+}
+
+// monthDayFor returns the day of the month a monthly series due on `due`
+// belongs to. A due date on the last day of a short month keeps the remembered
+// day. Any other date was chosen by hand, so its own day wins.
+func monthDayFor(due string, rec *Recurrence) int {
+	y, m, d := parseISO(due)
+	lastDay := time.Date(y, time.Month(m)+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	if d == lastDay && rec.MonthDay > d {
+		return rec.MonthDay
+	}
+	return d
+}
+
+// RememberMonthDay stores in rec the day of a monthly series whose current
+// instance is due on `due`, so the next instance can go back to it after a
+// short month.
+func RememberMonthDay(rec *Recurrence, due string) {
+	day := 0
+	if rec.Freq == "monthly" && rec.Mode == "due" {
+		day = monthDayFor(due, rec)
+	}
+	if day < 29 {
+		day = 0
+	}
+	rec.MonthDay = day
 }
 
 func weekdayOf(s string) int {
@@ -149,7 +185,7 @@ func NextOccurrence(from string, rec *Recurrence) string {
 	case "daily":
 		return addDays(from, rec.Interval)
 	case "monthly":
-		return addMonths(from, rec.Interval)
+		return addMonths(from, rec.Interval, monthDayFor(from, rec))
 	case "weekly":
 		if len(rec.Weekdays) > 0 {
 			// Weeks start on Monday. The remaining days of this week come
@@ -282,6 +318,7 @@ func ComputeNextDue(d *db.DB, task RecurrentTask, today string) *string {
 	if task.DueDate != nil {
 		base = *task.DueDate
 	}
+	RememberMonthDay(rec, base)
 	next := NextOccurrence(base, rec)
 	for next <= today {
 		next = NextOccurrence(next, rec)

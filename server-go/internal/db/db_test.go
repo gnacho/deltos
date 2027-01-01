@@ -376,7 +376,7 @@ func TestHourlyMaintenancePurgesExpiredSessions(t *testing.T) {
 	if _, err := d.Exec(`INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES ('s1','u1',1,?), ('s2','u1',1,?)`, past, future); err != nil {
 		t.Fatal(err)
 	}
-	d.HourlyMaintenance("test")
+	d.HourlyMaintenance("test", t.TempDir())
 	var count int
 	if err := d.QueryRow(`SELECT COUNT(*) FROM sessions`).Scan(&count); err != nil {
 		t.Fatal(err)
