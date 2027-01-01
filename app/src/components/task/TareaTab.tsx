@@ -16,9 +16,11 @@ import { useTaskText } from '@/components/task/useTaskText';
  *  (issue #255), un aviso ofrece partirla ahí mismo o moverla (#412). */
 export function TareaTab({
   detail,
+  split = false,
   onClose,
 }: {
   detail: TaskDetail;
+  split?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -27,7 +29,7 @@ export function TareaTab({
   const task = detail.task;
   const text = useTaskText(task);
   const threshold = me.anti_slip_threshold ?? 3;
-  const [splitting, setSplitting] = useState(false);
+  const [splitting, setSplitting] = useState(split);
   const dragged = threshold > 0 && task.slips >= threshold;
 
   const value: TaskFieldsValue = {
@@ -54,9 +56,11 @@ export function TareaTab({
 
   return (
     <>
-      {dragged && (
+      {(dragged || split) && (
         <div className="mb-4 rounded-xl border border-app bg-surface2 px-3.5 py-3">
-          <p className="text-[14px] text-text">{t('task.draggedBanner', { count: task.slips })}</p>
+          <p className="text-[14px] text-text">
+            {split ? t('task.split') : t('task.draggedBanner', { count: task.slips })}
+          </p>
           {splitting ? (
             <div className="mt-3">
               <SubtaskList taskId={task.id} subtasks={detail.subtasks ?? []} autoFocus />

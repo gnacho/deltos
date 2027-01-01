@@ -208,7 +208,9 @@
     "dragged_one": "Cambiada de fecha {{count}} vez",
     "dragged_other": "Cambiada de fecha {{count}} veces",
     "draggedBanner_one": "Esta tarea ha cambiado de fecha {{count}} vez. Quizá sea más fácil por partes.",
-    "draggedBanner_other": "Esta tarea ha cambiado de fecha {{count}} veces. Quizá sea más fácil por partes."
+    "draggedBanner_other": "Esta tarea ha cambiado de fecha {{count}} veces. Quizá sea más fácil por partes.",
+    "completed": "Tarea completada.",
+    "undoError": "No se pudo deshacer."
   },
   "attachments": {
     "empty": "Sin adjuntos.",
@@ -482,7 +484,7 @@
     "pwSubmit": "Cambiar contraseña",
     "pwSubmitting": "Cambiando…",
     "pwChanged": "Contraseña actualizada",
-    "pwTooShort": "La nueva contraseña debe tener al menos 6 caracteres",
+    "pwTooShort": "La nueva contraseña debe tener al menos 10 caracteres",
     "pwMismatch": "Las contraseñas nuevas no coinciden",
     "pwRequired": "Indica la contraseña actual",
     "pwError": "No se ha podido cambiar la contraseña",
@@ -873,7 +875,10 @@
         "small": "Es pequeña.",
         "oldest": "Es la más antigua de tu lista."
       },
-      "nextStep": "Siguiente paso:"
+      "nextStep": "Siguiente paso:",
+      "any": "Otra cualquiera",
+      "smaller": "Una más pequeña",
+      "tooBig": "Es muy grande: partirla en pasos"
     },
     "moveAll": {
       "action": "Mover todas",

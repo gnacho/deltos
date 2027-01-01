@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Shuffle, Timer, X } from 'lucide-react';
+import { BatteryLow, Check, ListTree, Shuffle, Timer, X } from 'lucide-react';
 import type { Task } from '@/data/types';
 import { useData } from '@/data/data-context';
 import { useTaskModal } from '@/components/modal-context';
+import { Popover } from '@/components/Popover';
 import { SnoozeMenu } from '@/components/SnoozeMenu';
 import { pickOneThing } from '@/lib/one-thing';
 import { fmtMinutes } from '@/i18n';
@@ -35,12 +36,15 @@ export function OneThing({
   const data = useData();
   const [ticking, setTicking] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
+  const [onlySmall, setOnlySmall] = useState(false);
 
   const pick = useMemo(() => {
-    const fresh = tasks.filter((tk) => !skipped.includes(tk.id));
+    const small = onlySmall ? tasks.filter((tk) => tk.size === 's') : [];
+    const pool = small.length > 0 ? small : tasks;
+    const fresh = pool.filter((tk) => !skipped.includes(tk.id));
     // Everything skipped: start over rather than leaving the user with nothing.
-    return pickOneThing(fresh.length > 0 ? fresh : tasks, today);
-  }, [tasks, skipped, today]);
+    return pickOneThing(fresh.length > 0 ? fresh : pool, today);
+  }, [tasks, skipped, onlySmall, today]);
 
   if (!pick) return null;
   const { task, reason } = pick;
@@ -57,11 +61,26 @@ export function OneThing({
     }
   };
 
-  const another = () =>
+  const hasSmall = tasks.some((tk) => tk.size === 's' && tk.id !== task.id);
+  const another = (small: boolean) => {
+    setOnlySmall(small);
     setSkipped((prev) => {
       const next = [...prev.filter((id) => id !== task.id), task.id];
       return tasks.every((tk) => next.includes(tk.id)) ? [task.id] : next;
     });
+  };
+
+  const choice = (icon: ReactNode, label: string, onClick: () => void) => (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-[14px] hover:bg-surface2"
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
 
   return (
     <section
@@ -130,15 +149,40 @@ export function OneThing({
       </div>
       <div className="col-start-2 row-start-1 -mr-2 -mt-1.5 flex items-center lg:col-start-auto lg:row-start-auto lg:mt-0">
         {tasks.length > 1 && (
-          <button
-            type="button"
-            onClick={another}
+          <Popover
             title={t('today.oneThing.another')}
-            className={`${secondaryBtn} px-2.5`}
+            className=""
+            buttonClassName={`${secondaryBtn} px-2.5`}
+            content={(close) => {
+              const then = (action: () => void) => () => {
+                close();
+                action();
+              };
+              return (
+                <div className="max-w-[calc(100vw-5.5rem)]">
+                  {choice(
+                    <Shuffle className="w-4 h-4 shrink-0 text-muted" aria-hidden="true" />,
+                    t('today.oneThing.any'),
+                    then(() => another(false)),
+                  )}
+                  {hasSmall &&
+                    choice(
+                      <BatteryLow className="w-4 h-4 shrink-0 text-muted" aria-hidden="true" />,
+                      t('today.oneThing.smaller'),
+                      then(() => another(true)),
+                    )}
+                  {choice(
+                    <ListTree className="w-4 h-4 shrink-0 text-muted" aria-hidden="true" />,
+                    t('today.oneThing.tooBig'),
+                    then(() => openTask(task.id, 'tarea', true)),
+                  )}
+                </div>
+              );
+            }}
           >
             <Shuffle className="w-4 h-4" aria-hidden="true" />
             <span className="max-[400px]:sr-only">{t('today.oneThing.another')}</span>
-          </button>
+          </Popover>
         )}
         <button
           type="button"

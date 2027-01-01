@@ -208,7 +208,9 @@
     "dragged_one": "{{count}} Mal verschoben",
     "dragged_other": "{{count}} Mal verschoben",
     "draggedBanner_one": "Diese Aufgabe ist {{count}} Mal auf einen anderen Tag gewandert. Vielleicht geht es in kleinen Schritten leichter.",
-    "draggedBanner_other": "Diese Aufgabe ist {{count}} Mal auf einen anderen Tag gewandert. Vielleicht geht es in kleinen Schritten leichter."
+    "draggedBanner_other": "Diese Aufgabe ist {{count}} Mal auf einen anderen Tag gewandert. Vielleicht geht es in kleinen Schritten leichter.",
+    "completed": "Aufgabe erledigt.",
+    "undoError": "Rückgängig machen fehlgeschlagen."
   },
   "attachments": {
     "empty": "Keine Anhänge.",
@@ -482,7 +484,7 @@
     "pwSubmit": "Passwort ändern",
     "pwSubmitting": "Wird geändert…",
     "pwChanged": "Passwort geändert",
-    "pwTooShort": "Das neue Passwort muss mindestens 6 Zeichen lang sein",
+    "pwTooShort": "Das neue Passwort muss mindestens 10 Zeichen lang sein",
     "pwMismatch": "Die neuen Passwörter stimmen nicht überein",
     "pwRequired": "Gib dein aktuelles Passwort ein",
     "pwError": "Das Passwort konnte nicht geändert werden",
@@ -873,7 +875,10 @@
         "small": "Sie ist klein.",
         "oldest": "Sie steht am längsten auf deiner Liste."
       },
-      "nextStep": "Nächster Schritt:"
+      "nextStep": "Nächster Schritt:",
+      "any": "Irgendeine andere",
+      "smaller": "Eine kleinere",
+      "tooBig": "Zu groß: in Schritte aufteilen"
     },
     "moveAll": {
       "action": "Alle verschieben",

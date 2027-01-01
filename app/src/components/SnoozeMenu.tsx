@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarArrowDown } from 'lucide-react';
+import { Popover } from '@/components/Popover';
 import type { Task } from '@/data/types';
 import { useData } from '@/data/data-context';
 import { snoozeOptions, type SnoozeOption } from '@/lib/dates';
@@ -31,50 +31,21 @@ export function DateMenu({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
   return (
-    <div className={`relative ${className}`} ref={ref}>
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={label}
-        title={title}
-        onClick={() => setOpen((v) => !v)}
-        className={buttonClassName}
-      >
-        {children}
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 z-30 mt-1.5 w-max min-w-56 max-w-[calc(100vw-3rem)] rounded-xl border border-app bg-surface py-1 shadow-2xl"
-        >
+    <Popover
+      label={label}
+      title={title}
+      buttonClassName={buttonClassName}
+      className={className}
+      content={(close) => (
+        <>
           {options.map((o) => (
             <button
               key={o.key}
               type="button"
               role="menuitem"
               onClick={() => {
-                setOpen(false);
+                close();
                 onPick(o);
               }}
               className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-[14px] hover:bg-surface2"
@@ -90,9 +61,11 @@ export function DateMenu({
               {note}
             </p>
           )}
-        </div>
+        </>
       )}
-    </div>
+    >
+      {children}
+    </Popover>
   );
 }
 

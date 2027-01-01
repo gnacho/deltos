@@ -9,8 +9,8 @@ export interface NewTaskDefaults {
 }
 
 export interface ModalApi {
-  /** Abre el detalle de una tarea (modal de 4 pestañas). */
-  openTask: (id: string, tab?: TaskTab) => void;
+  /** Abre el detalle de una tarea; con `split`, listo para partirla en pasos. */
+  openTask: (id: string, tab?: TaskTab, split?: boolean) => void;
   /** Abre el modal de creación de tarea. */
   openNewTask: (defaults?: NewTaskDefaults) => void;
 }

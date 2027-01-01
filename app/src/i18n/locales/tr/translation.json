@@ -208,7 +208,9 @@
     "dragged_one": "{{count}} kez başka güne alındı",
     "dragged_other": "{{count}} kez başka güne alındı",
     "draggedBanner_one": "Bu görev {{count}} kez başka güne alındı. Küçük adımlarla daha kolay olabilir.",
-    "draggedBanner_other": "Bu görev {{count}} kez başka güne alındı. Küçük adımlarla daha kolay olabilir."
+    "draggedBanner_other": "Bu görev {{count}} kez başka güne alındı. Küçük adımlarla daha kolay olabilir.",
+    "completed": "Görev tamamlandı.",
+    "undoError": "Geri alınamadı."
   },
   "attachments": {
     "empty": "Ek yok.",
@@ -482,7 +484,7 @@
     "pwSubmit": "Şifreyi değiştir",
     "pwSubmitting": "Değiştiriliyor…",
     "pwChanged": "Şifre güncellendi",
-    "pwTooShort": "Yeni şifre en az 6 karakter olmalı",
+    "pwTooShort": "Yeni şifre en az 10 karakter olmalı",
     "pwMismatch": "Yeni şifreler eşleşmiyor",
     "pwRequired": "Mevcut şifreni gir",
     "pwError": "Şifre değiştirilemedi",
@@ -873,7 +875,10 @@
         "small": "Küçük bir iş.",
         "oldest": "Listendeki en eski görev."
       },
-      "nextStep": "Sıradaki adım:"
+      "nextStep": "Sıradaki adım:",
+      "any": "Herhangi bir başkası",
+      "smaller": "Daha küçük bir görev",
+      "tooBig": "Çok büyük: adımlara böl"
     },
     "moveAll": {
       "action": "Hepsini taşı",

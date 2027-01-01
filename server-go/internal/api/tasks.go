@@ -549,6 +549,9 @@ func decodeOptionalNullableString(raw json.RawMessage, issues *[]issue, field st
 type moveBody struct {
 	Column   string `json:"column"`
 	Position int64  `json:"position"`
+	// UndoNext is the next_id returned when the task was completed. Moving the
+	// task out of 'hecho' with it also removes that instance.
+	UndoNext string `json:"undo_next"`
 }
 
 func (s *Server) handleTaskMove(w http.ResponseWriter, r *http.Request) {
@@ -632,6 +635,12 @@ func (s *Server) handleTaskMove(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		if fromCol == "hecho" && toCol != "hecho" && body.UndoNext != "" {
+			if err := removeUntouchedNext(tx, task, body.UndoNext); err != nil {
+				internalErr(w)
+				return
+			}
+		}
 		doneAt := any(nil)
 		if toCol == "hecho" {
 			doneAt = nowMs()
@@ -662,8 +671,11 @@ func (s *Server) handleTaskMove(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	nextID := any(nil)
 	if fromCol != "hecho" && toCol == "hecho" && task.Recurrence.Valid {
-		s.createRecurringInstance(d, task, user.ID)
+		if next := s.createRecurringInstance(d, task, user.ID); next != nil {
+			nextID = next.ID
+		}
 	}
 	if granted > 0 || reverted > 0 {
 		s.Hub.Broadcast("gamification")
@@ -677,7 +689,7 @@ func (s *Server) handleTaskMove(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"task": list[0]})
+	writeJSON(w, http.StatusOK, map[string]any{"task": list[0], "next_id": nextID})
 }
 
 // --- delete / do-today / archive / done-and-archive / unarchive ----------------
@@ -880,8 +892,11 @@ func (s *Server) handleTaskDoneAndArchive(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	nextID := any(nil)
 	if task.Column != "hecho" && task.Recurrence.Valid {
-		s.createRecurringInstance(d, task, user.ID)
+		if next := s.createRecurringInstance(d, task, user.ID); next != nil {
+			nextID = next.ID
+		}
 	}
 
 	if granted > 0 {
@@ -893,7 +908,7 @@ func (s *Server) handleTaskDoneAndArchive(w http.ResponseWriter, r *http.Request
 		internalErr(w)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"task": list[0]})
+	writeJSON(w, http.StatusOK, map[string]any{"task": list[0], "next_id": nextID})
 }
 
 func (s *Server) handleTaskUnarchive(w http.ResponseWriter, r *http.Request) {

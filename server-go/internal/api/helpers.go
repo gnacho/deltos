@@ -642,6 +642,34 @@ func (s *Server) createRecurringInstance(d *db.DB, done *taskRow, actorID string
 	return &list[0]
 }
 
+// removeUntouchedNext deletes the instance created when done was completed, so
+// undoing does not leave two. It stays if anyone has edited, moved or commented
+// on it in the meantime.
+func removeUntouchedNext(tx *sql.Tx, done *taskRow, nextID string) error {
+	group := done.ID
+	if done.RecurrenceGroupID.Valid {
+		group = done.RecurrenceGroupID.String
+	}
+	var pos int64
+	err := tx.QueryRow(
+		`DELETE FROM tasks
+		 WHERE id = ? AND id != ? AND recurrence_group_id = ? AND "column" = 'nuevo'
+		   AND updated_at = created_at AND created_at >= ?
+		   AND archived_at IS NULL AND deleted_at IS NULL
+		   AND NOT EXISTS (SELECT 1 FROM comments WHERE task_id = tasks.id)
+		   AND NOT EXISTS (SELECT 1 FROM attachments WHERE task_id = tasks.id)
+		 RETURNING position`,
+		nextID, done.ID, group, done.DoneAt).Scan(&pos)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(`UPDATE tasks SET position = position - 1 WHERE "column" = 'nuevo' AND position > ? AND archived_at IS NULL AND deleted_at IS NULL`, pos)
+	return err
+}
+
 // queryMaps returns raw rows as []map[string]any (for export/trash, which echo
 // SELECT * rows exactly like better-sqlite3).
 func queryMaps(q querier, query string, args ...any) []map[string]any {

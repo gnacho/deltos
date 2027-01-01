@@ -27,10 +27,12 @@ const TABS: { id: TaskTab; icon: typeof Info }[] = [
 export function TaskModal({
   taskId,
   initialTab,
+  split,
   onClose,
 }: {
   taskId: string;
   initialTab: TaskTab;
+  split?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -193,7 +195,7 @@ export function TaskModal({
                 tabIndex={0}
                 hidden={tab !== 'tarea'}
               >
-                {tab === 'tarea' && <TareaTab detail={detail} onClose={onClose} />}
+                {tab === 'tarea' && <TareaTab split={split} detail={detail} onClose={onClose} />}
               </div>
               <div
                 role="tabpanel"
