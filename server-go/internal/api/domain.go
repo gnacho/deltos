@@ -61,10 +61,14 @@ func (s *Server) registerDomainRoutes(r *rtr) {
 // --- validation helpers -------------------------------------------------------
 
 var colorRe = regexp.MustCompile(`^[a-z]{2,20}$`)
-var dateRe = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
 func validColor(s string) bool { return colorRe.MatchString(s) }
-func validDate(s string) bool  { return dateRe.MatchString(s) }
+
+// validDate accepts only YYYY-MM-DD dates that exist in the calendar.
+func validDate(s string) bool {
+	_, err := time.Parse("2006-01-02", s)
+	return err == nil
+}
 
 func requireAdmin(w http.ResponseWriter, r *http.Request) bool {
 	u := auth.UserFrom(r)
