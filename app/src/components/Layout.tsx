@@ -24,6 +24,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useData } from '@/data/data-context';
+import { Overlay } from '@/components/Overlay';
 import PullToRefresh from '@/components/PullToRefresh';
 import { useSession } from '@/auth/session-context';
 import { useTheme } from '@/theme/theme-context';
@@ -207,7 +208,11 @@ function UpdateBanner() {
 
   if (!serverChanged && !checkResult.available && !checkResult.swWaiting)
     return (
-      <>{dialogOpen && <UpdateDialog open={dialogOpen} onClose={() => setDialogOpen(false)} />}</>
+      <>{dialogOpen && (
+        <Overlay>
+          <UpdateDialog open={dialogOpen} onClose={() => setDialogOpen(false)} />
+        </Overlay>
+      )}</>
     );
 
   // Estado "hay release nueva" (#186): banner sólido y notorio; el resto de
@@ -238,7 +243,11 @@ function UpdateBanner() {
 
   return (
     <>
-      {dialogOpen && <UpdateDialog open={dialogOpen} onClose={() => setDialogOpen(false)} />}
+      {dialogOpen && (
+        <Overlay>
+          <UpdateDialog open={dialogOpen} onClose={() => setDialogOpen(false)} />
+        </Overlay>
+      )}
       <div
         role="status"
         className={
@@ -410,12 +419,14 @@ export default function Layout() {
   // Atajos globales: Cmd/Ctrl+K busca, Q abre la captura rápida.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      // Al rellenar un campo con una sugerencia, el navegador envía keydown sin key.
+      const key = e.key?.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && key === 'k') {
         e.preventDefault();
         setSearchOpen((v) => !v);
         return;
       }
-      if (e.key.toLowerCase() === 'q' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (key === 'q' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const el = document.activeElement;
         const typing =
           el instanceof HTMLElement &&

@@ -807,18 +807,15 @@
     "loadError": "Non è stato possibile caricare le attività ricorrenti",
     "empty": "Nessuna attività ricorrente.",
     "groups": {
-      "daily": "Ogni giorno",
-      "weekly": "Ogni settimana",
-      "monthly": "Ogni mese",
-      "custom": "Personalizzate"
+      "due": "Da fare ora",
+      "later": "Non ancora",
+      "paused": "In pausa"
     },
-    "nextDue": "Prossima: {{date}}",
+    "lastDone": "Fatta {{when}}",
+    "neverDone": "Mai fatta",
+    "dueNow": "da fare ora",
+    "dueIn": "da rifare {{when}}",
     "noDue": "Senza data",
-    "interval": "ogni {{days}} giorni",
-    "status": {
-      "paused": "In pausa",
-      "waiting": "In attesa"
-    },
     "complete": "Completa",
     "completeAria": "Completa attività {{title}}",
     "pause": "Pausa",

@@ -13,6 +13,7 @@ import { apiErrorText } from '@/lib/errors';
 import { TaskFields, type TaskFieldsValue } from '@/components/task/TaskFields';
 import { StageSelect } from '@/components/task/StageSelect';
 import { DraftSubtaskList } from '@/components/task/DraftSubtaskList';
+import { firstDue } from '@/lib/dates';
 import type { TaskRecurrence } from '@/data/types';
 
 const schema = z.object({
@@ -189,7 +190,10 @@ export function NewTaskModal({
                 type="button"
                 onClick={() => {
                   setTitle(suggested.cleanedTitle ?? title);
-                  setDueDate(suggested.due_date ?? null);
+                  setDueDate(
+                    suggested.due_date ??
+                      (suggested.recurrence ? firstDue(suggested.recurrence) : null),
+                  );
                   if (suggested.recurrence) setRecurrence(suggested.recurrence);
                   setSuggested(null);
                 }}
@@ -228,7 +232,7 @@ export function NewTaskModal({
       <form
         onSubmit={submit}
         noValidate
-        className="relative w-full sm:max-w-lg lg:max-w-2xl xl:max-w-3xl 2xl:max-w-4xl bg-surface rounded-t-2xl sm:rounded-2xl border border-app shadow-2xl max-h-[92vh] overflow-y-auto nice-scroll"
+        className="relative w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl 2xl:max-w-4xl bg-surface rounded-t-2xl sm:rounded-2xl border border-app shadow-2xl max-h-[92vh] overflow-y-auto nice-scroll"
       >
         <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur border-b border-app px-5 py-4 flex items-center gap-3">
           <h2

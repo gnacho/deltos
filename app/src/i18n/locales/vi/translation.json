@@ -789,18 +789,15 @@
     "loadError": "Không tải được công việc định kỳ",
     "empty": "Chưa có công việc định kỳ.",
     "groups": {
-      "daily": "Hằng ngày",
-      "weekly": "Hằng tuần",
-      "monthly": "Hằng tháng",
-      "custom": "Tùy chỉnh"
+      "due": "Đến lúc làm",
+      "later": "Chưa đến lúc",
+      "paused": "Tạm dừng"
     },
-    "nextDue": "Lần tới: {{date}}",
+    "lastDone": "Lần trước: {{when}}",
+    "neverDone": "Chưa làm lần nào",
+    "dueNow": "đến lúc làm",
+    "dueIn": "lần tới: {{when}}",
     "noDue": "Chưa có ngày",
-    "interval": "mỗi {{days}} ngày",
-    "status": {
-      "paused": "Tạm dừng",
-      "waiting": "Đang chờ"
-    },
     "complete": "Hoàn thành",
     "completeAria": "Hoàn thành công việc {{title}}",
     "pause": "Tạm dừng",

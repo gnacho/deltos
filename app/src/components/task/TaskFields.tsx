@@ -8,6 +8,7 @@ import { AssigneeSelect } from '@/components/task/AssigneeSelect';
 import { PrioritySelect } from '@/components/task/PrioritySelect';
 import { SizeSelect } from '@/components/task/SizeSelect';
 import { RecurrenceField } from '@/components/task/RecurrenceField';
+import { firstDue } from '@/lib/dates';
 import Markdown from '@/components/LazyMarkdown';
 
 export interface TaskFieldsValue {
@@ -27,6 +28,9 @@ interface FieldUser {
   username: string;
   color: string;
 }
+
+/** A full row on phones, one column from sm. */
+const wide = 'col-span-2 sm:col-span-1';
 
 function FieldLabel({ children }: { children: ReactNode }) {
   return (
@@ -82,6 +86,18 @@ export function TaskFields({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  // The date filled in by the recurrence, as long as nobody has changed it.
+  const autoDue = useRef<string | null>(null);
+
+  const changeRecurrence = (recurrence: TaskRecurrence | null) => {
+    const patch: Partial<TaskFieldsValue> = { recurrence };
+    if (!value.due_date || value.due_date === autoDue.current) {
+      const due = recurrence ? firstDue(recurrence) : null;
+      autoDue.current = due;
+      if (due !== value.due_date) patch.due_date = due;
+    }
+    onChange(patch);
+  };
   const [descFocused, setDescFocused] = useState(false);
   const descRef = useRef<HTMLTextAreaElement>(null);
 
@@ -137,15 +153,17 @@ export function TaskFields({
         </div>
       )}
 
-      {/* Fila 1: Etapa | Prioridad | Asignado */}
+      {/* Two columns from sm, three from lg, where the dialog is wide enough.
+          Repeat takes a whole row when it is on: its options do not fit in one
+          column. Dense, so its button fills the gap next to the due date. */}
       {showFieldRows && (
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-5">
-        <div>
+      <div className="grid grid-flow-dense grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-5">
+        <div className={wide}>
           <FieldLabel>{t('task.stage')}</FieldLabel>
           {stageSlot}
         </div>
 
-        <div>
+        <div className={wide}>
           <FieldLabel>{t('task.priority')}</FieldLabel>
           <PrioritySelect
             id={`${idPrefix}-priority`}
@@ -155,7 +173,7 @@ export function TaskFields({
           />
         </div>
 
-        <div>
+        <div className={wide}>
           <FieldLabel>{t('task.assignee')}</FieldLabel>
           <AssigneeSelect
             id={`${idPrefix}-assignee`}
@@ -165,12 +183,7 @@ export function TaskFields({
             ariaLabel={t('task.assignee')}
           />
         </div>
-      </div>
-      )}
 
-      {/* Fila 2: Proyecto | Etiquetas | Tamaño */}
-      {showFieldRows && (
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-5">
         <div>
           <FieldLabel>{t('task.project')}</FieldLabel>
           <ProjectSelect
@@ -193,7 +206,7 @@ export function TaskFields({
           />
         </div>
 
-        <div className="col-span-2 sm:col-span-1">
+        <div className={wide}>
           <FieldLabel>{t('task.size')}</FieldLabel>
           <SizeSelect
             value={value.size}
@@ -201,32 +214,30 @@ export function TaskFields({
             ariaLabel={t('task.size')}
           />
         </div>
-      </div>
-      )}
 
-      {/* Fila 3: Vencimiento | Subtareas | Repite */}
-      {showFieldRows && (
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-5">
-        <div>
+        <div className={value.recurrence ? 'col-span-2 lg:col-span-1' : wide}>
           <FieldLabel>{t('task.dueDate')}</FieldLabel>
           <input
             id={`${idPrefix}-due`}
             type="date"
             value={value.due_date ?? ''}
-            onChange={(e) => onChange({ due_date: e.target.value || null })}
+            onChange={(e) => {
+              autoDue.current = null;
+              onChange({ due_date: e.target.value || null });
+            }}
             className="w-full bg-surface2 border border-app rounded-xl px-3 py-2.5 text-[14px] outline-none focus:border-brand"
           />
         </div>
 
-        <div>
+        <div className={value.recurrence ? 'col-span-2' : 'col-span-2 lg:col-span-1'}>
           <FieldLabel>{t('task.subtasks')}</FieldLabel>
           {subtasksSlot}
         </div>
 
-        <div>
+        <div className={value.recurrence ? 'col-span-full' : wide}>
           <RecurrenceField
             value={value.recurrence}
-            onChange={(r) => onChange({ recurrence: r })}
+            onChange={changeRecurrence}
             idPrefix={idPrefix}
           />
         </div>

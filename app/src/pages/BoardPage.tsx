@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Overlay } from '@/components/Overlay';
 import { useParams, Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Plus, Settings2, ChevronDown, Repeat } from 'lucide-react';
@@ -211,7 +212,7 @@ export default function BoardPage() {
         }
         return;
       }
-      if (e.key.startsWith('Arrow')) {
+      if (e.key?.startsWith('Arrow')) {
         e.preventDefault();
         move(
           e.key === 'ArrowLeft'
@@ -300,7 +301,7 @@ export default function BoardPage() {
   if (!data.ready) {
     if (data.bootstrapError) {
       return (
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-0 lg:pt-7">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-7">
           <EmptyState
             variant="error"
             title={t('common.error')}
@@ -680,10 +681,16 @@ export default function BoardPage() {
       </button>
 
       {projectActionsOpen && project && (
-        <ProjectActions project={project} onClose={() => setProjectActionsOpen(false)} />
+        <Overlay>
+          <ProjectActions project={project} onClose={() => setProjectActionsOpen(false)} />
+        </Overlay>
       )}
 
-      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
+      {helpOpen && (
+        <Overlay>
+          <ShortcutsHelp onClose={() => setHelpOpen(false)} />
+        </Overlay>
+      )}
     </div>
   );
 }

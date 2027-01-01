@@ -7,7 +7,8 @@ import { apiErrorText } from '@/lib/errors';
 import { useTaskModal } from '@/components/modal-context';
 import { colorOf } from '@/lib/colors';
 import { projectDisplayName } from '@/lib/projects';
-import { fmtFullDate } from '@/i18n';
+import { intlLocale } from '@/i18n';
+import { dayKey, daysBetween, todayKey } from '@/lib/dates';
 import type { TaskRecurrence } from '@/data/types';
 
 type RoutineStatus = 'open' | 'paused' | 'waiting';
@@ -28,16 +29,50 @@ interface RecurringResponse {
   series: RecurringSeries[];
 }
 
-function freqOrder(a: TaskRecurrence['freq'], b: TaskRecurrence['freq']) {
-  const map: Record<string, number> = { daily: 0, weekly: 1, monthly: 2 };
-  return (map[a] ?? 3) - (map[b] ?? 3);
+type Group = 'due' | 'later' | 'paused';
+const GROUPS: Group[] = ['due', 'later', 'paused'];
+
+interface Row {
+  series: RecurringSeries;
+  /** Days until the next one; null without a date. */
+  due: number | null;
+  /** Days since it was last done; null if never. */
+  ago: number | null;
+  /** 1 when just done, 0 once it is due. */
+  level: number;
 }
 
-function freqLabelKey(freq: TaskRecurrence['freq']) {
-  if (freq === 'daily') return 'routines.groups.daily';
-  if (freq === 'weekly') return 'routines.groups.weekly';
-  if (freq === 'monthly') return 'routines.groups.monthly';
-  return 'routines.groups.custom';
+function toRow(series: RecurringSeries, today: string): Row {
+  const due = series.next_due ? daysBetween(today, series.next_due) : null;
+  const ago =
+    series.last_completed_at === null
+      ? null
+      : Math.max(0, daysBetween(dayKey(new Date(series.last_completed_at)), today));
+  const span = ago === null ? series.effective_interval_days : ago + (due ?? 0);
+  return {
+    series,
+    due,
+    ago,
+    level: due === null || due <= 0 ? 0 : Math.min(1, due / Math.max(1, span)),
+  };
+}
+
+function groupOf({ series, due }: Row): Group {
+  if (series.status === 'paused') return 'paused';
+  return due !== null && due <= 0 ? 'due' : 'later';
+}
+
+/** Full when the task has just been done, and runs down until it is due. */
+function FreshBar({ level }: { level: number }) {
+  const color = level > 0.5 ? 'bg-brand' : level > 0.2 ? 'bg-amber-400' : 'bg-amber-500';
+  return (
+    <span className="mt-2 block h-2 overflow-hidden rounded-full bg-surface2" aria-hidden="true">
+      <span
+        className={`block h-full rounded-full ${color}`}
+        style={{ width: `${Math.max(4, level * 100)}%` }}
+      />
+    </span>
+  );
 }
 
 export default function RoutinesPage() {
@@ -67,21 +102,31 @@ export default function RoutinesPage() {
   }, [load, data]);
 
   const grouped = useMemo(() => {
-    const map = new Map<TaskRecurrence['freq'], RecurringSeries[]>();
-    for (const s of series) {
-      const key = s.recurrence.freq;
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(s);
-    }
-    for (const list of map.values()) {
-      list.sort((a, b) => {
-        const da = a.next_due ? new Date(a.next_due).getTime() : Infinity;
-        const db = b.next_due ? new Date(b.next_due).getTime() : Infinity;
-        return da - db;
-      });
-    }
-    return new Map([...map.entries()].sort((a, b) => freqOrder(a[0], b[0])));
+    const today = todayKey();
+    const rows = series
+      .map((s) => toRow(s, today))
+      .sort(
+        (a, b) =>
+          Number(a.due === null) - Number(b.due === null) ||
+          a.level - b.level ||
+          (a.due ?? 0) - (b.due ?? 0),
+      );
+    return GROUPS.map((key) => ({ key, rows: rows.filter((r) => groupOf(r) === key) })).filter(
+      (g) => g.rows.length > 0,
+    );
   }, [series]);
+
+  const when = (days: number) =>
+    new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'auto' }).format(days, 'day');
+  const describe = ({ due, ago }: Row) =>
+    [
+      ago === null ? t('routines.neverDone') : t('routines.lastDone', { when: when(-ago) }),
+      due === null
+        ? t('routines.noDue')
+        : due <= 0
+          ? t('routines.dueNow')
+          : t('routines.dueIn', { when: when(due) }),
+    ].join(' · ');
 
   const withBusy = (id: string, fn: () => Promise<void>) => {
     setBusy((prev) => new Set(prev).add(id));
@@ -122,7 +167,10 @@ export default function RoutinesPage() {
   };
 
   const projectDot = (p: { color: string }) => (
-    <span className={`w-1.5 h-10 rounded-full shrink-0 ${colorOf(p.color).dot}`} aria-hidden="true" />
+    <span
+      className={`w-1.5 h-10 rounded-full shrink-0 ${colorOf(p.color).dot}`}
+      aria-hidden="true"
+    />
   );
 
   return (
@@ -141,11 +189,15 @@ export default function RoutinesPage() {
       </div>
 
       {loading && (
-        <p className="text-sm text-muted animate-pulse" role="status">{t('common.loading')}</p>
+        <p className="text-sm text-muted animate-pulse" role="status">
+          {t('common.loading')}
+        </p>
       )}
 
       {!loading && error && (
-        <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+        <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">
+          {error}
+        </p>
       )}
 
       {!loading && series.length === 0 && !error && (
@@ -155,103 +207,89 @@ export default function RoutinesPage() {
       )}
 
       <div className="space-y-8">
-        {Array.from(grouped.entries()).map(([freq, items]) => (
-          <section key={freq} aria-labelledby={`routines-group-${freq}`}>
-            <h2 id={`routines-group-${freq}`} className="flex items-center gap-3 mb-3">
+        {grouped.map(({ key, rows }) => (
+          <section key={key} aria-labelledby={`routines-group-${key}`}>
+            <h2 id={`routines-group-${key}`} className="flex items-center gap-3 mb-3">
               <span className="text-[12px] font-semibold tracking-wide uppercase text-faint">
-                {t(freqLabelKey(freq))}
+                {t(`routines.groups.${key}`)}
               </span>
-              <span className="flex-1 h-px" style={{ backgroundColor: 'var(--border)' }} aria-hidden="true" />
+              <span
+                className="flex-1 h-px"
+                style={{ backgroundColor: 'var(--border)' }}
+                aria-hidden="true"
+              />
             </h2>
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-              {items.map((s) => (
-                <div
-                  key={s.group_id}
-                  className="rounded-2xl bg-surface border border-app shadow-soft px-4 py-3 flex items-center gap-3"
-                >
-                  {projectDot(s.project)}
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[14px] font-medium leading-snug truncate">
-                      {s.title}
+              {rows.map((row) => {
+                const s = row.series;
+                return (
+                  <div
+                    key={s.group_id}
+                    className="rounded-2xl bg-surface border border-app shadow-soft px-4 py-3 flex items-center gap-3"
+                  >
+                    {projectDot(s.project)}
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[14px] font-medium leading-snug truncate">
+                        {s.title}
+                      </span>
+                      <span className="sr-only">{projectDisplayName(s.project, t)}</span>
+                      {key !== 'paused' && row.due !== null && <FreshBar level={row.level} />}
+                      <span className="mt-1.5 block text-[12px] text-muted">{describe(row)}</span>
                     </span>
-                    <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
-                      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium ${colorOf(s.project.color).chip}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${colorOf(s.project.color).dot}`} aria-hidden="true" />
-                        {projectDisplayName(s.project, t)}
-                      </span>
-                      <span className="text-faint">
-                        {s.next_due
-                          ? t('routines.nextDue', { date: fmtFullDate(new Date(s.next_due)) })
-                          : t('routines.noDue')}
-                      </span>
-                      <span className="text-faint">
-                        {t('routines.interval', { days: s.effective_interval_days })}
-                      </span>
-                      {s.status === 'paused' && (
-                        <span className="text-amber-600 dark:text-amber-400 font-medium">
-                          {t('routines.status.paused')}
-                        </span>
+
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      {s.status === 'open' && s.active_task_id && (
+                        <button
+                          type="button"
+                          title={t('routines.complete')}
+                          aria-label={t('routines.completeAria', { title: s.title })}
+                          disabled={busy.has(`complete-${s.group_id}`)}
+                          onClick={() => complete(s)}
+                          className="p-1.5 rounded-lg text-faint hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 disabled:opacity-50 transition-colors"
+                        >
+                          <Check className="w-4 h-4" aria-hidden="true" />
+                        </button>
                       )}
-                      {s.status === 'waiting' && (
-                        <span className="text-faint">
-                          {t('routines.status.waiting')}
-                        </span>
+
+                      {s.status !== 'paused' ? (
+                        <button
+                          type="button"
+                          title={t('routines.pause')}
+                          aria-label={t('routines.pauseAria', { title: s.title })}
+                          disabled={busy.has(`pause-${s.group_id}`)}
+                          onClick={() => pause(s)}
+                          className="p-1.5 rounded-lg text-faint hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10 disabled:opacity-50 transition-colors"
+                        >
+                          <Pause className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          title={t('routines.resume')}
+                          aria-label={t('routines.resumeAria', { title: s.title })}
+                          disabled={busy.has(`resume-${s.group_id}`)}
+                          onClick={() => resume(s)}
+                          className="p-1.5 rounded-lg text-faint hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 disabled:opacity-50 transition-colors"
+                        >
+                          <Play className="w-4 h-4" aria-hidden="true" />
+                        </button>
                       )}
-                    </span>
-                  </span>
 
-                  <div className="flex items-center gap-0.5 shrink-0">
-                    {s.status === 'open' && s.active_task_id && (
-                      <button
-                        type="button"
-                        title={t('routines.complete')}
-                        aria-label={t('routines.completeAria', { title: s.title })}
-                        disabled={busy.has(`complete-${s.group_id}`)}
-                        onClick={() => complete(s)}
-                        className="p-1.5 rounded-lg text-faint hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 disabled:opacity-50 transition-colors"
-                      >
-                        <Check className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    )}
-
-                    {s.status !== 'paused' ? (
-                      <button
-                        type="button"
-                        title={t('routines.pause')}
-                        aria-label={t('routines.pauseAria', { title: s.title })}
-                        disabled={busy.has(`pause-${s.group_id}`)}
-                        onClick={() => pause(s)}
-                        className="p-1.5 rounded-lg text-faint hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10 disabled:opacity-50 transition-colors"
-                      >
-                        <Pause className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        title={t('routines.resume')}
-                        aria-label={t('routines.resumeAria', { title: s.title })}
-                        disabled={busy.has(`resume-${s.group_id}`)}
-                        onClick={() => resume(s)}
-                        className="p-1.5 rounded-lg text-faint hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 disabled:opacity-50 transition-colors"
-                      >
-                        <Play className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    )}
-
-                    {s.active_task_id && (
-                      <button
-                        type="button"
-                        title={t('routines.edit')}
-                        aria-label={t('routines.editAria', { title: s.title })}
-                        onClick={() => edit(s)}
-                        className="p-1.5 rounded-lg text-faint hover:text-brand hover:bg-brand/10 transition-colors"
-                      >
-                        <Settings2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    )}
+                      {s.active_task_id && (
+                        <button
+                          type="button"
+                          title={t('routines.edit')}
+                          aria-label={t('routines.editAria', { title: s.title })}
+                          onClick={() => edit(s)}
+                          className="p-1.5 rounded-lg text-faint hover:text-brand hover:bg-brand/10 transition-colors"
+                        >
+                          <Settings2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         ))}

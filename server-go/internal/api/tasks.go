@@ -1639,7 +1639,7 @@ func (s *Server) handleTaskRecurring(w http.ResponseWriter, r *http.Request) {
 	today := recurrence.TodayLocal()
 
 	rows, err := d.Query(
-		`SELECT t.id, t.project_id, t.title, t."column", t.due_date, t.updated_at,
+		`SELECT t.id, t.project_id, t.title, t."column", t.due_date, COALESCE(t.done_at, t.updated_at),
 		        t.recurrence, t.recurrence_group_id, t.recurrence_paused, t.archived_at,
 		        p.name AS project_name, p.color AS project_color
 		 FROM tasks t
@@ -1653,7 +1653,7 @@ func (s *Server) handleTaskRecurring(w http.ResponseWriter, r *http.Request) {
 	type recTask struct {
 		id, projectID, title, column string
 		dueDate                      sql.NullString
-		updatedAt                    int64
+		finishedAt                   int64 // done_at; updated_at if never done
 		recurrence                   string
 		recurrenceGroupID            sql.NullString
 		recurrencePaused             int64
@@ -1664,7 +1664,7 @@ func (s *Server) handleTaskRecurring(w http.ResponseWriter, r *http.Request) {
 	var tasks []recTask
 	for rows.Next() {
 		var t recTask
-		if err := rows.Scan(&t.id, &t.projectID, &t.title, &t.column, &t.dueDate, &t.updatedAt,
+		if err := rows.Scan(&t.id, &t.projectID, &t.title, &t.column, &t.dueDate, &t.finishedAt,
 			&t.recurrence, &t.recurrenceGroupID, &t.recurrencePaused, &t.archivedAt,
 			&t.projectName, &t.projectColor); err != nil {
 			rows.Close()
@@ -1727,7 +1727,7 @@ func (s *Server) handleTaskRecurring(w http.ResponseWriter, r *http.Request) {
 				completed = append(completed, t)
 			}
 		}
-		sort.SliceStable(completed, func(i, j int) bool { return completed[i].updatedAt > completed[j].updatedAt })
+		sort.SliceStable(completed, func(i, j int) bool { return completed[i].finishedAt > completed[j].finishedAt })
 		var lastCompleted *recTask
 		if len(completed) > 0 {
 			lastCompleted = &completed[0]
@@ -1779,8 +1779,11 @@ func (s *Server) handleTaskRecurring(w http.ResponseWriter, r *http.Request) {
 			activeID = active.id
 		}
 		var lastCompletedAt any
-		if lastCompleted != nil {
-			lastCompletedAt = lastCompleted.updatedAt
+		for _, t := range completed {
+			if t.column == "hecho" { // archived without doing it does not count
+				lastCompletedAt = t.finishedAt
+				break
+			}
 		}
 
 		result = append(result, map[string]any{

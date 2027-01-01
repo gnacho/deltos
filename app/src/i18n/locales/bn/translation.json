@@ -807,18 +807,15 @@
     "loadError": "নিয়মিত কাজ লোড করা যায়নি",
     "empty": "কোনো নিয়মিত কাজ নেই।",
     "groups": {
-      "daily": "দৈনিক",
-      "weekly": "সাপ্তাহিক",
-      "monthly": "মাসিক",
-      "custom": "নিজের মতো"
+      "due": "এখন করার সময়",
+      "later": "এখনও নয়",
+      "paused": "থামানো আছে"
     },
-    "nextDue": "পরেরবার: {{date}}",
+    "lastDone": "শেষবার: {{when}}",
+    "neverDone": "এখনও করা হয়নি",
+    "dueNow": "এখন করার সময়",
+    "dueIn": "পরের বার: {{when}}",
     "noDue": "তারিখ নেই",
-    "interval": "প্রতি {{days}} দিনে",
-    "status": {
-      "paused": "থামানো আছে",
-      "waiting": "অপেক্ষায়"
-    },
     "complete": "সম্পন্ন করুন",
     "completeAria": "{{title}} কাজটি সম্পন্ন করুন",
     "pause": "থামান",

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Overlay } from '@/components/Overlay';
 import { useTranslation } from 'react-i18next';
 import { Plus, ChevronDown, Check, X } from 'lucide-react';
 import type { FormEvent } from 'react';
@@ -306,7 +307,7 @@ export default function DecisionsPage() {
 
   return (
     <div className="touch-pan-y min-h-[calc(100dvh-152px)] lg:min-h-0 lg:touch-auto">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-0 lg:pt-7">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 lg:pt-7">
         <div className="mb-1.5 flex flex-wrap items-center gap-2">
           <ProjectPicker value={project} onChange={setProject} />
 
@@ -415,20 +416,24 @@ export default function DecisionsPage() {
       </div>
 
       {creating && (
-        <NewDecisionModal
-          defaultProjectId={project === 'all' ? null : project}
-          onClose={() => setCreating(false)}
-        />
+        <Overlay>
+          <NewDecisionModal
+            defaultProjectId={project === 'all' ? null : project}
+            onClose={() => setCreating(false)}
+          />
+        </Overlay>
       )}
       {detailId && (
-        <DecisionModal
-          decisionId={detailId}
-          onClose={() => {
-            data.releaseDecisionDetail(detailId);
-            setDetailId(null);
-          }}
-          onDeleted={() => setDetailId(null)}
-        />
+        <Overlay>
+          <DecisionModal
+            decisionId={detailId}
+            onClose={() => {
+              data.releaseDecisionDetail(detailId);
+              setDetailId(null);
+            }}
+            onDeleted={() => setDetailId(null)}
+          />
+        </Overlay>
       )}
     </div>
   );

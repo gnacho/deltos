@@ -807,18 +807,15 @@
     "loadError": "No se pudo cargar las tareas periódicas",
     "empty": "No hay tareas recurrentes.",
     "groups": {
-      "daily": "Diarias",
-      "weekly": "Semanales",
-      "monthly": "Mensuales",
-      "custom": "Personalizadas"
+      "due": "Ya tocan",
+      "later": "Todavía no",
+      "paused": "En pausa"
     },
-    "nextDue": "Próxima: {{date}}",
+    "lastDone": "Hecha {{when}}",
+    "neverDone": "Aún sin hacer",
+    "dueNow": "ya toca",
+    "dueIn": "toca {{when}}",
     "noDue": "Sin fecha",
-    "interval": "cada {{days}} días",
-    "status": {
-      "paused": "Pausada",
-      "waiting": "Esperando"
-    },
     "complete": "Completar",
     "completeAria": "Completar tarea {{title}}",
     "pause": "Pausar",

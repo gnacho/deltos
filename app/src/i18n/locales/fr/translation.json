@@ -807,18 +807,15 @@
     "loadError": "Impossible de charger les tâches récurrentes",
     "empty": "Aucune tâche récurrente.",
     "groups": {
-      "daily": "Quotidiennes",
-      "weekly": "Hebdomadaires",
-      "monthly": "Mensuelles",
-      "custom": "Personnalisées"
+      "due": "À faire maintenant",
+      "later": "Pas encore",
+      "paused": "En pause"
     },
-    "nextDue": "Prochaine : {{date}}",
+    "lastDone": "Faite {{when}}",
+    "neverDone": "Jamais faite",
+    "dueNow": "à faire maintenant",
+    "dueIn": "à refaire {{when}}",
     "noDue": "Sans date",
-    "interval": "tous les {{days}} jours",
-    "status": {
-      "paused": "En pause",
-      "waiting": "En attente"
-    },
     "complete": "Terminer",
     "completeAria": "Terminer la tâche {{title}}",
     "pause": "Pause",

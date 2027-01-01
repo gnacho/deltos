@@ -35,13 +35,15 @@ export function ProjectSelect({
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
-        className="w-full inline-flex items-center gap-2 bg-surface2 border border-app rounded-xl px-3.5 py-2.5 text-[14px] font-medium outline-none focus:border-brand"
+        className="w-full inline-flex items-center gap-2 bg-surface2 border border-app rounded-xl px-3 py-2.5 text-[14px] font-medium outline-none focus:border-brand"
       >
-        <span
-          className={`w-2 h-2 rounded-full shrink-0 ${selected && !selected.is_inbox ? colorOf(selected.color).dot : 'bg-faint/40'}`}
-          aria-hidden="true"
-        />
-        <span className="flex-1 text-left truncate">{projectDisplayName(selected, t)}</span>
+        {selected && !selected.is_inbox && (
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${colorOf(selected.color).dot}`}
+            aria-hidden="true"
+          />
+        )}
+        <span className="min-w-0 flex-1 text-left truncate">{projectDisplayName(selected, t)}</span>
         <ChevronDown
           className={`w-4 h-4 text-faint shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
