@@ -360,6 +360,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [fetchBootstrap, fetchDetail],
   );
 
+  const rescheduleTasks = useCallback(
+    async (items: { id: string; due_date: string }[]): Promise<void> => {
+      await apiPost('/api/tasks/reschedule', { items });
+      await fetchBootstrap();
+    },
+    [fetchBootstrap],
+  );
+
   const doTodayTask = useCallback(
     async (id: string): Promise<void> => {
       await apiPost<{ task: Task }>(`/api/tasks/${encodeURIComponent(id)}/do-today`, {});
@@ -880,6 +888,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       releaseTaskDetail,
       createTask,
       patchTask,
+      rescheduleTasks,
       moveTask,
       archiveTask,
       unarchiveTask,

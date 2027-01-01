@@ -829,6 +829,7 @@
     "notToday": "今天不做",
     "notTodayAria": "把“{{title}}”留到改天",
     "snooze": {
+      "today": "今天",
       "tomorrow": "明天",
       "weekend": "这个周末",
       "nextWeek": "下周"
@@ -847,7 +848,14 @@
         "soon": "它的日期就在这几天。",
         "small": "这是件小事。",
         "oldest": "它在你的清单里待得最久。"
-      }
+      },
+      "nextStep": "下一步："
+    },
+    "moveAll": {
+      "action": "全部移动",
+      "done_other": "已移动 {{count}} 个任务。新日期：{{date}}",
+      "error": "无法移动这些任务。",
+      "recurring": "例行任务保持不变。"
     }
   },
   "gamification": {
@@ -907,6 +915,8 @@
     "title": "快速记录",
     "placeholder": "输入后按 Enter",
     "add": "存入收件箱",
-    "hint": "会直接进入收件箱，之后再整理就好。"
+    "hint": "会直接进入收件箱，之后再整理就好。",
+    "pasteCreate_other": "创建 {{count}} 个任务",
+    "pasteLimit": "共 {{total}} 行，将创建前 {{max}} 个。"
   }
 }

@@ -848,6 +848,7 @@
     "notToday": "Heute nicht",
     "notTodayAria": "„{{title}}“ auf einen anderen Tag verschieben",
     "snooze": {
+      "today": "Heute",
       "tomorrow": "Morgen",
       "weekend": "Am Wochenende",
       "nextWeek": "Nächste Woche"
@@ -866,7 +867,15 @@
         "soon": "Sie steht in den nächsten Tagen an.",
         "small": "Sie ist klein.",
         "oldest": "Sie steht am längsten auf deiner Liste."
-      }
+      },
+      "nextStep": "Nächster Schritt:"
+    },
+    "moveAll": {
+      "action": "Alle verschieben",
+      "done_one": "{{count}} Aufgabe verschoben. Neues Datum: {{date}}",
+      "done_other": "{{count}} Aufgaben verschoben. Neues Datum: {{date}}",
+      "error": "Die Aufgaben konnten nicht verschoben werden.",
+      "recurring": "Wiederkehrende Aufgaben bleiben unverändert."
     }
   },
   "gamification": {
@@ -931,6 +940,9 @@
     "title": "Schnell notieren",
     "placeholder": "Tippen und Enter drücken",
     "add": "In den Eingang",
-    "hint": "Landet direkt im Eingang. Einsortieren kannst du später."
+    "hint": "Landet direkt im Eingang. Einsortieren kannst du später.",
+    "pasteCreate_one": "{{count}} Aufgabe anlegen",
+    "pasteCreate_other": "{{count}} Aufgaben anlegen",
+    "pasteLimit": "Die ersten {{max}} von {{total}} werden angelegt."
   }
 }

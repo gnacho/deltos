@@ -77,6 +77,8 @@ export interface DataApi {
 
   createTask: (input: CreateTaskInput) => Promise<Task>;
   patchTask: (id: string, patch: TaskPatch) => Promise<void>;
+  /** Cambia la fecha de varias tareas a la vez, todas o ninguna. */
+  rescheduleTasks: (items: { id: string; due_date: string }[]) => Promise<void>;
   moveTask: (id: string, column: string, position: number) => Promise<void>;
   archiveTask: (id: string) => Promise<void>;
   unarchiveTask: (id: string) => Promise<void>;

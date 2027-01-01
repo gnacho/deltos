@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
 	"github.com/gnacho/deltos/server-go/internal/errors"
@@ -28,6 +29,7 @@ func (s *Server) registerTaskRoutes(r *rtr) {
 	r.Patch("/api/tasks/:id", s.handleTaskPatch)
 	r.Post("/api/tasks/parse", s.handleTaskParse)
 	r.Get("/api/tasks/recurring", s.handleTaskRecurring)
+	r.Post("/api/tasks/reschedule", s.handleTasksReschedule)
 	r.Post("/api/tasks/:id/move", s.handleTaskMove)
 	r.Delete("/api/tasks/:id", s.handleTaskDelete)
 	r.Post("/api/tasks/:id/do-today", s.handleTaskDoToday)
@@ -126,10 +128,10 @@ func (s *Server) handleTaskCreate(w http.ResponseWriter, r *http.Request) {
 	if len(body.ProjectID) < 1 || len(body.ProjectID) > 64 {
 		issues = append(issues, issue{Path: []string{"project_id"}, Message: "invalid project_id"})
 	}
-	if len(body.Title) < 1 || len(body.Title) > 200 {
+	if utf8.RuneCountInString(body.Title) < 1 || utf8.RuneCountInString(body.Title) > 200 {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-200 characters"})
 	}
-	if len(body.Description) > 5000 {
+	if utf8.RuneCountInString(body.Description) > 5000 {
 		issues = append(issues, issue{Path: []string{"description"}, Message: "description too long"})
 	}
 	if !validColumns[body.Column] {
@@ -284,10 +286,10 @@ func (s *Server) handleTaskPatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if body.Title != nil && (len(*body.Title) < 1 || len(*body.Title) > 200) {
+	if body.Title != nil && (utf8.RuneCountInString(*body.Title) < 1 || utf8.RuneCountInString(*body.Title) > 200) {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-200 characters"})
 	}
-	if body.Description != nil && len(*body.Description) > 5000 {
+	if body.Description != nil && utf8.RuneCountInString(*body.Description) > 5000 {
 		issues = append(issues, issue{Path: []string{"description"}, Message: "description too long"})
 	}
 	if body.ProjectID != nil && (len(*body.ProjectID) < 1 || len(*body.ProjectID) > 64) {
@@ -1053,6 +1055,72 @@ func (s *Server) handleTaskDetail(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// --- reschedule ---------------------------------------------------------------
+
+// handleTasksReschedule changes the due date of several tasks at once, all or
+// none. Clearing a backlog is not postponing, so the events are marked as bulk
+// and do not count as slips. Undo sends the original dates back.
+func (s *Server) handleTasksReschedule(w http.ResponseWriter, r *http.Request) {
+	d := auth.DBFrom(r)
+	user := auth.UserFrom(r)
+	var body struct {
+		Items []struct {
+			ID      string `json:"id"`
+			DueDate string `json:"due_date"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
+		return
+	}
+	if len(body.Items) < 1 || len(body.Items) > 500 {
+		validationFailed(w, []issue{{Path: []string{"items"}, Message: "1-500 items expected"}})
+		return
+	}
+	for _, it := range body.Items {
+		if !validDate(it.DueDate) {
+			validationFailed(w, []issue{{Path: []string{"due_date"}, Message: "usa YYYY-MM-DD"}})
+			return
+		}
+	}
+	tx, err := d.Begin()
+	if err != nil {
+		internalErr(w)
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+	now := nowMs()
+	for _, it := range body.Items {
+		task, err := getTask(tx, it.ID)
+		if err != nil {
+			internalErr(w)
+			return
+		}
+		if task == nil {
+			errors.Write(w, errors.New(http.StatusNotFound, errors.TaskNotFound))
+			return
+		}
+		if herr := requireMember(tx, user.ID, task.ProjectID); herr != nil {
+			errors.Write(w, herr)
+			return
+		}
+		if strPtrEq(&it.DueDate, task.DueDate) {
+			continue
+		}
+		if _, err := tx.Exec("UPDATE tasks SET due_date = ?, updated_at = ? WHERE id = ?", it.DueDate, now, task.ID); err != nil {
+			internalErr(w)
+			return
+		}
+		addEvent(tx, task.ID, user.ID, "due", map[string]any{"from": nstr(task.DueDate), "to": it.DueDate, "bulk": true})
+	}
+	if err := tx.Commit(); err != nil {
+		internalErr(w)
+		return
+	}
+	s.Hub.Broadcast("tasks")
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // --- subtasks -----------------------------------------------------------------
 
 type subtaskBody struct {
@@ -1081,7 +1149,7 @@ func (s *Server) handleSubtaskCreate(w http.ResponseWriter, r *http.Request) {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
 		return
 	}
-	if len(body.Title) < 1 || len(body.Title) > 200 {
+	if utf8.RuneCountInString(body.Title) < 1 || utf8.RuneCountInString(body.Title) > 200 {
 		validationFailed(w, []issue{{Path: []string{"title"}, Message: "title must be 1-200 characters"}})
 		return
 	}
@@ -1148,7 +1216,7 @@ func (s *Server) handleSubtaskPatch(w http.ResponseWriter, r *http.Request) {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
 		return
 	}
-	if body.Title != nil && (len(*body.Title) < 1 || len(*body.Title) > 200) {
+	if body.Title != nil && (utf8.RuneCountInString(*body.Title) < 1 || utf8.RuneCountInString(*body.Title) > 200) {
 		validationFailed(w, []issue{{Path: []string{"title"}, Message: "title must be 1-200 characters"}})
 		return
 	}
@@ -1240,7 +1308,7 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
 		return
 	}
-	if len(body.Body) < 1 || len(body.Body) > 2000 {
+	if utf8.RuneCountInString(body.Body) < 1 || utf8.RuneCountInString(body.Body) > 2000 {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "body must be 1-2000 characters"}})
 		return
 	}

@@ -848,6 +848,7 @@
     "notToday": "Non oggi",
     "notTodayAria": "Lascia «{{title}}» per un altro giorno",
     "snooze": {
+      "today": "Oggi",
       "tomorrow": "Domani",
       "weekend": "Nel fine settimana",
       "nextWeek": "La settimana prossima"
@@ -866,7 +867,15 @@
         "soon": "È prevista per i prossimi giorni.",
         "small": "È una cosa piccola.",
         "oldest": "È la più vecchia della tua lista."
-      }
+      },
+      "nextStep": "Prossimo passo:"
+    },
+    "moveAll": {
+      "action": "Sposta tutte",
+      "done_one": "{{count}} attività spostata. Nuova data: {{date}}",
+      "done_other": "{{count}} attività spostate. Nuova data: {{date}}",
+      "error": "Impossibile spostare le attività.",
+      "recurring": "Le attività ricorrenti restano come sono."
     }
   },
   "gamification": {
@@ -931,6 +940,9 @@
     "title": "Nota rapida",
     "placeholder": "Scrivi e premi Enter",
     "add": "Salva tra le attività in arrivo",
-    "hint": "Va dritta tra le attività in arrivo. Potrai sistemarla dopo."
+    "hint": "Va dritta tra le attività in arrivo. Potrai sistemarla dopo.",
+    "pasteCreate_one": "Crea {{count}} attività",
+    "pasteCreate_other": "Crea {{count}} attività",
+    "pasteLimit": "Verranno create le prime {{max}} di {{total}}."
   }
 }

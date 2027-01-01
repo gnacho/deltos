@@ -829,6 +829,7 @@
     "notToday": "今日はパス",
     "notTodayAria": "「{{title}}」を別の日にする",
     "snooze": {
+      "today": "今日",
       "tomorrow": "明日",
       "weekend": "今週末",
       "nextWeek": "来週"
@@ -847,7 +848,14 @@
         "soon": "日付が近づいています。",
         "small": "すぐ終わりそうな小さなタスクです。",
         "oldest": "リストの中でいちばん古いタスクです。"
-      }
+      },
+      "nextStep": "次のステップ："
+    },
+    "moveAll": {
+      "action": "まとめて移動",
+      "done_other": "{{count}}件のタスクを移動しました。新しい日付：{{date}}",
+      "error": "タスクを移動できませんでした。",
+      "recurring": "繰り返しタスクはそのまま残ります。"
     }
   },
   "gamification": {
@@ -907,6 +915,8 @@
     "title": "クイックメモ",
     "placeholder": "入力して Enter を押す",
     "add": "受信箱に保存",
-    "hint": "そのまま受信箱に入ります。整理はあとで大丈夫です。"
+    "hint": "そのまま受信箱に入ります。整理はあとで大丈夫です。",
+    "pasteCreate_other": "{{count}}件のタスクを作成",
+    "pasteLimit": "{{total}}件のうち最初の{{max}}件を作成します。"
   }
 }

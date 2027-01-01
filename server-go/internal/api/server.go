@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
@@ -350,7 +351,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if len(body.Username) < 1 || len(body.Username) > 50 {
+	if utf8.RuneCountInString(body.Username) < 1 || utf8.RuneCountInString(body.Username) > 50 {
 		issues = append(issues, issue{Path: []string{"username"}, Message: "username must be 1-50 characters"})
 	}
 	if len(body.Password) < 1 || len(body.Password) > 100 {
@@ -576,7 +577,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if len(body.Username) < 1 || len(body.Username) > 50 {
+	if utf8.RuneCountInString(body.Username) < 1 || utf8.RuneCountInString(body.Username) > 50 {
 		issues = append(issues, issue{Path: []string{"username"}, Message: "username must be 1-50 characters"})
 	}
 	if len(body.Password) < 10 || len(body.Password) > maxPasswordBytes {

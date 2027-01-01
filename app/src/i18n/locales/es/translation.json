@@ -848,6 +848,7 @@
     "notToday": "Hoy no",
     "notTodayAria": "Dejar «{{title}}» para otro día",
     "snooze": {
+      "today": "Hoy",
       "tomorrow": "Mañana",
       "weekend": "El fin de semana",
       "nextWeek": "La semana que viene"
@@ -866,7 +867,15 @@
         "soon": "Tiene fecha en los próximos días.",
         "small": "Es pequeña.",
         "oldest": "Es la más antigua de tu lista."
-      }
+      },
+      "nextStep": "Siguiente paso:"
+    },
+    "moveAll": {
+      "action": "Mover todas",
+      "done_one": "{{count}} tarea movida. Nueva fecha: {{date}}",
+      "done_other": "{{count}} tareas movidas. Nueva fecha: {{date}}",
+      "error": "No se pudieron mover las tareas.",
+      "recurring": "Las periódicas se quedan como están."
     }
   },
   "gamification": {
@@ -931,6 +940,9 @@
     "title": "Captura rápida",
     "placeholder": "Escribe y pulsa Enter",
     "add": "Guardar en la bandeja",
-    "hint": "Va directa a la bandeja. Ya la ordenarás luego."
+    "hint": "Va directa a la bandeja. Ya la ordenarás luego.",
+    "pasteCreate_one": "Crear {{count}} tarea",
+    "pasteCreate_other": "Crear {{count}} tareas",
+    "pasteLimit": "Se crearán las primeras {{max}} de {{total}}."
   }
 }
