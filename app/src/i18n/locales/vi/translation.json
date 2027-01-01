@@ -815,7 +815,11 @@
     "completeAria": "Hoàn thành công việc {{title}}",
     "completeError": "Không đánh dấu xong “{{title}}” được",
     "openAria": "Mở công việc {{title}}",
-    "emptyAll": "Hôm nay chưa có việc nào cần làm hay đã xong.",
+    "allDone": {
+      "title": "Chúc mừng!",
+      "done_other": "Hôm nay đã xong {{count}} việc, không còn việc nào nữa.",
+      "free": "Hôm nay không còn việc nào. Hãy tận hưởng ngày của bạn."
+    },
     "groups": {
       "overdue": "Từ những ngày trước",
       "dueToday": "Cho hôm nay",

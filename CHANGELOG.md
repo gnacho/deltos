@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Today celebrates when nothing is left**, with a small animated drawing and
+  the number of tasks done. It stays still in calm mode (#443).
+
 ## [2.9.0] - 2027-01-01
 
 ### Added

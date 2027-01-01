@@ -833,7 +833,12 @@
     "completeAria": "Concluir tarefa {{title}}",
     "completeError": "Não foi possível concluir «{{title}}»",
     "openAria": "Abrir tarefa {{title}}",
-    "emptyAll": "Nada pendente nem concluído hoje.",
+    "allDone": {
+      "title": "Parabéns!",
+      "done_one": "{{count}} tarefa concluída hoje e nada pendente.",
+      "done_other": "{{count}} tarefas concluídas hoje e nada pendente.",
+      "free": "Nada pendente para hoje. O dia é seu."
+    },
     "groups": {
       "overdue": "De dias anteriores",
       "dueToday": "Para hoje",

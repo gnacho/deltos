@@ -833,7 +833,12 @@
     "completeAria": "Görevi tamamla: {{title}}",
     "completeError": "“{{title}}” tamamlanamadı",
     "openAria": "Görevi aç: {{title}}",
-    "emptyAll": "Bugün bekleyen ya da biten görev yok.",
+    "allDone": {
+      "title": "Tebrikler!",
+      "done_one": "Bugün {{count}} görev bitti, yapılacak bir şey kalmadı.",
+      "done_other": "Bugün {{count}} görev bitti, yapılacak bir şey kalmadı.",
+      "free": "Bugün için yapılacak bir şey kalmadı. Gün senin."
+    },
     "groups": {
       "overdue": "Önceki günlerden",
       "dueToday": "Bugün için",

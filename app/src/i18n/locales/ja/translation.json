@@ -815,7 +815,11 @@
     "completeAria": "タスク「{{title}}」を完了",
     "completeError": "「{{title}}」を完了にできませんでした",
     "openAria": "タスク「{{title}}」を開く",
-    "emptyAll": "今日のタスクも、今日完了したタスクもありません。",
+    "allDone": {
+      "title": "お疲れさまでした！",
+      "done_other": "今日は{{count}}件のタスクを完了しました。残りはありません。",
+      "free": "今日のタスクは残っていません。ゆっくり過ごしましょう。"
+    },
     "groups": {
       "overdue": "前の日までの分",
       "dueToday": "今日の分",

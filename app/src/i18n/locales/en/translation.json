@@ -833,7 +833,12 @@
     "completeAria": "Complete task {{title}}",
     "completeError": "Could not complete \"{{title}}\"",
     "openAria": "Open task {{title}}",
-    "emptyAll": "Nothing pending or done today.",
+    "allDone": {
+      "title": "Well done!",
+      "done_one": "{{count}} task finished today, and nothing left to do.",
+      "done_other": "{{count}} tasks finished today, and nothing left to do.",
+      "free": "Nothing left for today. The day is yours."
+    },
     "groups": {
       "overdue": "From earlier days",
       "dueToday": "For today",
