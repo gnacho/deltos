@@ -22,7 +22,7 @@ export function SizeSelect({
           type="button"
           aria-pressed={value === s}
           onClick={() => onChange(value === s ? null : s)}
-          className={`h-[34px] min-w-0 flex-1 truncate rounded-lg px-1 text-[13px] transition-colors ${
+          className={`h-[34px] min-w-0 flex-1 truncate rounded-lg px-0.5 text-[13px] transition-colors ${
             value === s ? 'bg-surface font-semibold text-text shadow-soft' : 'text-muted hover:text-text'
           }`}
         >

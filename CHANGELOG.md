@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Open foldables and small tablets:** the task form uses two columns instead of
+  three that did not fit, and the repeat options get a full row (#451).
+- The header and the bottom bar no longer cover the expense, decision and project
+  dialogs (#451).
+- The date picker icon and other native controls follow the dark theme (#451).
 - The last time a recurring task was done is now the day it was completed, not
   the day it was last edited or archived (#449).
 - The password form in Settings asked for 6 characters when the server needs 10

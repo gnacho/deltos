@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Overlay } from '@/components/Overlay';
 import { useTranslation } from 'react-i18next';
 import { Archive, CalendarClock, ChevronRight, ListTodo } from 'lucide-react';
 import type { Expense, Task } from '@/data/types';
@@ -327,14 +328,16 @@ export default function SummaryPage() {
       )}
 
       {detailExpense && data.getExpense(detailExpense) && (
-        <ExpenseDetailModal
-          expense={data.getExpense(detailExpense)!}
-          onClose={() => {
-            data.releaseExpenseDetail(detailExpense);
-            setDetailExpense(null);
-          }}
-          onDeleted={() => setDetailExpense(null)}
-        />
+        <Overlay>
+          <ExpenseDetailModal
+            expense={data.getExpense(detailExpense)!}
+            onClose={() => {
+              data.releaseExpenseDetail(detailExpense);
+              setDetailExpense(null);
+            }}
+            onDeleted={() => setDetailExpense(null)}
+          />
+        </Overlay>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Overlay } from '@/components/Overlay';
 import { useTranslation } from 'react-i18next';
 import { Plus, BarChart3, ChevronDown } from 'lucide-react';
 import type { ExpenseStep } from '@/data/types';
@@ -246,7 +247,7 @@ export default function ExpenseBoard() {
 
   return (
     <div className="touch-pan-y min-h-[calc(100dvh-152px)] lg:min-h-0 lg:touch-auto">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-0 lg:pt-7">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 lg:pt-7">
         {/* Botón "Resumen" (toggle): pulsado = vista resumen; sin pulsar = tablero */}
         <div className="mb-1.5 flex flex-wrap items-center gap-2">
           <button
@@ -562,16 +563,22 @@ export default function ExpenseBoard() {
         <Plus className="w-6 h-6" aria-hidden="true" />
       </button>
 
-      {creating && <ExpenseModal mode="create" onClose={() => setCreating(false)} />}
+      {creating && (
+        <Overlay>
+          <ExpenseModal mode="create" onClose={() => setCreating(false)} />
+        </Overlay>
+      )}
       {detailExpense && data.getExpense(detailExpense.id) && (
-        <ExpenseDetailModal
-          expense={data.getExpense(detailExpense.id)!}
-          onClose={() => {
-            data.releaseExpenseDetail(detailExpense.id);
-            setDetailExpense(null);
-          }}
-          onDeleted={() => setDetailExpense(null)}
-        />
+        <Overlay>
+          <ExpenseDetailModal
+            expense={data.getExpense(detailExpense.id)!}
+            onClose={() => {
+              data.releaseExpenseDetail(detailExpense.id);
+              setDetailExpense(null);
+            }}
+            onDeleted={() => setDetailExpense(null)}
+          />
+        </Overlay>
       )}
     </div>
   );

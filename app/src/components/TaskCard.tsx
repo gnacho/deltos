@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Overlay } from '@/components/Overlay';
 import { useTranslation } from 'react-i18next';
 import { MessageCircle, Paperclip, Repeat, Archive, ArchiveRestore, ListTree } from 'lucide-react';
 import type { ColumnId, Priority, Project, Task } from '@/data/types';
@@ -267,6 +268,7 @@ export function TaskCardMobile({ task, project, index, onOpen, onMove, archived,
       )}
 
       {showMove && onMove && (
+        <Overlay>
         <div className="fixed inset-0 z-50 flex items-end justify-center pb-6" onClick={() => setShowMove(false)}>
           <div className="absolute inset-0 bg-black/20" />
           <div
@@ -313,6 +315,7 @@ export function TaskCardMobile({ task, project, index, onOpen, onMove, archived,
             </button>
           </div>
         </div>
+        </Overlay>
       )}
     </div>
   );

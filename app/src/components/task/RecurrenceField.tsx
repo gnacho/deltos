@@ -97,7 +97,7 @@ export function RecurrenceField({
               <p className="text-[12px] font-semibold tracking-wide uppercase text-faint mb-1.5">
                 {t('task.recurrenceMode')}
               </p>
-              <div className="grid grid-cols-1 gap-1.5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   aria-pressed={rec.mode === 'due'}

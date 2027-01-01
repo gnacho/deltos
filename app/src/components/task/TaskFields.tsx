@@ -28,6 +28,9 @@ interface FieldUser {
   color: string;
 }
 
+/** A full row on phones, one column from sm. */
+const wide = 'col-span-2 sm:col-span-1';
+
 function FieldLabel({ children }: { children: ReactNode }) {
   return (
     <p className="text-[12px] font-semibold tracking-wide uppercase text-faint mb-1.5">
@@ -137,15 +140,17 @@ export function TaskFields({
         </div>
       )}
 
-      {/* Fila 1: Etapa | Prioridad | Asignado */}
+      {/* Two columns from sm, three from lg, where the dialog is wide enough.
+          Repeat takes a whole row when it is on: its options do not fit in one
+          column. Dense, so its button fills the gap next to the due date. */}
       {showFieldRows && (
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-5">
-        <div>
+      <div className="grid grid-flow-dense grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-5">
+        <div className={wide}>
           <FieldLabel>{t('task.stage')}</FieldLabel>
           {stageSlot}
         </div>
 
-        <div>
+        <div className={wide}>
           <FieldLabel>{t('task.priority')}</FieldLabel>
           <PrioritySelect
             id={`${idPrefix}-priority`}
@@ -155,7 +160,7 @@ export function TaskFields({
           />
         </div>
 
-        <div>
+        <div className={wide}>
           <FieldLabel>{t('task.assignee')}</FieldLabel>
           <AssigneeSelect
             id={`${idPrefix}-assignee`}
@@ -165,12 +170,7 @@ export function TaskFields({
             ariaLabel={t('task.assignee')}
           />
         </div>
-      </div>
-      )}
 
-      {/* Fila 2: Proyecto | Etiquetas | Tamaño */}
-      {showFieldRows && (
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-5">
         <div>
           <FieldLabel>{t('task.project')}</FieldLabel>
           <ProjectSelect
@@ -193,7 +193,7 @@ export function TaskFields({
           />
         </div>
 
-        <div className="col-span-2 sm:col-span-1">
+        <div className={wide}>
           <FieldLabel>{t('task.size')}</FieldLabel>
           <SizeSelect
             value={value.size}
@@ -201,13 +201,8 @@ export function TaskFields({
             ariaLabel={t('task.size')}
           />
         </div>
-      </div>
-      )}
 
-      {/* Fila 3: Vencimiento | Subtareas | Repite */}
-      {showFieldRows && (
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-5">
-        <div>
+        <div className={value.recurrence ? 'col-span-2 lg:col-span-1' : wide}>
           <FieldLabel>{t('task.dueDate')}</FieldLabel>
           <input
             id={`${idPrefix}-due`}
@@ -218,12 +213,12 @@ export function TaskFields({
           />
         </div>
 
-        <div>
+        <div className={value.recurrence ? 'col-span-2' : 'col-span-2 lg:col-span-1'}>
           <FieldLabel>{t('task.subtasks')}</FieldLabel>
           {subtasksSlot}
         </div>
 
-        <div>
+        <div className={value.recurrence ? 'col-span-full' : wide}>
           <RecurrenceField
             value={value.recurrence}
             onChange={(r) => onChange({ recurrence: r })}

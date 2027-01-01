@@ -228,7 +228,7 @@ export function NewTaskModal({
       <form
         onSubmit={submit}
         noValidate
-        className="relative w-full sm:max-w-lg lg:max-w-2xl xl:max-w-3xl 2xl:max-w-4xl bg-surface rounded-t-2xl sm:rounded-2xl border border-app shadow-2xl max-h-[92vh] overflow-y-auto nice-scroll"
+        className="relative w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl 2xl:max-w-4xl bg-surface rounded-t-2xl sm:rounded-2xl border border-app shadow-2xl max-h-[92vh] overflow-y-auto nice-scroll"
       >
         <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur border-b border-app px-5 py-4 flex items-center gap-3">
           <h2
