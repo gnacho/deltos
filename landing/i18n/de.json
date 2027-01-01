@@ -244,7 +244,13 @@
     "f18.p": "Markiere Aufgaben als klein, mittel oder groß. An müden Tagen zeigt dir Heute nur die kleinen.",
     "f19.t": "Ruhezeit",
     "f19.p": "Wähle, wann du keine Benachrichtigungen willst. Sie warten und kommen danach gesammelt an.",
-    "nav.calm": "ADHS"
+    "nav.calm": "ADHS",
+    "f20.t": "Rückgängig",
+    "f20.p": "Die falsche Aufgabe erledigt? Mach es in jeder Ansicht rückgängig. Auch die Punkte gehen zurück.",
+    "f21.t": "Eine andere? Sag warum",
+    "f21.p": "Passt der Vorschlag nicht, nimm einen anderen, einen kleineren oder teil ihn in Schritte.",
+    "f22.t": "Wiederkehrendes auf einen Blick",
+    "f22.p": "Jede wiederkehrende Aufgabe hat einen Balken, der mit den Tagen leerer wird. Was ansteht, kommt zuerst, ohne Rot."
   },
   "alt": {
     "shot.board.alt": "Deltos-Board im Demo-Modus mit den Spalten Neu, In Arbeit und Erledigt und Karten für Zuhause, Arbeit und Reise",

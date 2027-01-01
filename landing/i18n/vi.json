@@ -244,7 +244,13 @@
     "f18.p": "Đánh dấu việc là nhỏ, vừa hoặc lớn. Ngày uể oải, Hôm nay chỉ hiện những việc nhỏ.",
     "f19.t": "Giờ yên lặng",
     "f19.p": "Chọn lúc bạn không muốn nhận thông báo. Chúng sẽ chờ và đến cùng lúc sau đó.",
-    "nav.calm": "ADHD"
+    "nav.calm": "ADHD",
+    "f20.t": "Hoàn tác",
+    "f20.p": "Lỡ hoàn thành nhầm việc? Hoàn tác từ bất kỳ màn hình nào. Điểm cũng được trả lại.",
+    "f21.t": "Việc khác? Cho biết lý do",
+    "f21.p": "Nếu gợi ý không hợp, hãy xin việc khác, việc nhỏ hơn, hoặc chia nó thành các bước.",
+    "f22.t": "Việc lặp lại, nhìn là thấy",
+    "f22.p": "Mỗi việc lặp lại có một thanh vơi dần theo ngày. Việc đã đến lúc nằm trên cùng, không có màu đỏ."
   },
   "alt": {
     "shot.board.alt": "Bảng Deltos ở chế độ demo với các giai đoạn Mới, Đang làm và Xong, cùng các thẻ về nhà cửa, công việc và chuyến đi",

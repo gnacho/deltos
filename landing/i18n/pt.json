@@ -244,7 +244,13 @@
     "f18.p": "Marca as tarefas como pequenas, médias ou grandes. Num dia fraco, a vista Hoje mostra só as pequenas.",
     "f19.t": "Horas de silêncio",
     "f19.p": "Escolhe quando não queres avisos. Eles esperam e chegam juntos no fim.",
-    "nav.calm": "PHDA"
+    "nav.calm": "PHDA",
+    "f20.t": "Anular",
+    "f20.p": "Concluíste a tarefa errada? Anula em qualquer vista. Os pontos também voltam atrás.",
+    "f21.t": "Outra? Diz porquê",
+    "f21.p": "Se a proposta não te serve, pede outra, uma mais pequena ou divide-a em passos.",
+    "f22.t": "Periódicas num relance",
+    "f22.p": "Cada tarefa que se repete tem uma barra que se esvazia com os dias. Primeiro aparece o que já toca, sem vermelho."
   },
   "alt": {
     "shot.board.alt": "Quadro do Deltos em modo demo com as etapas Nova, Em curso e Feita, e cartões de casa, trabalho e viagem",

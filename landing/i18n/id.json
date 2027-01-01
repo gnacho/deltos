@@ -244,7 +244,13 @@
     "f18.p": "Tandai tugas sebagai kecil, sedang, atau besar. Saat lelah, Hari ini hanya menampilkan yang kecil.",
     "f19.t": "Jam tenang",
     "f19.p": "Pilih kapan kamu tidak mau notifikasi. Semuanya menunggu dan datang bersamaan setelahnya.",
-    "nav.calm": "ADHD"
+    "nav.calm": "ADHD",
+    "f20.t": "Urungkan",
+    "f20.p": "Salah menyelesaikan tugas? Urungkan dari tampilan mana pun. Poinnya ikut kembali.",
+    "f21.t": "Yang lain? Bilang kenapa",
+    "f21.p": "Kalau sarannya tidak cocok, minta yang lain, yang lebih kecil, atau pecah jadi beberapa langkah.",
+    "f22.t": "Tugas berulang dalam sekali lihat",
+    "f22.p": "Tiap tugas berulang punya bilah yang makin kosong seiring hari. Yang sudah waktunya ada di atas, tanpa warna merah."
   },
   "alt": {
     "shot.board.alt": "Papan Deltos dalam mode demo dengan tahap Baru, Dikerjakan, dan Selesai, serta kartu untuk rumah, kerja, dan liburan",

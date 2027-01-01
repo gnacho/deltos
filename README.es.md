@@ -80,6 +80,10 @@ ayudarte. Usa las que te gusten e ignora el resto.
   mira solo las pequeñas.
 - **Menos ruido.** El modo calma oculta los puntos y quita las animaciones. Hay
   una letra más fácil de leer y horas de silencio para los avisos.
+- **¿Has cambiado de idea?** Deshaz una tarea completada desde cualquier vista. Si
+  la propuesta no te encaja, pide otra, una más pequeña o partirla en pasos.
+- **Periódicas de un vistazo.** Cada una tiene una barra que se vacía con los días,
+  y arriba sale lo que ya toca.
 - **Las rachas perdonan un día.**
 
 Nada de esto usa IA, y Deltos no es una herramienta médica.

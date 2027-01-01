@@ -6,7 +6,7 @@
   'use strict';
 
   const LANG_KEY = 'deltos-landing-lang';
-  const VERSION = '3'; // subir al cambiar un JSON
+  const VERSION = '4'; // subir al cambiar un JSON
 
   /* ES se captura del propio DOM (la página se escribe en ES) */
   const esDict: Record<string, string> = {};
