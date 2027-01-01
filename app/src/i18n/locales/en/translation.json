@@ -839,8 +839,8 @@
       "dueToday": "For today",
       "doneToday": "Done today"
     },
-    "overdueDays_one": "{{count}} day overdue",
-    "overdueDays_other": "{{count}} days overdue",
+    "overdueDays_one": "waiting {{count}} day",
+    "overdueDays_other": "waiting {{count}} days",
     "scopeAria": "Which tasks to show",
     "lowEnergy": "Low energy",
     "lowEnergyHint": "Show small tasks only",
