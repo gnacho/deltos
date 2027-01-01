@@ -184,7 +184,7 @@ The service reads its environment (installer: `/etc/deltos/env`):
 | `COOKIE_SECURE`     | `false`                 | `true` only behind HTTPS. |
 | `TRUSTED_PROXY`     | - | Address of the reverse proxy, so `X-Forwarded-For` is honoured. **Set it whenever there is a proxy**: without it every remote client is seen as the proxy itself, and per-client rate limits all share one bucket. A warning is logged at startup in production. |
 | `SESSION_SECRET`    | auto-generated          | HMAC secret; persisted in the DB if unset. |
-| `MAX_SSE_CLIENTS`   | `20`                    | Concurrent live-sync clients. |
+| `MAX_SSE_CLIENTS`   | `20`                    | Concurrent live-sync clients. Demo sessions have a separate quota of the same size. |
 | `MAX_UPLOAD_MB`     | `10`                    | Attachment size limit. |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | - | Web Push keys (all three or none). Generate with `npx web-push generate-vapid-keys --json`; subject must be a `mailto:`. Without them, push stays off and the app runs fine. |
 

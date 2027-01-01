@@ -47,13 +47,15 @@ type Hub struct {
 	clients    map[Client]struct{}
 	seq        int64
 	maxClients int
+	slots      map[bool]int // open streams, keyed by demo or not
 	done       chan struct{}
 	closed     bool
 }
 
-// NewHub builds a hub with the given client cap.
+// NewHub builds a hub with the given client cap, applied separately to real
+// and demo sessions.
 func NewHub(maxClients int) *Hub {
-	return &Hub{clients: make(map[Client]struct{}), maxClients: maxClients, done: make(chan struct{})}
+	return &Hub{clients: make(map[Client]struct{}), maxClients: maxClients, slots: make(map[bool]int), done: make(chan struct{})}
 }
 
 // Done is closed by Shutdown. Stream handlers select on it so they return
@@ -62,8 +64,24 @@ func NewHub(maxClients int) *Hub {
 // stream otherwise holds the shutdown for the whole grace period (#393).
 func (h *Hub) Done() <-chan struct{} { return h.done }
 
-// MaxClients returns the configured client cap.
-func (h *Hub) MaxClients() int { return h.maxClients }
+// Acquire reserves a stream slot, or returns false when that quota is full.
+// Demo sessions have their own, so they never take the slots of real users.
+func (h *Hub) Acquire(demo bool) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.slots[demo] >= h.maxClients {
+		return false
+	}
+	h.slots[demo]++
+	return true
+}
+
+// Release gives back a slot taken with Acquire.
+func (h *Hub) Release(demo bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.slots[demo]--
+}
 
 // Size returns the number of connected clients.
 func (h *Hub) Size() int {
