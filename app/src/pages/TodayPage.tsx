@@ -9,6 +9,7 @@ import { projectDisplayName } from '@/lib/projects';
 import { fmtFullDate } from '@/i18n';
 import type { Task } from '@/data/types';
 import { useSession } from '@/auth/session-context';
+import { AllDone } from '@/components/AllDone';
 import { OneThing } from '@/components/OneThing';
 import { MoveAllMenu } from '@/components/MoveAllMenu';
 import { SnoozeMenu } from '@/components/SnoozeMenu';
@@ -293,6 +294,8 @@ export default function TodayPage() {
         </p>
       )}
 
+      {data.ready && total === 0 && !lowEnergy && <AllDone done={doneToday.length} />}
+
       {data.ready && !closed && (
         <OneThing
           tasks={candidates}
@@ -303,9 +306,9 @@ export default function TodayPage() {
         />
       )}
 
-      {data.ready && total === 0 && doneToday.length === 0 && (
+      {data.ready && total === 0 && lowEnergy && doneToday.length === 0 && (
         <p className="rounded-2xl border border-dashed border-app px-4 py-6 text-center text-[14px] text-muted">
-          {t(lowEnergy ? 'today.emptyLowEnergy' : 'today.emptyAll')}
+          {t('today.emptyLowEnergy')}
         </p>
       )}
 

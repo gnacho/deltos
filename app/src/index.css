@@ -333,6 +333,46 @@ section[data-col].col-target header h2 {
   }
 }
 
+/* Nada pendiente en Hoy: sale el sol. Sin animación queda el dibujo final. */
+@keyframes all-done-rise {
+  from {
+    transform: translateY(85px);
+  }
+}
+@keyframes all-done-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@keyframes all-done-sway {
+  50% {
+    transform: rotate(8deg);
+  }
+}
+.all-done-sun {
+  animation: all-done-rise 0.9s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+}
+.all-done-rays {
+  transform-origin: 120px 78px;
+  animation: all-done-sway 6s ease-in-out 1s 3;
+}
+.all-done-flag {
+  transform-origin: 184px 122px;
+  animation: all-done-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.55s backwards;
+}
+.all-done-spark {
+  animation: all-done-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+html.reduce-motion .all-done * {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .all-done * {
+    animation: none !important;
+  }
+}
+
 /* Safe-area para bottom-nav en móvil con notch/home indicator */
 .bottom-nav {
   padding-bottom: env(safe-area-inset-bottom);

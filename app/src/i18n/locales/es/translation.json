@@ -833,7 +833,12 @@
     "completeAria": "Completar tarea {{title}}",
     "completeError": "No se pudo completar «{{title}}»",
     "openAria": "Abrir tarea {{title}}",
-    "emptyAll": "Nada pendiente ni completado hoy.",
+    "allDone": {
+      "title": "¡Enhorabuena!",
+      "done_one": "Hoy has terminado {{count}} tarea y no queda nada pendiente.",
+      "done_other": "Hoy has terminado {{count}} tareas y no queda nada pendiente.",
+      "free": "No hay nada pendiente para hoy. El día es tuyo."
+    },
     "groups": {
       "overdue": "De días anteriores",
       "dueToday": "Para hoy",

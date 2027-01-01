@@ -815,7 +815,11 @@
     "completeAria": "Selesaikan tugas {{title}}",
     "completeError": "Tidak bisa menyelesaikan “{{title}}”",
     "openAria": "Buka tugas {{title}}",
-    "emptyAll": "Tidak ada tugas tertunda atau selesai hari ini.",
+    "allDone": {
+      "title": "Selamat!",
+      "done_other": "{{count}} tugas selesai hari ini, tidak ada lagi yang tersisa.",
+      "free": "Tidak ada lagi tugas untuk hari ini. Nikmati harimu."
+    },
     "groups": {
       "overdue": "Dari hari sebelumnya",
       "dueToday": "Untuk hari ini",

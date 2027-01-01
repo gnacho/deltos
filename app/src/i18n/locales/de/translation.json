@@ -833,7 +833,12 @@
     "completeAria": "Aufgabe {{title}} erledigen",
     "completeError": "„{{title}}“ konnte nicht als erledigt markiert werden",
     "openAria": "Aufgabe {{title}} öffnen",
-    "emptyAll": "Heute ist nichts offen und nichts erledigt.",
+    "allDone": {
+      "title": "Gut gemacht!",
+      "done_one": "Heute {{count}} Aufgabe erledigt, und nichts ist mehr offen.",
+      "done_other": "Heute {{count}} Aufgaben erledigt, und nichts ist mehr offen.",
+      "free": "Für heute ist nichts mehr offen. Der Tag gehört dir."
+    },
     "groups": {
       "overdue": "Von früheren Tagen",
       "dueToday": "Für heute",

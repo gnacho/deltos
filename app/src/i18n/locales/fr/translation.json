@@ -833,7 +833,12 @@
     "completeAria": "Terminer la tâche {{title}}",
     "completeError": "Impossible de terminer « {{title}} »",
     "openAria": "Ouvrir la tâche {{title}}",
-    "emptyAll": "Rien en attente, rien de terminé aujourd’hui.",
+    "allDone": {
+      "title": "Bravo !",
+      "done_one": "{{count}} tâche terminée aujourd’hui, et plus rien à faire.",
+      "done_other": "{{count}} tâches terminées aujourd’hui, et plus rien à faire.",
+      "free": "Plus rien à faire aujourd’hui. La journée est à toi."
+    },
     "groups": {
       "overdue": "Des jours précédents",
       "dueToday": "Pour aujourd’hui",

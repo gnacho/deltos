@@ -815,7 +815,11 @@
     "completeAria": "完成任务“{{title}}”",
     "completeError": "无法完成“{{title}}”",
     "openAria": "打开任务“{{title}}”",
-    "emptyAll": "今天没有待办，也没有已完成的任务。",
+    "allDone": {
+      "title": "恭喜！",
+      "done_other": "今天完成了 {{count}} 个任务，没有待办了。",
+      "free": "今天没有待办了，好好享受这一天吧。"
+    },
     "groups": {
       "overdue": "前几天的",
       "dueToday": "今天要做",

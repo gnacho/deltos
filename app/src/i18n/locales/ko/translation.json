@@ -815,7 +815,11 @@
     "completeAria": "{{title}} 작업 완료",
     "completeError": "“{{title}}” 작업을 완료하지 못했어요",
     "openAria": "{{title}} 작업 열기",
-    "emptyAll": "오늘은 남은 작업도 완료한 작업도 없어요.",
+    "allDone": {
+      "title": "축하해요!",
+      "done_other": "오늘 할 일 {{count}}개를 끝냈고, 남은 일이 없어요.",
+      "free": "오늘 남은 일이 없어요. 편안한 하루 보내세요."
+    },
     "groups": {
       "overdue": "이전 날짜",
       "dueToday": "오늘 할 일",

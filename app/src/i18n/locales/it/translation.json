@@ -833,7 +833,12 @@
     "completeAria": "Completa attività {{title}}",
     "completeError": "Non è stato possibile completare «{{title}}»",
     "openAria": "Apri attività {{title}}",
-    "emptyAll": "Niente da fare e niente di completato oggi.",
+    "allDone": {
+      "title": "Complimenti!",
+      "done_one": "{{count}} attività completata oggi e più niente da fare.",
+      "done_other": "{{count}} attività completate oggi e più niente da fare.",
+      "free": "Niente da fare per oggi. La giornata è tua."
+    },
     "groups": {
       "overdue": "Dei giorni scorsi",
       "dueToday": "Per oggi",
