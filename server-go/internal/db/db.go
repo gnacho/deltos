@@ -721,9 +721,10 @@ func (d *DB) HourlyMaintenance(label, uploadsDir string) {
 	purge("DELETE FROM login_attempts WHERE locked_until > 0 AND locked_until < ?", oneHourAgo)
 }
 
-// purgeTrash deletes the rows of table trashed before cutoff, then their
-// attachment files. The names are read in the same transaction as the delete,
-// so a row restored meanwhile keeps its files.
+// purgeTrash deletes the rows of table trashed before cutoff and their
+// attachment files. A file that cannot be removed keeps its attachment and its
+// parent row, so the next run tries again; a file another attachment still uses
+// stays on disk. All in one transaction: nothing is restored halfway.
 func (d *DB) purgeTrash(table, attachments, fk, uploadsDir string, cutoff int64) (int64, error) {
 	tx, err := d.Begin()
 	if err != nil {
@@ -731,35 +732,48 @@ func (d *DB) purgeTrash(table, attachments, fk, uploadsDir string, cutoff int64)
 	}
 	defer func() { _ = tx.Rollback() }()
 	const expired = "deleted_at IS NOT NULL AND deleted_at < ?"
-	rows, err := tx.Query("SELECT stored_name FROM "+attachments+" WHERE "+fk+
+	rows, err := tx.Query("SELECT id, stored_name FROM "+attachments+" WHERE "+fk+
 		" IN (SELECT id FROM "+table+" WHERE "+expired+")", cutoff)
 	if err != nil {
 		return 0, err
 	}
-	var files []string
+	var files [][2]string // attachment id, stored name
 	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
+		var f [2]string
+		if err := rows.Scan(&f[0], &f[1]); err != nil {
 			_ = rows.Close()
 			return 0, err
 		}
-		files = append(files, name)
+		files = append(files, f)
 	}
 	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return 0, err
 	}
-	res, err := tx.Exec("DELETE FROM "+table+" WHERE "+expired, cutoff)
+	for _, f := range files {
+		var uses int
+		if err := tx.QueryRow(`SELECT (SELECT COUNT(*) FROM attachments WHERE stored_name = ?1)
+			+ (SELECT COUNT(*) FROM expense_attachments WHERE stored_name = ?1)
+			+ (SELECT COUNT(*) FROM decision_attachments WHERE stored_name = ?1)`, f[1]).Scan(&uses); err != nil {
+			return 0, err
+		}
+		if uses == 1 {
+			if err := os.Remove(filepath.Join(uploadsDir, filepath.Base(f[1]))); err != nil && !os.IsNotExist(err) {
+				log.Warn("maintenance_file_remove_failed", "table", table, "error", err.Error())
+				continue
+			}
+		}
+		if _, err := tx.Exec("DELETE FROM "+attachments+" WHERE id = ?", f[0]); err != nil {
+			return 0, err
+		}
+	}
+	res, err := tx.Exec("DELETE FROM "+table+" WHERE "+expired+
+		" AND NOT EXISTS (SELECT 1 FROM "+attachments+" a WHERE a."+fk+" = "+table+".id)", cutoff)
 	if err != nil {
 		return 0, err
 	}
 	if err := tx.Commit(); err != nil {
 		return 0, err
-	}
-	for _, name := range files {
-		if err := os.Remove(filepath.Join(uploadsDir, filepath.Base(name))); err != nil && !os.IsNotExist(err) {
-			log.Warn("maintenance_file_remove_failed", "table", table, "error", err.Error())
-		}
 	}
 	n, _ := res.RowsAffected()
 	return n, nil
