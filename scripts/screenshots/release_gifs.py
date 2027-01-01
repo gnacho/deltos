@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Record the GIFs of the 2.9.0 release notes against an empty instance.
+"""Record the GIFs of the 2.10.0 release notes against an empty instance.
 
 Needs Playwright for Python and ffmpeg. Use a throwaway instance with the same
-environment as run.sh, and a fresh DATA_DIR: the script creates its own tasks.
+environment as run.sh, and a fresh DATA_DIR: the script creates its own tasks and
+backdates some of them straight in its database.
 
 Usage:
-    release_gifs.py --base http://127.0.0.1:3998 --out docs/releases/2.9.0
+    release_gifs.py --base http://127.0.0.1:3998 --db DATA_DIR/app.db --out docs/releases/2.10.0
 """
 
 import argparse
 import datetime as dt
+import sqlite3
 import subprocess
 import tempfile
 from pathlib import Path
@@ -76,7 +78,8 @@ class Recorder:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://127.0.0.1:3998")
-    ap.add_argument("--out", default="docs/releases/2.9.0")
+    ap.add_argument("--db", required=True, help="app.db of the throwaway instance")
+    ap.add_argument("--out", default="docs/releases/2.10.0")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -90,15 +93,29 @@ def main():
         headers = {"x-csrf-token": login.json()["csrfToken"]}
         req.put(args.base + "/api/auth/profile", data={"language": "en"}, headers=headers)
         home = req.post(args.base + "/api/projects", data={"name": "Home"}, headers=headers).json()["project"]["id"]
-        for task in (
-            {"title": "Plan the trip to Lisbon", "due_date": day(-4), "priority": "alta", "column": "encurso",
-             "subtasks": ["Find the passports", "Book the hotel", "Buy the train tickets"]},
-            {"title": "Call the dentist", "due_date": day(-3)},
-            {"title": "Return the parcel", "due_date": day(-2)},
-            {"title": "Water the plants", "due_date": day(0)},
-        ):
+
+        def add(**task):
             r = req.post(args.base + "/api/tasks", data={"project_id": home, **task}, headers=headers)
             assert r.status == 201, r.text()
+            return r.json()["task"]["id"]
+
+        def done(task_id):
+            r = req.post(f"{args.base}/api/tasks/{task_id}/move", data={"column": "hecho", "position": 0}, headers=headers)
+            assert r.ok, r.text()
+
+        # Weekly tasks, last done some days ago.
+        past = {}
+        for title, ago in (("Clean the bathroom", 7), ("Water the plants", 5), ("Take out the recycling", 3), ("Change the sheets", 1)):
+            weekly = {"freq": "weekly", "interval": 1, "weekdays": None, "mode": "due"}
+            past[add(title=title, due_date=day(-ago), recurrence=weekly)] = ago
+        for task_id in past:
+            done(task_id)
+        with sqlite3.connect(args.db, timeout=10) as db:
+            for task_id, ago in past.items():
+                db.execute("UPDATE tasks SET done_at = done_at - ? WHERE id = ?", (ago * 86400000, task_id))
+            # Completing late skips today, so the one that is due is set by hand.
+            db.execute("UPDATE tasks SET due_date = ? WHERE title = 'Clean the bathroom' AND done_at IS NULL", (day(0),))
+        db.close()
 
         page = ctx.new_page()
 
@@ -109,31 +126,29 @@ def main():
 
         button = lambda name, **k: page.get_by_role("button", name=name, **k)
 
+        page.goto(args.base + "/routines")
+        page.wait_for_timeout(1500)
+        rec = Recorder(page)
+        rec.hold(2)
+        rec.click(button("Complete task Clean the bathroom"), 2.6)
+        rec.save(out / "routines.gif")
+
+        add(title="Plan the trip to Lisbon", due_date=day(0), priority="alta", size="l")
+        add(title="Call the dentist", due_date=day(0), size="s")
         rec = today()
         rec.hold(1.5)
-        rec.click(page.get_by_role("checkbox", name="Find the passports"), 1.6)
-        rec.click(button("Close: Just one thing"), 1.6)
-        rec.click(button("Just one thing", exact=True), 1.8)
-        rec.save(out / "just-one-thing.gif")
+        rec.click(button("Another one"), 1.8)
+        rec.click(page.get_by_role("menuitem", name="A smaller one"), 2.4)
+        rec.save(out / "another-one.gif")
 
+        for task in req.get(args.base + "/api/bootstrap").json()["tasks"]:
+            if task["title"] == "Plan the trip to Lisbon":
+                done(task["id"])
         rec = today()
         rec.hold(1.5)
-        rec.click(button("Move all"), 1.4)
-        rec.click(page.get_by_role("menuitem", name="Tomorrow"), 2.2)
-        rec.click(button("Undo"), 1.8)
-        rec.save(out / "move-all.gif")
-
-        rec = today()
-        rec.hold(1)
-        page.keyboard.press("q")
-        page.wait_for_timeout(400)
-        rec.hold(1.2)
-        page.evaluate("t => navigator.clipboard.writeText(t)", "- Milk\n- Bread\n- [ ] Eggs\n- Coffee")
-        page.keyboard.press("Control+v")
-        page.wait_for_timeout(400)
-        rec.hold(1.8)
-        rec.click(button("Create 4 tasks"), 2.4)
-        rec.save(out / "paste-a-list.gif")
+        rec.click(button("Done", exact=True), 2.6)
+        rec.click(button("Undo"), 2)
+        rec.save(out / "undo.gif")
         browser.close()
 
 
