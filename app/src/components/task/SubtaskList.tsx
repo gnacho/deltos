@@ -5,7 +5,15 @@ import type { Subtask } from '@/data/types';
 import { useData } from '@/data/data-context';
 
 /** Bloque de subtareas de una tarea: añadir, marcar, editar inline, borrar. */
-export function SubtaskList({ taskId, subtasks }: { taskId: string; subtasks: Subtask[] }) {
+export function SubtaskList({
+  taskId,
+  subtasks,
+  autoFocus,
+}: {
+  taskId: string;
+  subtasks: Subtask[];
+  autoFocus?: boolean;
+}) {
   const { t } = useTranslation();
   const data = useData();
   const [text, setText] = useState('');
@@ -138,6 +146,7 @@ export function SubtaskList({ taskId, subtasks }: { taskId: string; subtasks: Su
       <div className="flex gap-2">
         <input
           type="text"
+          autoFocus={autoFocus}
           value={text}
           maxLength={200}
           placeholder={t('task.subtaskPlaceholder')}

@@ -1,3 +1,4 @@
+import { intlLocale } from '@/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
@@ -228,16 +229,16 @@ export function ExpenseSummary({ expenses }: { expenses: Expense[] }) {
           <button
             type="button"
             onClick={() => setMonth((m) => shiftMonth(m, -1))}
-            aria-label={monthLabel(shiftMonth(month, -1), i18n.language)}
+            aria-label={monthLabel(shiftMonth(month, -1), intlLocale())}
             className="w-9 h-9 rounded-lg text-muted hover:bg-surface2 flex items-center justify-center"
           >
             <ChevronLeft className="w-4.5 h-4.5" aria-hidden="true" />
           </button>
-          <p className="text-sm font-medium capitalize">{monthLabel(month, i18n.language)}</p>
+          <p className="text-sm font-medium capitalize">{monthLabel(month, intlLocale())}</p>
           <button
             type="button"
             onClick={() => setMonth((m) => shiftMonth(m, 1))}
-            aria-label={monthLabel(shiftMonth(month, 1), i18n.language)}
+            aria-label={monthLabel(shiftMonth(month, 1), intlLocale())}
             className="w-9 h-9 rounded-lg text-muted hover:bg-surface2 flex items-center justify-center"
           >
             <ChevronRight className="w-4.5 h-4.5" aria-hidden="true" />
@@ -304,7 +305,7 @@ export function ExpenseSummary({ expenses }: { expenses: Expense[] }) {
                   Number(s.key.slice(0, 4)),
                   Number(s.key.slice(5)) - 1,
                   1,
-                ).toLocaleDateString(i18n.language, { month: 'short' })}
+                ).toLocaleDateString(intlLocale(), { month: 'short' })}
               </span>
             </div>
           ))}

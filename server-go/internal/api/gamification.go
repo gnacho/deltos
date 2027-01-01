@@ -23,7 +23,6 @@ const (
 	chosenPoints  = 8
 	votePoints    = 1
 	antiFarmingMs = int64(23 * 60 * 60 * 1000)
-	dayMs         = int64(24 * 60 * 60 * 1000)
 )
 
 var priorityBonus = map[string]int{"alta": 5, "media": 2, "baja": 0}
@@ -209,22 +208,24 @@ func localDay(ms int64) string {
 	return time.UnixMilli(ms).In(time.Local).Format("2006-01-02")
 }
 
-// streakDays counts consecutive days with at least one active grant, ending
-// today or yesterday (if today has none yet).
+// streakDays counts active days walking back from today. Today without activity
+// is not a miss (the day is not over) and a single missed day is forgiven: it
+// does not add to the streak nor break it. Two missed days in a row end it.
 func streakDays(daysSet map[string]bool, nowMs int64) int {
-	cursor := localDay(nowMs)
-	if !daysSet[cursor] {
-		cursor = localDay(nowMs - dayMs)
-		if !daysSet[cursor] {
-			return 0
-		}
+	// Noon avoids skipping or repeating a day across DST changes.
+	t := time.UnixMilli(nowMs).In(time.Local)
+	cursor := time.Date(t.Year(), t.Month(), t.Day(), 12, 0, 0, 0, time.Local)
+	if !daysSet[localDay(cursor.UnixMilli())] {
+		cursor = cursor.AddDate(0, 0, -1)
 	}
 	streak := 0
-	t, _ := time.ParseInLocation("2006-01-02", cursor, time.Local)
-	cursorMs := t.UnixMilli()
-	for daysSet[localDay(cursorMs)] {
-		streak++
-		cursorMs -= dayMs
+	for missed := 0; missed < 2; cursor = cursor.AddDate(0, 0, -1) {
+		if daysSet[localDay(cursor.UnixMilli())] {
+			streak++
+			missed = 0
+		} else {
+			missed++
+		}
 	}
 	return streak
 }

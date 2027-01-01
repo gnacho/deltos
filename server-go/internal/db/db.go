@@ -211,6 +211,7 @@ func (d *DB) Migrate() error {
 		{"tasks", "archived_at", "ALTER TABLE tasks ADD COLUMN archived_at INTEGER"},
 		{"tasks", "recurrence_paused", "ALTER TABLE tasks ADD COLUMN recurrence_paused INTEGER DEFAULT 0"},
 		{"tasks", "short_id", "ALTER TABLE tasks ADD COLUMN short_id TEXT"},
+		{"tasks", "size", "ALTER TABLE tasks ADD COLUMN size TEXT"},
 	} {
 		if !contains(taskCols, c.column) {
 			if _, err := d.Exec(c.ddl); err != nil {

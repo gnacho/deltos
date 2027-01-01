@@ -57,8 +57,13 @@
             document.documentElement.style.fontSize = '13.5px';
             document.documentElement.dataset.density = 'compact';
           }
-          if (localStorage.getItem('deltos-reduce-motion') === '1')
+          if (
+            localStorage.getItem('deltos-reduce-motion') === '1' ||
+            localStorage.getItem('deltos-calm') === '1'
+          )
             document.documentElement.classList.add('reduce-motion');
+          if (localStorage.getItem('deltos-legible-font') === '1')
+            document.documentElement.classList.add('legible-font');
         } catch (e) {}
       })();
     </script>

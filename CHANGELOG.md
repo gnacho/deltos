@@ -5,6 +5,48 @@ All notable changes to Deltos are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Today suggests just one thing.** One task, the reason it was picked, and
+  buttons to finish it, start a 15 minute timer, leave it for another day or see
+  another one. The rules are fixed and visible in the reason: no AI, no score.
+  Tasks can be moved to tomorrow, the weekend or next week in two taps, with
+  undo. The view now shows your tasks and unassigned ones, with a switch to see
+  everyone's (#411).
+- **Calm mode and an easy-to-read font**, both per device in Settings. Calm mode
+  hides points and streaks and turns off animations and confetti. The font is
+  Atkinson Hyperlegible Next, served by the app itself (#413).
+- **Quick capture**: press Q or the lightning button, type, Enter. It goes to the
+  inbox and the field is ready for the next one. A line that could not be saved
+  stays on screen with a retry (#415).
+- **Quiet hours in Settings.** The server already honoured them, but nothing in
+  the UI could set them (#416).
+- **Task size and low-energy filter.** Small, medium or large, optional. Today
+  can show small tasks only (#417).
+- **13 more languages**: German, French, Italian, Portuguese, Turkish, Russian,
+  Indonesian, Vietnamese, Chinese, Japanese, Korean, Hindi and Bengali, in the
+  app and in push notifications. Each one loads on demand. Typing dates in plain
+  language still works in Spanish and English only. CI now checks keys,
+  variables and plural forms in every language (#418).
+- Today is now reachable from the tablet rail and the mobile bar.
+
+### Changed
+
+- **A date in the past is no longer an error.** It shows the date in a neutral
+  colour instead of a red "Overdue", and a task that keeps moving offers to split
+  it into steps right there instead of counting failures (#412).
+- **Streaks forgive one missed day.** Two in a row still end them (#417).
+- Bringing a date forward no longer counts as postponing (#412).
+
+### Fixed
+
+- **Confetti, drag and page transitions ignored the Animations switch** and only
+  looked at the system setting (#414).
+- Six labels showed their internal key instead of a text, among them "Move to"
+  in the card menu and "Remove" in the expense detail (#418).
+
 ## [2.8.12] - 2026-12-26
 
 ### Security

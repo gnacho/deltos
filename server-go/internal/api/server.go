@@ -450,7 +450,7 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	if v, ok := body["language"]; ok {
 		s, isStr := v.(string)
-		if !isStr || (s != "auto" && s != "es" && s != "en") {
+		if !isStr || (s != "auto" && !push.IsSupportedLang(s)) {
 			issues = append(issues, issue{Path: []string{"language"}, Message: "invalid language"})
 		} else {
 			updates["language"] = s
@@ -593,7 +593,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	if language == "" {
 		language = "auto"
 	}
-	if language != "auto" && language != "es" && language != "en" {
+	if language != "auto" && !push.IsSupportedLang(language) {
 		issues = append(issues, issue{Path: []string{"language"}, Message: "invalid language"})
 	}
 	if len(issues) > 0 {

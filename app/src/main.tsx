@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@/i18n';
+import { i18nReady } from '@/i18n';
 import '@/index.css';
 import { applyBootPreferences } from '@/theme/preferences';
 import App from '@/App';
@@ -15,8 +15,13 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Un fallo cargando el idioma no puede dejar la app en blanco: sigue en inglés.
+void i18nReady
+  .catch(() => {})
+  .then(() => {
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  });

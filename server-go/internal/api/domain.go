@@ -15,6 +15,7 @@ import (
 	"github.com/gnacho/deltos/server-go/internal/errors"
 	"github.com/gnacho/deltos/server-go/internal/ids"
 	"github.com/gnacho/deltos/server-go/internal/keyset"
+	"github.com/gnacho/deltos/server-go/internal/push"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -888,7 +889,7 @@ func (s *Server) handleUserLanguage(w http.ResponseWriter, r *http.Request) {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
 		return
 	}
-	if body.Language != "auto" && body.Language != "es" && body.Language != "en" {
+	if body.Language != "auto" && !push.IsSupportedLang(body.Language) {
 		validationFailed(w, []issue{{Path: []string{"language"}, Message: "invalid language"}})
 		return
 	}

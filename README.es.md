@@ -68,6 +68,10 @@ en vivo. Hace menos que Trello o Jira, y para nosotros esa era la idea.
 
 - **Kanban compartido**: columnas Nuevo / En curso / Hecho con arrastrar y
   soltar, en vivo entre sesiones vía SSE (sin recargar, sin polling).
+- **Hoy, de una en una**: una sola sugerencia con su motivo, "hoy no" en dos
+  toques, filtro de poca energía y temporizador de foco opcional.
+- **Tranquila cuando quieres**: modo calma sin puntos ni animaciones, fuente
+  de lectura fácil, horas de silencio y captura rápida de una línea.
 - **Notificaciones push**: Web Push (VAPID) cuando alguien crea, mueve,
   comenta o te asigna una tarjeta, incluso con la app cerrada. Dormido en
   HTTP plano; se activa solo cuando la app se sirve por HTTPS.
@@ -84,7 +88,7 @@ en vivo. Hace menos que Trello o Jira, y para nosotros esa era la idea.
 - **Puntos y recompensas**: completar una tarea da puntos. Karma semanal,
   rachas y un catálogo de recompensas reales que definís vosotros. Si lo
   ignoras, el tablero funciona exactamente igual.
-- **Multiusuario**: roles admin/usuario, idioma por usuario (ES/EN),
+- **Multiusuario**: roles admin/usuario, idioma por usuario (15 a elegir),
   contraseñas bcrypt, login con rate-limit y registro de auditoría.
 - **PWA instalable**: tema claro/oscuro siguiendo al sistema, service
   worker offline y "comprobar actualizaciones" contra GitHub releases desde

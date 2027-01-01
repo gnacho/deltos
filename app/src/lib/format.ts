@@ -1,6 +1,6 @@
-/** Tamaño de archivo legible (formato es-ES/en-US según idioma). */
+/** Tamaño de archivo legible (formato según idioma). */
 export function fmtSize(bytes: number, lang: string): string {
-  const locale = lang.toLowerCase().startsWith('en') ? 'en-US' : 'es-ES';
+  const locale = `${lang}-u-nu-latn`;
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) {
     const kb = bytes / 1024;
@@ -12,5 +12,5 @@ export function fmtSize(bytes: number, lang: string): string {
 
 /** Importe en céntimos → moneda local (EUR). */
 export function fmtMoney(cents: number, locale = 'es'): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(cents / 100);
+  return new Intl.NumberFormat(`${locale}-u-nu-latn`, { style: 'currency', currency: 'EUR' }).format(cents / 100);
 }

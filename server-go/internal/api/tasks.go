@@ -49,6 +49,10 @@ func (s *Server) registerTaskRoutes(r *rtr) {
 }
 
 var validColumns = map[string]bool{"nuevo": true, "encurso": true, "hecho": true}
+
+// validSizes is the optional effort hint (S/M/L).
+var validSizes = map[string]bool{"s": true, "m": true, "l": true}
+
 var validPriorities = map[string]bool{"alta": true, "media": true, "baja": true}
 
 // parseRecurrenceField validates + normalizes a recurrence body value.
@@ -99,6 +103,7 @@ type taskCreateBody struct {
 	Description string          `json:"description"`
 	Column      string          `json:"column"`
 	Priority    *string         `json:"priority"`
+	Size        *string         `json:"size"`
 	DueDate     *string         `json:"due_date"`
 	AssigneeID  *string         `json:"assignee_id"`
 	Labels      []string        `json:"labels"`
@@ -132,6 +137,9 @@ func (s *Server) handleTaskCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.Priority != nil && !validPriorities[*body.Priority] {
 		issues = append(issues, issue{Path: []string{"priority"}, Message: "invalid priority"})
+	}
+	if body.Size != nil && !validSizes[*body.Size] {
+		issues = append(issues, issue{Path: []string{"size"}, Message: "invalid size"})
 	}
 	if body.DueDate != nil && !validDate(*body.DueDate) {
 		issues = append(issues, issue{Path: []string{"due_date"}, Message: "usa YYYY-MM-DD"})
@@ -202,11 +210,11 @@ func (s *Server) handleTaskCreate(w http.ResponseWriter, r *http.Request) {
 		doneAt = now
 	}
 	if _, err := tx.Exec(
-		`INSERT INTO tasks (id, project_id, title, description, "column", position, priority, due_date, assignee_id, created_by, created_at, updated_at, recurrence, recurrence_group_id, done_at, short_id)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO tasks (id, project_id, title, description, "column", position, priority, due_date, assignee_id, created_by, created_at, updated_at, recurrence, recurrence_group_id, done_at, short_id, size)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, body.ProjectID, body.Title, body.Description, body.Column, pos,
 		body.Priority, body.DueDate, body.AssigneeID, user.ID, now, now,
-		recStr, recGroup, doneAt, shortID); err != nil {
+		recStr, recGroup, doneAt, shortID, body.Size); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
 		return
@@ -246,6 +254,7 @@ type taskPatchBody struct {
 	Title       *string         `json:"title"`
 	Description *string         `json:"description"`
 	Priority    json.RawMessage `json:"priority"`
+	Size        json.RawMessage `json:"size"`
 	DueDate     json.RawMessage `json:"due_date"`
 	AssigneeID  json.RawMessage `json:"assignee_id"`
 	Labels      *[]string       `json:"labels"`
@@ -288,6 +297,7 @@ func (s *Server) handleTaskPatch(w http.ResponseWriter, r *http.Request) {
 		issues = append(issues, issue{Path: []string{"labels"}, Message: "too many labels"})
 	}
 	priorityVal, prioritySet := decodeOptionalString(body.Priority, &issues, "priority", validPriorities)
+	sizeVal, sizeSet := decodeOptionalString(body.Size, &issues, "size", validSizes)
 	dueVal, dueSet := decodeOptionalDate(body.DueDate, &issues, "due_date")
 	assigneeVal, assigneeSet := decodeOptionalNullableString(body.AssigneeID, &issues, "assignee_id")
 	if len(issues) > 0 {
@@ -364,6 +374,14 @@ func (s *Server) handleTaskPatch(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		addEvent(tx, task.ID, user.ID, "priority", map[string]any{"from": nstr(task.Priority), "to": priorityVal})
+	}
+	// size is a private effort hint: no activity event.
+	if sizeSet && !strPtrEq(sizeVal, task.Size) {
+		if _, err := tx.Exec("UPDATE tasks SET size = ? WHERE id = ?", nullableStr(sizeVal), task.ID); err != nil {
+			_ = tx.Rollback()
+			internalErr(w)
+			return
+		}
 	}
 	if dueSet && !strPtrEq(dueVal, task.DueDate) {
 		if _, err := tx.Exec("UPDATE tasks SET due_date = ? WHERE id = ?", nullableStr(dueVal), task.ID); err != nil {

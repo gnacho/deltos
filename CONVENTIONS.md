@@ -210,11 +210,16 @@ the existing Tailwind tokens. There is no full migration to variables.
 - **Prepaint mirror**: the inline script in `index.html` applies theme, accent
   and density from localStorage BEFORE the first paint (no flash). It is a
   MIRROR of `accents.ts`/`ThemeProvider.tsx` (same keys `deltos-theme`,
-  `deltos-accent`, `deltos-density`, same accent table): if one part changes,
+  `deltos-accent`, `deltos-density`, `deltos-calm`, `deltos-legible-font`, same
+  accent table): if one part changes,
   change the other. The `<meta>` `theme-color` stays in sync with the
   effective theme.
-- **i18n**: flat ES/EN dictionaries (`src/i18n/locales/*/translation.json`)
-  with react-i18next; auto = `navigator.language`, override per user profile.
+- **i18n**: one dictionary per language (`src/i18n/locales/*/translation.json`)
+  with react-i18next; auto = `navigator.languages`, override per user profile.
+  The list lives in `src/i18n/languages.ts`; English is bundled as fallback and
+  the rest load on demand. A new language also needs its block in
+  `server-go/internal/push/catalog.json`. `npm run check:locales` (CI) checks
+  keys, variables and plural forms. Dates and numbers go through `Intl`.
   Never literals in JSX. **API errors by code**: the `errors` namespace covers
   the whole §1 catalogue; the UI resolves `errors.<code>`
   (`src/lib/errors.ts#apiErrorText`) and falls back to the server `message`
@@ -223,7 +228,8 @@ the existing Tailwind tokens. There is no full migration to variables.
 - **Visible focus** global: `:focus-visible { outline: 2px solid
   rgb(var(--accent-rgb)) }`; do not remove. No flashy animations
   (color/background transitions ≤ .45s) and `prefers-reduced-motion` respected
-  (media query + Settings switch).
+  (media query + Settings switch). JS-driven motion asks
+  `prefersReducedMotion()` (`src/lib/motion.ts`), never `matchMedia` directly.
 - **Accessible modals**: overlay closes on outside click, `Escape` closes,
   focus trapped, `role="dialog"`. **iOS safe-area**
   (`env(safe-area-inset-bottom)`) in the bottom-nav.

@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { DragEvent, RefObject } from 'react';
-
-const reducedMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+import { prefersReducedMotion } from '@/lib/motion';
 
 /**
  * DnD de tablero kanban (escritorio) compartido por tareas y gastos.
@@ -44,7 +43,7 @@ export function useKanbanDnD<Col extends string>({
     flipRects.current = null;
     const landed = movedId.current;
     movedId.current = null;
-    if (reducedMotionMQ.matches || !boardRef.current) return;
+    if (prefersReducedMotion() || !boardRef.current) return;
     boardRef.current.querySelectorAll<HTMLElement>('[data-task]').forEach((el) => {
       if (el.dataset.task === landed) return;
       const old = before.get(el.dataset.task ?? '');
@@ -102,7 +101,7 @@ export function useKanbanDnD<Col extends string>({
     const clone = dragClone.current;
     if (clone) {
       dragClone.current = null;
-      if (dropped.current || reducedMotionMQ.matches || !dragOrigin.current) {
+      if (dropped.current || prefersReducedMotion() || !dragOrigin.current) {
         clone.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
         clone.style.opacity = '0';
         clone.style.transform += ' scale(0.9)';
@@ -224,7 +223,7 @@ export function useKanbanDnD<Col extends string>({
     movedId.current = id;
     cleanupDrag();
     /* FLIP: capturar posiciones ahora, con el layout previo a la mutación */
-    if (!reducedMotionMQ.matches && boardRef.current) {
+    if (!prefersReducedMotion() && boardRef.current) {
       const map = new Map<string, DOMRect>();
       boardRef.current.querySelectorAll<HTMLElement>('[data-task]').forEach((el) => {
         map.set(el.dataset.task ?? '', el.getBoundingClientRect());

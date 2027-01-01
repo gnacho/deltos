@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LanguageSelect, type LanguageValue } from '../components/LanguageSelect';
+import type { Language } from '@/i18n/languages';
+import { intlLocale } from '@/i18n';
+import { LanguageSelect } from '../components/LanguageSelect';
 import {
   Archive,
   ChevronDown,
@@ -209,7 +211,7 @@ function DemoToggle() {
 
 /* ---------- 3. Panel de respaldos ---------- */
 function BackupsPanel({ expanded }: { expanded: boolean }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<ServerSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
@@ -268,7 +270,7 @@ function BackupsPanel({ expanded }: { expanded: boolean }) {
 
   if (!expanded || !settings) return null;
 
-  const locale = i18n.language === 'auto' ? navigator.language : i18n.language;
+  const locale = intlLocale();
 
   return (
     <div className="w-full mt-4 pt-4 border-t border-app">
@@ -525,7 +527,7 @@ function UsersPanel() {
                 </p>
               </div>
               <LanguageSelect
-                value={(u.language ?? 'auto') as LanguageValue}
+                value={(u.language ?? 'auto') as Language}
                 onChange={(l) => void changeLanguage(u.id, l)}
                 ariaLabel={t('settings.users.language')}
                 buttonClassName={selectCls}
@@ -636,7 +638,7 @@ function UsersPanel() {
               placeholder={t('settings.users.password')}
               className="h-10 rounded-lg border border-app bg-surface px-3 text-[14px] outline-none focus:border-brand"
             />
-            <LanguageSelect value={language as LanguageValue} onChange={setLanguage} buttonClassName={selectCls} />
+            <LanguageSelect value={language as Language} onChange={setLanguage} buttonClassName={selectCls} />
             <select value={role} onChange={(e) => setRole(e.target.value as 'user' | 'admin')} className={selectCls}>
               <option value="user">{t('settings.users.roleUser')}</option>
               <option value="admin">{t('settings.users.roleAdmin')}</option>

@@ -66,6 +66,10 @@ Trello or Jira, and for us that was the point.
 
 - **Shared kanban**: New / In progress / Done columns with drag & drop, live
   between sessions over SSE (no refresh, no polling).
+- **Today, one thing at a time**: a single suggestion with the reason behind
+  it, "not today" in two taps, a low-energy filter and an optional focus timer.
+- **Quiet when you want it**: calm mode without points or animations, an
+  easy-to-read font, quiet hours for alerts and one-line quick capture.
 - **Push notifications**: Web Push (VAPID) when someone creates, moves,
   comments on or assigns you a card, even with the app closed. Dormant on
   plain HTTP; turns itself on once the app is served over HTTPS.
@@ -82,7 +86,7 @@ Trello or Jira, and for us that was the point.
 - **Points and rewards**: completing a task earns points. A weekly karma
   board, streaks and a catalog of real-life rewards you define yourselves.
   Ignore it and the board works exactly the same.
-- **Multiuser**: admin/user roles, per-user language (ES/EN), bcrypt
+- **Multiuser**: admin/user roles, per-user language (15 to choose from), bcrypt
   passwords, rate-limited login, audit trail.
 - **Installable PWA**: light/dark theme following the system, offline
   service worker, "check for updates" against GitHub releases from Settings.

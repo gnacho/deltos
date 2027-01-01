@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { LanguageSelect, type LanguageValue } from '../components/LanguageSelect';
+import { LanguageSelect } from '../components/LanguageSelect';
 import {
   User,
   Sun,
@@ -25,7 +25,7 @@ import {
   ShieldCheck,
   Mail,
   Trash2,
-  Flame,
+  ListTree,
 } from 'lucide-react';
 import { z } from 'zod';
 import { apiFetch, apiPost, apiPut, dispatchUnauthorized, ApiError } from '@/data/api-client';
@@ -37,7 +37,7 @@ import { colorOf, PROJECT_COLORS } from '@/lib/colors';
 import { useTheme } from '@/theme/theme-context';
 import type { ThemeMode } from '@/theme/theme-context';
 import { ACCENT_IDS, ACCENTS } from '@/theme/accents';
-import { applyUserLanguage } from '@/i18n';
+import { applyUserLanguage, intlLocale } from '@/i18n';
 import { Avatar } from '@/components/Avatar';
 import { LogoMark } from '@/components/Logo';
 import { CheckToggle } from '@/components/CheckToggle';
@@ -283,7 +283,7 @@ function MiPerfilCard() {
 
           {/* Idioma — icono en móvil, select completo en desktop */}
           <LanguageSelect
-            value={(user.language ?? 'auto') as LanguageValue}
+            value={(user.language ?? 'auto') as Language}
             onChange={(l) => void changeLanguage(l)}
             ariaLabel={t('settings.language')}
           />
@@ -440,7 +440,89 @@ function NotificationsInline() {
               ))}
             </div>
           )}
+          {estado.suscrito && <QuietHours />}
         </>
+      )}
+    </div>
+  );
+}
+
+interface QuietWindow {
+  start: number | null;
+  end: number | null;
+}
+
+/** Horas de silencio (#416): el servidor ya las respetaba, faltaba elegirlas. */
+function QuietHours() {
+  const { t } = useTranslation();
+  const [win, setWin] = useState<QuietWindow | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiFetch<QuietWindow>('/api/push/quiet-hours')
+      .then(setWin)
+      .catch(() => setWin(null));
+  }, []);
+
+  if (!win) return null;
+  const on = win.start !== null && win.end !== null;
+
+  const save = async (next: QuietWindow) => {
+    const before = win;
+    setError(null);
+    setWin(next);
+    try {
+      // La zona horaria es la de este dispositivo, no la del servidor.
+      await apiPut('/api/push/quiet-hours', {
+        ...next,
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+    } catch (err) {
+      setWin(before);
+      setError(apiErrorText(err, t('settings.profileError')));
+    }
+  };
+
+  const hourLabel = (h: number) =>
+    new Date(2026, 0, 1, h).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' });
+
+  const hourSelect = (field: 'start' | 'end', label: string) => (
+    <label className="inline-flex items-center gap-2 text-[13px] text-muted">
+      {label}
+      <select
+        value={win[field] ?? 0}
+        onChange={(e) => void save({ ...win, [field]: Number(e.target.value) })}
+        className="h-9 rounded-lg border border-app bg-elevated px-2 text-[13px] text-text-primary outline-none focus:border-brand"
+      >
+        {Array.from({ length: 24 }, (_, h) => (
+          <option key={h} value={h} disabled={h === win[field === 'start' ? 'end' : 'start']}>
+            {hourLabel(h)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  return (
+    <div className="space-y-2 border-t border-app pt-3">
+      <CheckToggle
+        checked={on}
+        onChange={(v) => void save(v ? { start: 22, end: 8 } : { start: null, end: null })}
+        label={t('settings.quietHours')}
+        variant="switch"
+        size="sm"
+      />
+      <p className="text-[13px] text-faint">{t('settings.quietHoursHint')}</p>
+      {on && (
+        <div className="flex flex-wrap gap-4">
+          {hourSelect('start', t('settings.quietFrom'))}
+          {hourSelect('end', t('settings.quietTo'))}
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-[13px] font-medium text-rose-600 dark:text-rose-400">
+          {error}
+        </p>
       )}
     </div>
   );
@@ -531,7 +613,18 @@ function AccentSwatches() {
 
 function AppearanceCard() {
   const { t } = useTranslation();
-  const { mode, setMode, density, setDensity, reduceMotion, setReduceMotion } = useTheme();
+  const {
+    mode,
+    setMode,
+    density,
+    setDensity,
+    reduceMotion,
+    setReduceMotion,
+    calm,
+    setCalm,
+    legibleFont,
+    setLegibleFont,
+  } = useTheme();
   const opts: { m: ThemeMode; icon: typeof Sun; label: string }[] = [
     { m: 'auto', icon: Monitor, label: t('settings.themeAuto') },
     { m: 'light', icon: Sun, label: t('settings.themeLight') },
@@ -576,10 +669,11 @@ function AppearanceCard() {
           {/* Acento y Animaciones en línea */}
           <div>
             <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-faint">{t('settings.accent.title')}</p>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <AccentSwatches />
               <CheckToggle
-                checked={!reduceMotion}
+                checked={!reduceMotion && !calm}
+                disabled={calm}
                 onChange={(v) => setReduceMotion(!v)}
                 label={t('settings.reduceMotion')}
                 variant="switch"
@@ -608,6 +702,22 @@ function AppearanceCard() {
               ))}
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 border-t border-app pt-4 md:grid-cols-2 md:gap-6">
+        <div>
+          <CheckToggle checked={calm} onChange={setCalm} label={t('settings.calm')} variant="switch" />
+          <p className="mt-1 text-[13px] text-faint">{t('settings.calmHint')}</p>
+        </div>
+        <div>
+          <CheckToggle
+            checked={legibleFont}
+            onChange={setLegibleFont}
+            label={t('settings.legibleFont')}
+            variant="switch"
+          />
+          <p className="mt-1 text-[13px] text-faint">{t('settings.legibleFontHint')}</p>
         </div>
       </div>
     </Card>
@@ -978,7 +1088,7 @@ function AboutCard({ installState, install }: { installState?: string; install?:
               className="inline-flex items-center gap-2 rounded-lg border border-app bg-surface px-3 py-1.5 text-[12px] font-medium text-muted transition-colors hover:bg-surface2 hover:text-text"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              {t('settings.install.title')}
+              {t('settings.install')}
             </button>
           </div>
         )}
@@ -1009,7 +1119,7 @@ function AntiSlipCard() {
 
   return (
     <Card>
-      <Heading icon={Flame} title={t('settings.antiSlipTitle')}>
+      <Heading icon={ListTree} title={t('settings.antiSlipTitle')}>
         {t('settings.antiSlipTitle')}
       </Heading>
       <div className="flex flex-wrap items-center justify-between gap-3">

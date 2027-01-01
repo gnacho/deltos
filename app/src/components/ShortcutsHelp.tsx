@@ -28,6 +28,7 @@ export function ShortcutsHelp({ onClose }: { onClose: () => void }) {
 
   const rows: Array<[string, string[]]> = [
     [t('shortcuts.newTask'), ['N']],
+    [t('shortcuts.capture'), ['Q']],
     [t('shortcuts.openTask'), ['Enter']],
     [t('shortcuts.editTask'), ['E']],
     [t('shortcuts.navigate'), ['←', '↑', '↓', '→']],

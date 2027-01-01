@@ -43,6 +43,7 @@ export function DetailsTab({ detail, onClose }: { detail: TaskDetail; onClose: (
     due_date: task.due_date,
     recurrence,
     labelIds: task.labels.map((l) => l.id),
+    size: task.size,
   };
 
   const onFieldsChange = (p: Partial<TaskFieldsValue>) => {
