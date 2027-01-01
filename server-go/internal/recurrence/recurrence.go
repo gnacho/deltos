@@ -152,14 +152,20 @@ func NextOccurrence(from string, rec *Recurrence) string {
 		return addMonths(from, rec.Interval)
 	case "weekly":
 		if len(rec.Weekdays) > 0 {
-			d := addDays(from, 1)
-			for i := 0; i < 14; i++ {
+			// Weeks start on Monday. The remaining days of this week come
+			// first, then the first chosen day `interval` weeks later.
+			monday := addDays(from, -(weekdayOf(from)+6)%7)
+			sunday := addDays(monday, 6)
+			for d := addDays(from, 1); d <= sunday; d = addDays(d, 1) {
 				if containsInt(rec.Weekdays, weekdayOf(d)) {
 					return d
 				}
+			}
+			d := addDays(monday, 7*rec.Interval)
+			for !containsInt(rec.Weekdays, weekdayOf(d)) {
 				d = addDays(d, 1)
 			}
-			return d // should not happen; coverage
+			return d
 		}
 		return addDays(from, 7*rec.Interval)
 	}
@@ -260,12 +266,15 @@ func ComputeNextDue(d *db.DB, task RecurrentTask, today string) *string {
 
 	if rec.Mode == "completion" {
 		completions := CompletionDates(d, groupID)
-		eff := AdaptiveInterval(completions, rec.Interval)
 		last := today
 		if len(completions) > 0 {
-			last = time.UnixMilli(completions[len(completions)-1]).UTC().Format("2006-01-02")
+			last = time.UnixMilli(completions[len(completions)-1]).In(madrid).Format("2006-01-02")
 		}
-		next := addDays(last, eff)
+		if len(completions) < 2 {
+			next := NextOccurrence(last, rec)
+			return &next
+		}
+		next := addDays(last, AdaptiveInterval(completions, rec.Interval))
 		return &next
 	}
 

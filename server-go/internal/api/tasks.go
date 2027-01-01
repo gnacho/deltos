@@ -1683,7 +1683,7 @@ func (s *Server) handleTaskRecurring(w http.ResponseWriter, r *http.Request) {
 
 		intervalDays := s.rec.Interval * freqIntervalMultiplier(s.rec.Freq)
 		if s.rec.Mode == "completion" {
-			intervalDays = recurrence.AdaptiveInterval(recurrence.CompletionDates(d, s.groupID), s.rec.Interval)
+			intervalDays = recurrence.AdaptiveInterval(recurrence.CompletionDates(d, s.groupID), intervalDays)
 		}
 
 		var activeID any

@@ -193,3 +193,66 @@ func TestComputeNextDueCompletionMode(t *testing.T) {
 		t.Fatalf("completion history = %v, want 2026-08-30", got)
 	}
 }
+
+func TestWeekdaysRespectInterval(t *testing.T) {
+	cases := []struct {
+		name string
+		rec  *Recurrence
+		from string
+		want string
+	}{
+		{"every 2 weeks on monday", rec("weekly", 2, []int{1}, "due"), "2027-01-04", "2027-01-18"},
+		{"every 2 weeks, second day of the same week", rec("weekly", 2, []int{1, 4}, "due"), "2027-01-04", "2027-01-07"},
+		{"every 2 weeks, back to the first day", rec("weekly", 2, []int{1, 4}, "due"), "2027-01-07", "2027-01-18"},
+		{"sunday closes the week", rec("weekly", 3, []int{0, 1}, "due"), "2027-01-04", "2027-01-10"},
+		{"from sunday to monday 3 weeks on", rec("weekly", 3, []int{0, 1}, "due"), "2027-01-10", "2027-01-25"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := NextOccurrence(tc.from, tc.rec); got != tc.want {
+				t.Fatalf("NextOccurrence(%q) = %q, want %q", tc.from, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCompletionWithoutHistoryUsesTheUnit(t *testing.T) {
+	d := testDB(t)
+	cases := []struct{ name, raw, want string }{
+		{"monthly", `{"freq":"monthly","interval":1,"mode":"completion"}`, "2027-02-01"},
+		{"weekly", `{"freq":"weekly","interval":1,"mode":"completion"}`, "2027-01-08"},
+		{"daily", `{"freq":"daily","interval":3,"mode":"completion"}`, "2027-01-04"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ComputeNextDue(d, RecurrentTask{ID: "none", Recurrence: str(tc.raw)}, "2027-01-01")
+			if got == nil || *got != tc.want {
+				t.Fatalf("next = %v, want %s", deref(got), tc.want)
+			}
+		})
+	}
+}
+
+// 23:30 UTC on 1 January is already 2 January in Madrid, the day the rest of
+// the app uses.
+func TestCompletionUsesTheLocalDay(t *testing.T) {
+	d := testDB(t)
+	at := time.Date(2027, 1, 1, 23, 30, 0, 0, time.UTC).UnixMilli()
+	if _, err := d.Exec(`INSERT INTO tasks (id, project_id, title, "column", position, created_at, updated_at, recurrence_group_id) VALUES ('t1','p1','t','hecho',0,0,0,'t1')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Exec(`INSERT INTO activity_events (id, task_id, user_id, type, data, created_at) VALUES ('e1','t1','u1','moved','{"to":"hecho"}',?)`, at); err != nil {
+		t.Fatal(err)
+	}
+	got := ComputeNextDue(d, RecurrentTask{ID: "t1", Recurrence: str(`{"freq":"daily","interval":1,"mode":"completion"}`)}, "2027-01-02")
+	if got == nil || *got != "2027-01-03" {
+		t.Fatalf("next = %v, want 2027-01-03", deref(got))
+	}
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return "<nil>"
+	}
+	return *s
+}
