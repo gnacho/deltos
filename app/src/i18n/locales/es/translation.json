@@ -1,7 +1,6 @@
 {
   "common": {
     "appName": "Deltos",
-    "tagline": "Tareas en pareja",
     "loading": "Cargando…",
     "error": "Algo ha fallado",
     "retry": "Reintentar",
@@ -14,10 +13,11 @@
     "none": "Sin especificar",
     "demoBadge": "DEMO",
     "confirm": "Confirmar",
-    "done": "Listo"
+    "done": "Listo",
+    "undo": "Deshacer",
+    "remove": "Quitar"
   },
   "login": {
-    "title": "Entra en Deltos",
     "subtitle": "Las tareas de casa y del trabajo, en un solo tablero compartido.",
     "username": "Usuario",
     "password": "Contraseña",
@@ -36,7 +36,6 @@
     "settings": "Ajustes",
     "main": "Navegación principal",
     "goTodo": "Ir a Tareas",
-    "currentAccount": "Cuenta actual",
     "projectsSection": "PROYECTOS",
     "boardSelect": "Proyectos",
     "collapse": "Plegar menú",
@@ -86,13 +85,9 @@
   "due": {
     "today": "Hoy",
     "tomorrow": "Mañana",
-    "yesterday": "Ayer",
-    "overdue": "Vencida",
-    "none": "Sin fecha"
+    "yesterday": "Ayer"
   },
   "board": {
-    "todoSubtitle": "",
-    "projectSubtitle": "Tablero del proyecto",
     "openTasks_one": "{{count}} tarea abierta",
     "openTasks_other": "{{count}} tareas abiertas",
     "emptyColumn": "Sin tareas",
@@ -115,7 +110,10 @@
     "hideArchived": "Ocultar archivadas",
     "archivedListAria": "Tareas archivadas",
     "taskArchived": "Tarea «{{title}}» archivada",
-    "taskUnarchived": "Tarea «{{title}}» desarchivada"
+    "taskUnarchived": "Tarea «{{title}}» desarchivada",
+    "mineOnly": "Solo mías",
+    "moveTo": "Mover a",
+    "current": "actual"
   },
   "filters": {
     "toggle": "Filtros",
@@ -155,16 +153,10 @@
     "markdownHint": "Admite Markdown",
     "titleLabel": "Título",
     "titlePlaceholder": "Título de la tarea",
-    "moveTo": "Mover a",
-    "moveToGroup": "Mover la tarjeta a otra columna",
-    "moveToAria": "Mover a {{column}}",
-    "moveToCurrentAria": "Mover a {{column}} (columna actual)",
     "current": "actual",
     "saved": "Guardado",
     "saveError": "No se ha podido guardar",
     "deleteTitle": "Eliminar tarea",
-    "copyId": "Copiar ID",
-    "idCopied": "Copiado",
     "refOpen": "Abrir la tarea {{id}}: {{title}}",
     "deleteHint": "Se eliminarán también sus comentarios y adjuntos.",
     "deleteConfirm": "¿Seguro? Pulsa para confirmar",
@@ -209,10 +201,14 @@
     "subtaskAddError": "No se ha podido añadir la subtarea",
     "subtaskUpdateError": "No se ha podido guardar la subtarea",
     "subtaskDeleteError": "No se ha podido eliminar la subtarea",
-    "dragged": "Aplazada {{count}} veces",
-    "draggedBanner": "Esta tarea se ha replanificado {{count}} veces sin completarse.",
     "doToday": "La hago hoy",
-    "replanOrSplit": "Replanificar o partir en subtareas"
+    "editDescription": "Editar la descripción",
+    "size": "Tamaño",
+    "split": "Partirla en pasos",
+    "dragged_one": "Cambiada de fecha {{count}} vez",
+    "dragged_other": "Cambiada de fecha {{count}} veces",
+    "draggedBanner_one": "Esta tarea ha cambiado de fecha {{count}} vez. Quizá sea más fácil por partes.",
+    "draggedBanner_other": "Esta tarea ha cambiado de fecha {{count}} veces. Quizá sea más fácil por partes."
   },
   "attachments": {
     "empty": "Sin adjuntos.",
@@ -232,7 +228,6 @@
   },
   "crop": {
     "title": "Recortar foto",
-    "desc": "Arrastra para encuadrar, scroll o slider para zoom",
     "viewport": "Área de recorte. Flechas para mover, +/- para zoom, Enter para guardar",
     "zoom": "Zoom",
     "cancel": "Cancelar",
@@ -281,48 +276,28 @@
   },
   "expenses": {
     "title": "Tablero-resumen",
-    "subtitle": "Registro de gastos compartidos con división de pagos.",
     "empty": "Sin gastos todavía. Crea el primero con el botón de arriba.",
-    "filterOwe": "Debo",
-    "filterOwed": "Me deben",
-    "filterUnpaid": "Sin pagar",
-    "filterPaid": "Pagado",
     "amount": "Importe",
     "category": "Categoría",
     "notes": "Notas",
     "paid": "Pagado",
-    "notPaid": "No está pagado",
-    "requested": "Requiere a",
-    "owes": "te debe",
     "youOwe": "Debes",
     "split": "División del pago",
-    "splitHalf": "Mitad",
-    "splitCustom": "Parte libre",
-    "splitFull": "Totalidad",
-    "splitAmount": "Cantidad",
-    "iPaid": "Yo ya he pagado",
-    "theyPaid": "{{name}} ya ha pagado su parte",
     "payMyPart": "He pagado mi parte",
-    "payMyPartDone": "Tu parte está pagada",
     "paymentMethod": "Método de pago",
     "bizum": "Bizum",
     "transfer": "Transferencia",
     "efectivo": "Efectivo",
-    "requestPayment": "Requerir pago a",
-    "requestTo": "Usuario",
-    "noRequest": "Sin requerimiento",
     "form": {
       "createTitle": "Nuevo gasto",
       "editTitle": "Editar gasto",
       "titleLabel": "Título",
       "titlePlaceholder": "¿Qué se ha pagado?",
-      "amountPlaceholder": "12,50",
       "notesPlaceholder": "Detalles del gasto…",
       "create": "Crear gasto",
       "creating": "Creando…",
       "delete": "Eliminar gasto",
       "deleteConfirm": "¿Seguro? Pulsa para confirmar",
-      "deleting": "Eliminando…",
       "amountRequired": "Indica un importe válido",
       "saving": "Guardando…",
       "date": "Fecha del gasto",
@@ -332,7 +307,6 @@
       "splitCustom": "Importes por persona",
       "shareOf": "Parte de {{name}}",
       "sharesSum": "Las partes deben sumar el importe total",
-      "sharesSumHint": "Las partes suman {{sum}} y el total es {{total}}",
       "sharesSumOver": "Las partes suman {{sum}}, {{over}} más que el total ({{total}})",
       "sharesSumUnder": "Las partes suman {{sum}}, {{under}} menos que el total ({{total}})",
       "project": "Proyecto",
@@ -344,14 +318,13 @@
       "suggestDate": "fecha {{date}}",
       "suggestAmount": "importe {{amount}}",
       "createdTitle": "Gasto creado",
-      "createdHint": "El gasto ya está registrado. Invita por enlace a quien deba pagar su parte:"
+      "createdHint": "El gasto ya está registrado. Invita por enlace a quien deba pagar su parte:",
+      "removePerson": "Quitar a {{name}}"
     },
     "openCount_one": "{{count}} gasto abierto",
     "openCount_other": "{{count}} gastos abiertos",
     "new": "Nuevo gasto",
-    "board": "Tablero",
     "summary": "Resumen",
-    "viewAria": "Vista de gastos",
     "monthTotal": "Total del mes",
     "byCategory": "Por categoría",
     "last6Months": "Últimos 6 meses",
@@ -399,7 +372,6 @@
     "amountTo": "puso el importe en {{amount}}",
     "amountEdited": "cambió el importe",
     "notesEdited": "editó las notas",
-    "sharesUpdated": "cambió el reparto ({{count}} personas)",
     "payerChanged": "cambió quién pagó",
     "paymentMethodTo": "cambió el método de pago a {{method}}",
     "paymentMethodEdited": "cambió el método de pago",
@@ -409,7 +381,9 @@
     "paidShare": "marcó su parte como pagada",
     "settled": "saldó cuentas",
     "attachmentAdded": "adjuntó {{filename}}",
-    "attachmentAddedGeneric": "adjuntó un archivo"
+    "attachmentAddedGeneric": "adjuntó un archivo",
+    "sharesUpdated_one": "cambió el reparto ({{count}} persona)",
+    "sharesUpdated_other": "cambió el reparto ({{count}} personas)"
   },
   "invite": {
     "hello": "¡Hola, {{name}}!",
@@ -423,15 +397,12 @@
     "nameRequired": "Escribe un nombre para la invitación",
     "revoke": "Revocar",
     "namePlaceholder": "Nombre de la persona",
-    "notesPlaceholder": "Nota para la persona invitada"
+    "notesPlaceholder": "Nota para la persona invitada",
+    "shareOfTotal": "{{share}} de {{total}}"
   },
   "newTask": {
     "title": "Nueva tarea",
-    "titleLabel": "Título",
-    "titlePlaceholder": "¿Qué hay que hacer?",
     "titleRequired": "El título es obligatorio",
-    "project": "Proyecto",
-    "column": "Columna",
     "create": "Crear tarea",
     "creating": "Creando…",
     "error": "No se ha podido crear la tarea",
@@ -466,7 +437,6 @@
       "namePlaceholder": "Nombre del proyecto",
       "nameRequired": "El nombre es obligatorio",
       "icon": "Icono",
-      "emojiPlaceholder": "📋",
       "color": "Color",
       "create": "Crear proyecto",
       "creating": "Creando…",
@@ -490,32 +460,21 @@
   "settings": {
     "subtitle": "Perfil, apariencia, idioma y sesión",
     "profile": "Perfil",
-    "username": "Usuario",
     "email": "Email (opcional)",
     "emailPlaceholder": "tu@email.com",
     "editName": "Editar nombre",
     "editEmail": "Editar email",
     "addEmail": "Añadir email",
-    "languagePref": "Idioma preferido",
-    "profileSaved": "Perfil guardado",
     "profileError": "No se ha podido guardar el perfil",
     "appearance": "Apariencia",
     "themeAuto": "Auto",
     "themeLight": "Claro",
     "themeDark": "Oscuro",
-    "themeHint": "Auto sigue la preferencia de tu sistema.",
     "language": "Idioma",
     "langAuto": "Automático",
-    "langHint": "Automático usa el idioma de tu navegador.",
     "install": "Instalar app",
-    "installButton": "Instalar Deltos",
-    "installHint": "Añade Deltos a tu pantalla de inicio para abrirlo como una app.",
-    "installUnavailable": "La instalación no está disponible en este navegador. Usa «Añadir a pantalla de inicio» desde el menú.",
-    "installDone": "Deltos ya está instalado en este dispositivo.",
     "demoMode": "Botón demo en login",
-    "demoHint": "Muestra en el login el botón para entrar con datos de ejemplo.",
     "demoError": "No se ha podido cambiar la visibilidad del botón demo",
-    "demoSessionHint": "Estás en una sesión demo: este ajuste solo se puede cambiar desde la sesión de producción.",
     "password": "Contraseña",
     "pwCurrent": "Contraseña actual",
     "pwNext": "Nueva contraseña",
@@ -528,11 +487,8 @@
     "pwRequired": "Indica la contraseña actual",
     "pwError": "No se ha podido cambiar la contraseña",
     "logout": "Cerrar sesión",
-    "themeToggle": "Cambiar tema",
     "themeToLight": "Cambiar a tema claro",
     "themeToDark": "Cambiar a tema oscuro",
-    "themeLightShort": "Tema claro",
-    "themeDarkShort": "Tema oscuro",
     "role": {
       "admin": "Administrador",
       "user": "Usuario"
@@ -543,12 +499,8 @@
       "compact": "Compacta"
     },
     "reduceMotion": "Animaciones",
-    "session": "Mi sesión",
-    "changePassword": "Cambiar mi contraseña",
-    "installIosHelp": "En iOS: Compartir → «Añadir a pantalla de inicio».",
     "users": {
       "title": "Usuarios",
-      "subtitle": "Gestiona los usuarios de la aplicación. Solo administradores.",
       "username": "Usuario",
       "password": "Contraseña",
       "language": "Idioma",
@@ -559,8 +511,6 @@
       "create": "Crear usuario",
       "creating": "Creando…",
       "createError": "No se pudo crear el usuario",
-      "created": "Usuario creado",
-      "empty": "No hay usuarios",
       "resetPassword": "Restablecer contraseña",
       "newPassword": "Nueva contraseña",
       "deleteUser": "Eliminar usuario",
@@ -569,10 +519,8 @@
     "admin": {
       "title": "Administración",
       "backup": {
-        "timerInfo": "Programado en {{file}}",
         "button": "Respaldos",
         "title": "Respaldos automáticos",
-        "retentionUnit": "días",
         "backupNow": "Respaldar ahora",
         "export": "Exportar",
         "lastRun": "Último: {{date}}",
@@ -596,7 +544,6 @@
       },
       "archive": {
         "button": "Archivo",
-        "title": "Archivado automático",
         "hint": "Días antes de archivar tareas y gastos terminados.",
         "days": "Archivar tras",
         "daysUnit": "días"
@@ -605,45 +552,23 @@
     "about": {
       "title": "Acerca de",
       "desc": "Gestor de tareas con vista kanban para proyectos sencillos, de uso individual o pequeños equipos.",
-      "release": "Versión",
-      "license": "Licencia",
-      "node": "Node",
-      "react": "React",
       "uptime": "Activo",
-      "version": "Deltos v{{version}}",
       "checkUpdates": "Comprobar actualizaciones",
       "checking": "Comprobando…",
-      "upToDate": "Estás al día — v{{version}} es la última versión",
       "updateAvailable": "Nueva versión disponible: v{{version}}",
-      "viewRelease": "Ver novedades",
       "updateError": "No se pudo comprobar (límite de peticiones de GitHub). Espera unos minutos y reintenta.",
       "updateNow": "Actualizar y recargar",
-      "stack": "Node 24 · Hono · SQLite · React 19",
       "code": "Código en GitHub",
       "changelog": "Web del proyecto",
       "kofi": "Apoya el proyecto en Ko-fi",
       "privacy": "100% privado · 0% nube"
     },
     "server": {
-      "title": "Servidor",
-      "subtitle": "Ajustes del servidor. Solo administradores.",
       "backup": "Copia de seguridad",
-      "backupHint": "Copia diaria automática de la base de datos.",
-      "backupEnabled": "Backup automático",
-      "backupRetention": "Conservar durante",
-      "backupRetentionUnit": "días",
-      "backupLastRun": "Último backup: {{date}}",
-      "backupNever": "Sin backups todavía",
-      "backupRunNow": "Hacer backup ahora",
       "backupRunning": "Haciendo backup…",
       "backupDone": "Backup creado correctamente",
       "backupError": "No se pudo hacer el backup",
-      "attachments": "Adjuntos",
-      "attachmentsHint": "Número máximo de archivos por tarea.",
-      "attachmentsLimit": "Máximo por tarea",
-      "saveError": "No se pudieron guardar los ajustes",
-      "pluginExpenses": "Plugin de gastos",
-      "pluginExpensesHint": "Activa el registro de gastos compartidos con división de pagos."
+      "saveError": "No se pudieron guardar los ajustes"
     },
     "notifications": "Notificaciones",
     "notifHint": "Avisos cuando la otra persona cree, mueva, comente o te asigne tarjetas, aunque tengas la app cerrada.",
@@ -663,9 +588,7 @@
       "comentario": "Comentario en tu tarjeta",
       "tarea_movida": "Tu tarjeta movida",
       "mencion": "Te mencionan",
-      "vencimiento": "Resumen de vencimiento",
-      "pago_requerido": "Te piden un pago",
-      "pago_completado": "Pago recibido"
+      "vencimiento": "Resumen de vencimiento"
     },
     "accent": {
       "title": "Color de acento",
@@ -678,7 +601,6 @@
     "labels": {
       "title": "Etiquetas",
       "subtitle": "Crea y edita las etiquetas disponibles para las tareas.",
-      "empty": "Aún no hay etiquetas. Crea la primera abajo.",
       "name": "Nombre",
       "namePlaceholder": "p. ej. Urgente",
       "color": "Color",
@@ -689,11 +611,20 @@
       "nameTaken": "Ya existe una etiqueta con ese nombre",
       "error": "No se pudo guardar la etiqueta"
     },
-    "antiSlipTitle": "Anti-procrastinación",
-    "antiSlipLabel": "Avisar cuando una tarea se aplaza",
-    "antiSlipHint": "Nº de veces que puede cambiar el vencimiento sin completarse antes de marcarse con la llama.",
+    "antiSlipTitle": "Tareas que se atascan",
+    "antiSlipLabel": "Ofrecer partirla en pasos",
+    "antiSlipHint": "Cuántas veces puede cambiar de fecha una tarea antes de proponerte dividirla.",
     "antiSlipOff": "Desactivado",
-    "antiSlipN": "{{count}} veces"
+    "calm": "Modo calma",
+    "calmHint": "Oculta puntos y rachas, y quita animaciones y confeti. Solo en este dispositivo.",
+    "legibleFont": "Fuente de lectura fácil",
+    "legibleFontHint": "Usa Atkinson Hyperlegible, con letras más fáciles de distinguir entre sí.",
+    "quietHours": "Horas de silencio",
+    "quietHoursHint": "Los avisos de esas horas esperan y te llegan juntos al terminar.",
+    "quietFrom": "Desde",
+    "quietTo": "Hasta",
+    "antiSlipN_one": "{{count}} vez",
+    "antiSlipN_other": "{{count}} veces"
   },
   "connection": {
     "live": "En vivo",
@@ -714,7 +645,6 @@
   },
   "decisions": {
     "title": "Decisiones",
-    "subtitle": "Plantea un problema, propón soluciones y vota.",
     "empty": "Sin decisiones todavía. Plantea la primera con el botón de arriba.",
     "new": "Nueva decisión",
     "all": "Todas",
@@ -722,8 +652,6 @@
     "decided": "Decididas",
     "statusOpen": "Abierta",
     "statusDecided": "Decidida",
-    "solutions": "{{count}} soluciones",
-    "votes": "{{count}} votos",
     "by": "por {{name}}",
     "form": {
       "createTitle": "Nueva decisión",
@@ -757,7 +685,11 @@
       "uploadedBy": "subido por {{name}}",
       "download": "Descargar {{name}}",
       "delete": "Borrar {{name}}"
-    }
+    },
+    "solutions_one": "{{count}} solución",
+    "solutions_other": "{{count}} soluciones",
+    "votes_one": "{{count}} voto",
+    "votes_other": "{{count}} votos"
   },
   "demo": {
     "banner": "Demostración (solo lectura): estás viendo datos de ejemplo. Sal para volver a tus tableros.",
@@ -817,7 +749,6 @@
     "bannerNew": "Nueva versión de Deltos disponible: v{{version}}.",
     "openRelease": "Ver novedades",
     "installNow": "Actualizar ahora",
-    "applying": "Actualizando…",
     "applyTimeout": "La actualización sigue en curso. Recarga la página en unos minutos.",
     "applyError": "No se pudo iniciar la actualización. Inténtalo de nuevo.",
     "applyErrorAuth": "Tu sesión ha caducado. Vuelve a iniciar sesión y repite la actualización.",
@@ -857,7 +788,7 @@
     "tabs.activity": "Actividad",
     "tasks.heading": "Tareas",
     "tasks.empty": "Sin tareas pendientes. Todo al día.",
-    "tasks.overdue": "Vencidas",
+    "tasks.overdue": "De días anteriores",
     "tasks.today": "Vencen hoy",
     "tasks.upcoming": "Próximas",
     "tasks.highPriority": "Prioridad alta",
@@ -883,7 +814,6 @@
     "noDue": "Sin fecha",
     "interval": "cada {{days}} días",
     "status": {
-      "open": "Activa",
       "paused": "Pausada",
       "waiting": "Esperando"
     },
@@ -905,12 +835,39 @@
     "openAria": "Abrir tarea {{title}}",
     "emptyAll": "Nada pendiente ni completado hoy.",
     "groups": {
-      "overdue": "Vencidas",
-      "dueToday": "Vencen hoy",
+      "overdue": "De días anteriores",
+      "dueToday": "Para hoy",
       "doneToday": "Hechas hoy"
     },
     "overdueDays_one": "lleva {{count}} día",
-    "overdueDays_other": "lleva {{count}} días"
+    "overdueDays_other": "lleva {{count}} días",
+    "scopeAria": "Qué tareas mostrar",
+    "lowEnergy": "Poca energía",
+    "lowEnergyHint": "Muestra solo las tareas pequeñas",
+    "emptyLowEnergy": "No hay tareas pequeñas para hoy. Puedes marcar el tamaño al editar una tarea.",
+    "notToday": "Hoy no",
+    "notTodayAria": "Dejar «{{title}}» para otro día",
+    "snooze": {
+      "tomorrow": "Mañana",
+      "weekend": "El fin de semana",
+      "nextWeek": "La semana que viene"
+    },
+    "snoozed": "Nueva fecha: {{date}}",
+    "snoozeError": "No se pudo cambiar la fecha de «{{title}}»",
+    "oneThing": {
+      "title": "Solo una cosa",
+      "done": "Hecha",
+      "another": "Otra",
+      "reason": {
+        "started": "Ya la tienes empezada.",
+        "dueToday": "Es para hoy.",
+        "waiting": "Lleva unos días esperando.",
+        "priority": "La marcaste como prioritaria.",
+        "soon": "Tiene fecha en los próximos días.",
+        "small": "Es pequeña.",
+        "oldest": "Es la más antigua de tu lista."
+      }
+    }
   },
   "gamification": {
     "points": "puntos",
@@ -918,8 +875,6 @@
     "openRewards": "Abrir puntos y recompensas",
     "panelTitle": "Puntos y recompensas",
     "weeklyTitle": "Karma semanal",
-    "weekPoints_one": "{{count}} punto esta semana",
-    "weekPoints_other": "{{count}} puntos esta semana",
     "streak_one": "racha de {{count}} día",
     "streak_other": "racha de {{count}} días",
     "balance": "Saldo",
@@ -933,9 +888,7 @@
     "redeemConfirm": "¿Canjear «{{title}}» por {{cost}} puntos?",
     "redeemError": "No se pudo canjear la recompensa",
     "deleteReward": "Eliminar recompensa",
-    "deleteRewardConfirm": "¿Eliminar la recompensa «{{title}}»? El historial de canjes se conserva.",
     "deleteRewardError": "No se pudo eliminar la recompensa",
-    "addTitle": "Nueva recompensa",
     "rewardTitleLabel": "Título de la recompensa",
     "rewardTitlePlaceholder": "P. ej. Pizza el viernes",
     "rewardEmojiLabel": "Emoji",
@@ -944,7 +897,6 @@
     "addRewardError": "No se pudo crear la recompensa",
     "historyTitle": "Actividad reciente",
     "historyEmpty": "Todavía no hay actividad.",
-    "earned": "+{{points}} · {{title}}",
     "redeemed": "{{name}} canjeó {{emoji}} {{title}}"
   },
   "shortcuts": {
@@ -956,6 +908,29 @@
     "search": "Buscar",
     "close": "Cerrar / Cancelar",
     "openHelp": "Ver esta ayuda",
-    "mobileHint": "En pantallas táctiles no hay atajos de teclado."
+    "mobileHint": "En pantallas táctiles no hay atajos de teclado.",
+    "capture": "Captura rápida"
+  },
+  "size": {
+    "s": "Pequeña",
+    "m": "Mediana",
+    "l": "Grande"
+  },
+  "focus": {
+    "start_one": "Empezar {{count}} minuto",
+    "start_other": "Empezar {{count}} minutos",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "seconds_one": "{{count}} s",
+    "seconds_other": "{{count}} s",
+    "stop": "Parar el temporizador",
+    "finished": "Tiempo cumplido: {{title}}",
+    "more": "5 minutos más"
+  },
+  "capture": {
+    "title": "Captura rápida",
+    "placeholder": "Escribe y pulsa Enter",
+    "add": "Guardar en la bandeja",
+    "hint": "Va directa a la bandeja. Ya la ordenarás luego."
   }
 }

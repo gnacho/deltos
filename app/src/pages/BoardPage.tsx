@@ -360,7 +360,7 @@ export default function BoardPage() {
         )}
 
         {/* Móvil: alcance + filtros (botón detrás) en la misma horizontal */}
-        <div className="mb-1.5 flex items-center gap-2">
+        <div className="mb-1.5 flex flex-wrap items-center gap-2">
           <div
             role="tablist"
             aria-label={t('board.scopeAria')}

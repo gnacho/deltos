@@ -373,7 +373,7 @@ func TestProfileAndPasswordRoundTrip(t *testing.T) {
 	}
 
 	// profile: invalid language rejected with 422 + issues
-	code, _ = put("/api/auth/profile", map[string]any{"language": "fr"}, true)
+	code, _ = put("/api/auth/profile", map[string]any{"language": "xx"}, true)
 	if code != 422 {
 		t.Fatalf("invalid language must 422, got %d", code)
 	}

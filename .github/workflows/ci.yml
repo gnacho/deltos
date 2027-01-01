@@ -53,6 +53,10 @@ jobs:
         working-directory: app
         run: npm run lint
 
+      - name: Locale parity
+        working-directory: app
+        run: npm run check:locales
+
   # Backend de produccion (port a Go, epic #304): build estatico + tests con
   # race detector + vet + staticcheck. Era el job en paralelo al `test` de Node
   # hasta el swap de 2.8.0; desde #379 es el unico backend.

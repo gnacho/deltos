@@ -1,3 +1,4 @@
+import { intlLocale, nlpLanguage } from '@/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { X, ChevronDown, Plus, Wand2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -89,7 +90,7 @@ export function ExpenseModal(props: Props) {
     amount_cents?: number | null;
     cleanedTitle?: string;
   } | null>(null);
-  const lang: 'es' | 'en' = i18n.language?.startsWith('en') ? 'en' : 'es';
+  const lang = nlpLanguage();
 
   const amountCents = toCents(amountStr);
   const participants = useMemo(() => [...shareStr.keys()], [shareStr]);
@@ -136,7 +137,7 @@ export function ExpenseModal(props: Props) {
   // Parseo automático del concepto en lenguaje natural (debounce), espejo del
   // modal de tarea: solo sugiere si aún no hay importe/fecha fijados a mano.
   useEffect(() => {
-    if (isEdit || !title.trim() || (amountTouched && dateTouched)) {
+    if (isEdit || !lang || !title.trim() || (amountTouched && dateTouched)) {
       setSuggested(null);
       return;
     }
@@ -342,11 +343,11 @@ export function ExpenseModal(props: Props) {
                       suggested.spent_at &&
                         !dateTouched &&
                         t('expenses.form.suggestDate', {
-                          date: new Date(`${suggested.spent_at}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'short' }),
+                          date: new Date(`${suggested.spent_at}T12:00:00`).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }),
                         }),
                       suggested.amount_cents != null &&
                         !amountTouched &&
-                        t('expenses.form.suggestAmount', { amount: fmtMoney(suggested.amount_cents, lang) }),
+                        t('expenses.form.suggestAmount', { amount: fmtMoney(suggested.amount_cents, i18n.language) }),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -568,7 +569,7 @@ export function ExpenseModal(props: Props) {
                       type="button"
                       onClick={() => toggleParticipant(u.id)}
                       className="w-5 h-5 rounded text-faint hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center justify-center shrink-0"
-                      aria-label="Quitar"
+                      aria-label={t('expenses.form.removePerson', { name: u.username })}
                     >
                       <X className="w-3 h-3" aria-hidden="true" />
                     </button>

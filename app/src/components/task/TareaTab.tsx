@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import type { TaskDetail } from '@/data/types';
 import { useData } from '@/data/data-context';
 import { useSession } from '@/auth/session-context';
 import { useTranslation } from 'react-i18next';
-import { Flame } from 'lucide-react';
+import { ListTree } from 'lucide-react';
+import { SnoozeMenu } from '@/components/SnoozeMenu';
+import { SubtaskList } from '@/components/task/SubtaskList';
 import { TaskFields, type TaskFieldsValue } from '@/components/task/TaskFields';
 import { TaskFooter } from '@/components/task/TaskFooter';
 import { useTaskText } from '@/components/task/useTaskText';
@@ -10,15 +13,13 @@ import { useTaskText } from '@/components/task/useTaskText';
 /** Pestaña Tarea: lectura y escritura limpias con solo el título y la
  *  descripción, y el pie con Eliminar (izquierda, doble confirmación),
  *  Cancelar y Guardar destacado. Si la tarea se aplaza una y otra vez
- *  (issue #255), un aviso ofrece acciones para desbloquearla. */
+ *  (issue #255), un aviso ofrece partirla ahí mismo o moverla (#412). */
 export function TareaTab({
   detail,
   onClose,
-  onNavigate,
 }: {
   detail: TaskDetail;
   onClose: () => void;
-  onNavigate: (tab: 'detalles') => void;
 }) {
   const { t } = useTranslation();
   const data = useData();
@@ -26,6 +27,7 @@ export function TareaTab({
   const task = detail.task;
   const text = useTaskText(task);
   const threshold = me.anti_slip_threshold ?? 3;
+  const [splitting, setSplitting] = useState(false);
   const dragged = threshold > 0 && task.slips >= threshold;
 
   const value: TaskFieldsValue = {
@@ -37,6 +39,7 @@ export function TareaTab({
     due_date: task.due_date,
     recurrence: task.recurrence,
     labelIds: task.labels.map((l) => l.id),
+    size: task.size,
   };
 
   const onFieldsChange = (p: Partial<TaskFieldsValue>) => {
@@ -52,27 +55,32 @@ export function TareaTab({
   return (
     <>
       {dragged && (
-        <div className="mb-4 rounded-xl border border-amber-300/60 bg-amber-50 px-3.5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
-          <p className="flex items-center gap-1.5 text-[13px] font-medium text-amber-800 dark:text-amber-300">
-            <Flame className="w-4 h-4 shrink-0" aria-hidden="true" />
-            {t('task.draggedBanner', { count: task.slips })}
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void data.doTodayTask(task.id)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-[12px] font-semibold text-brandfg hover:brightness-110"
-            >
-              {t('task.doToday')}
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('detalles')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-app bg-surface px-3 py-1.5 text-[12px] font-medium text-muted hover:bg-surface2 hover:text-text"
-            >
-              {t('task.replanOrSplit')}
-            </button>
-          </div>
+        <div className="mb-4 rounded-xl border border-app bg-surface2 px-3.5 py-3">
+          <p className="text-[14px] text-text">{t('task.draggedBanner', { count: task.slips })}</p>
+          {splitting ? (
+            <div className="mt-3">
+              <SubtaskList taskId={task.id} subtasks={detail.subtasks ?? []} autoFocus />
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setSplitting(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-[14px] font-semibold text-brandfg hover:brightness-110"
+              >
+                <ListTree className="w-4 h-4" aria-hidden="true" />
+                {t('task.split')}
+              </button>
+              <button
+                type="button"
+                onClick={() => void data.doTodayTask(task.id)}
+                className="inline-flex h-10 items-center rounded-xl border border-app bg-surface px-4 text-[14px] font-medium text-muted hover:text-text"
+              >
+                {t('task.doToday')}
+              </button>
+              <SnoozeMenu task={task} />
+            </div>
+          )}
         </div>
       )}
       <TaskFields

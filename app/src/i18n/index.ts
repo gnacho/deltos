@@ -1,20 +1,23 @@
-import i18n, { type TFunction } from 'i18next';
+import i18n, { type BackendModule, type TFunction } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { es as dateEs, enUS as dateEnUS } from 'date-fns/locale';
-import { format } from 'date-fns';
-import type { Language } from '@/data/types';
-import es from './locales/es/translation.json';
 import en from './locales/en/translation.json';
+import { isLanguageCode, type Language, type LanguageCode } from './languages';
 
 const LANG_MODE_KEY = 'deltos-lang-mode'; // 'auto' | 'manual' (clave propia, distinta de i18nextLng)
 const LANG_KEY = 'deltos-lang'; // idioma elegido manualmente (caché local)
 
-export type ResolvedLanguage = 'es' | 'en';
+/** Lenguas cooficiales sin traducción propia: castellano antes que inglés. */
+const SPANISH_FALLBACK = ['ca', 'gl', 'eu'];
 
-/** Idioma del navegador/OS reducido a los soportados. */
-export function resolveAuto(): ResolvedLanguage {
-  const nav = typeof navigator !== 'undefined' ? navigator.language : 'es';
-  return nav.toLowerCase().startsWith('en') ? 'en' : 'es';
+/** Primer idioma del navegador/OS que esté soportado; si no hay, inglés. */
+export function resolveAuto(): LanguageCode {
+  const wanted = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]);
+  for (const tag of wanted) {
+    const code = tag.toLowerCase().split('-')[0];
+    if (isLanguageCode(code)) return code;
+    if (SPANISH_FALLBACK.includes(code)) return 'es';
+  }
+  return 'en';
 }
 
 export function langMode(): 'auto' | 'manual' {
@@ -25,35 +28,60 @@ export function langMode(): 'auto' | 'manual' {
   }
 }
 
-function storedManualLang(): ResolvedLanguage {
+function storedManualLang(): LanguageCode {
   try {
-    return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'es';
+    const code = localStorage.getItem(LANG_KEY) ?? '';
+    return isLanguageCode(code) ? code : resolveAuto();
   } catch {
-    return 'es';
+    return resolveAuto();
   }
 }
 
-const initial: ResolvedLanguage = langMode() === 'manual' ? storedManualLang() : resolveAuto();
+/* Un chunk por idioma, bajo demanda. El inglés va en el bundle: es el fallback
+   y lo que se ve si el chunk del idioma elegido no llega a cargar. */
+const loaders = import.meta.glob<{ default: Record<string, unknown> }>([
+  './locales/*/translation.json',
+  '!./locales/en/translation.json',
+]);
 
-void i18n.use(initReactI18next).init({
-  resources: {
-    es: { translation: es },
-    en: { translation: en },
+const lazyLocales: BackendModule = {
+  type: 'backend',
+  init: () => {},
+  read: (lng, _ns, callback) => {
+    const load = loaders[`./locales/${lng}/translation.json`];
+    if (!load) {
+      callback(new Error(`no locale: ${lng}`), false);
+      return;
+    }
+    load().then(
+      (m) => callback(null, m.default),
+      (err: Error) => callback(err, false),
+    );
   },
-  lng: initial,
-  fallbackLng: 'es',
-  interpolation: { escapeValue: false }, // React ya escapa; permite <strong> vía Trans
-  returnEmptyString: false,
-});
+};
 
+// Antes de init: con el inglés ya en el bundle el primer aviso es inmediato.
 i18n.on('languageChanged', (lng) => {
   document.documentElement.lang = lng;
 });
-document.documentElement.lang = i18n.language;
+
+/** Se resuelve con el idioma inicial cargado; main.tsx la espera para pintar. */
+export const i18nReady = i18n
+  .use(lazyLocales)
+  .use(initReactI18next)
+  .init({
+    resources: { en: { translation: en } },
+    partialBundledLanguages: true,
+    lng: langMode() === 'manual' ? storedManualLang() : resolveAuto(),
+    fallbackLng: 'en',
+    interpolation: { escapeValue: false }, // React ya escapa; permite <strong> vía Trans
+    returnEmptyString: false,
+    react: { useSuspense: false },
+  });
 
 /**
  * Aplica el idioma del perfil de usuario (fuente de verdad: users.language).
- * 'auto' → navegador; 'es'/'en' → fuerza el idioma da igual el dispositivo.
+ * 'auto' → navegador; un código → fuerza el idioma da igual el dispositivo.
  */
 export function applyUserLanguage(language: Language): void {
   if (language === 'auto') {
@@ -75,21 +103,40 @@ export function applyUserLanguage(language: Language): void {
   }
 }
 
-/** date-fns locale según el idioma activo. */
-export function dateLocale() {
-  return i18n.language.toLowerCase().startsWith('en') ? dateEnUS : dateEs;
+/** Etiqueta BCP 47 para Intl: cifras latinas siempre, como el resto de la UI. */
+export function intlLocale(): string {
+  return `${i18n.language || 'en'}-u-nu-latn`;
 }
 
-/** "3 ago" / "Aug 3" — formato corto por idioma. */
+/** "3 ago" / "Aug 3" - formato corto por idioma. */
 export function fmtDayMonth(d: Date): string {
-  return format(d, 'd MMM', { locale: dateLocale() });
+  return new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short' }).format(d);
 }
 
 /** "3 ago 2026" / "Aug 3, 2026". */
 export function fmtFullDate(d: Date): string {
-  return i18n.language.toLowerCase().startsWith('en')
-    ? format(d, 'MMM d, yyyy', { locale: dateLocale() })
-    : format(d, 'd MMM yyyy', { locale: dateLocale() });
+  return new Intl.DateTimeFormat(intlLocale(), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(d);
+}
+
+/** "lun, 3 ago" / "Mon, Aug 3". */
+export function fmtWeekday(d: Date): string {
+  return new Intl.DateTimeFormat(intlLocale(), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(d);
+}
+
+/**
+ * Idioma del parser de lenguaje natural del servidor, o null si no lo cubre:
+ * en ese caso no hay sugerencia y queda el selector de fecha.
+ */
+export function nlpLanguage(): 'es' | 'en' | null {
+  return i18n.language === 'es' || i18n.language === 'en' ? i18n.language : null;
 }
 
 /** Fecha ISO YYYY-MM-DD → Date local (sin desfase de zona horaria). */

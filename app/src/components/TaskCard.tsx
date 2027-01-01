@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MessageCircle, Paperclip, Repeat, Archive, ArchiveRestore, Flame } from 'lucide-react';
+import { MessageCircle, Paperclip, Repeat, Archive, ArchiveRestore, ListTree } from 'lucide-react';
 import type { ColumnId, Priority, Project, Task } from '@/data/types';
 import { colorOf } from '@/lib/colors';
 import { Avatar } from '@/components/Avatar';
@@ -81,8 +81,8 @@ export function TaskCard({ task, project, index, onOpen, tabIndex = 0, archived,
         <div className="flex items-center gap-1.5 mb-1.5">
           {task.priority && <PriorityDot priority={task.priority} />}
           {dragged && (
-            <Flame
-              className="w-3.5 h-3.5 shrink-0 text-amber-500"
+            <ListTree
+              className="w-3.5 h-3.5 shrink-0 text-faint"
               aria-label={t('task.dragged', { count: task.slips })}
               role="img"
             />

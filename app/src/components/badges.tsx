@@ -32,10 +32,11 @@ export function DueBadge({ due, big }: { due: string | null; big?: boolean }) {
   const base = `inline-flex items-center gap-1 ${big ? 'text-[13px]' : 'text-[11px]'} font-medium whitespace-nowrap`;
   const icon = <Calendar className={big ? 'w-4 h-4' : 'w-3.5 h-3.5'} aria-hidden="true" />;
   const text = info.key ? t(info.key) : info.formatted;
+  // Una fecha pasada informa, no riñe: sin rojo (#412).
   if (info.kind === 'over') {
     return (
       <span
-        className={`${base} px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300`}
+        className={`${base} px-1.5 py-0.5 rounded-md bg-surface2 text-muted`}
       >
         {icon}
         {text}

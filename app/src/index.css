@@ -343,7 +343,16 @@ html.reduce-motion *,
 html.reduce-motion *::before,
 html.reduce-motion *::after {
   animation-duration: 0.01ms !important;
+  /* sin esto, las animaciones infinitas parpadean a 0.01ms en vez de parar */
+  animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+/* Fuente legible: switch de Ajustes (clase en <html>). Sustituye también a la
+   de títulos: mezclar dos fuentes resta la claridad que se busca. */
+html.legible-font {
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-display: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
 }
 
 /* ---------- Densidad compacta ----------

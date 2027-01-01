@@ -18,7 +18,6 @@ import (
 	"math/rand"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
@@ -29,14 +28,6 @@ import (
 )
 
 var log = logger.L().Child(map[string]any{"component": "push"})
-
-// Lang is a push payload language (server-side i18n).
-type Lang string
-
-const (
-	LangES Lang = "es"
-	LangEN Lang = "en"
-)
 
 // Severity is the push severity (normal | high | critical).
 type Severity string
@@ -176,36 +167,6 @@ func (s *Service) PublicKeyOrEmpty() string {
 	return s.PublicKey
 }
 
-// --- i18n catalog (final text composed server-side; the SW does not translate) ---
-
-var columnas = map[Lang]map[string]string{
-	LangES: {"nuevo": "Nuevo", "encurso": "En curso", "hecho": "Hecho"},
-	LangEN: {"nuevo": "To do", "encurso": "In progress", "hecho": "Done"},
-}
-
-func lookup(m map[string]string, key string) string {
-	if key == "" {
-		return ""
-	}
-	if v, ok := m[key]; ok {
-		return v
-	}
-	return key
-}
-
-func fmtEur(cents int) string {
-	return strings.Replace(fmt.Sprintf("%.2f", float64(cents)/100), ".", ",", 1) + " €"
-}
-
-func fmtEurEn(cents int) string {
-	return "€" + fmt.Sprintf("%.2f", float64(cents)/100)
-}
-
-type entrada struct {
-	titulo string
-	cuerpo func(Datos) string
-}
-
 // strField renders a datum as a string (counts, usernames, titles).
 func strField(d Datos, k string) string {
 	switch x := d[k].(type) {
@@ -239,108 +200,13 @@ func intField(d Datos, k string) int {
 	return 0
 }
 
-// pluralVencidas matches the Node's `${n} vencida${n>1?'s':”}`.
-func vencidasES(n int) string {
-	if n > 1 {
-		return fmt.Sprintf("%d vencidas", n)
-	}
-	return fmt.Sprintf("%d vencida", n)
-}
-
-var catalogo = map[Lang]map[string]entrada{
-	LangES: {
-		"tarea_creada": {titulo: "Nueva tarea", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " creó «" + strField(d, "titulo") + "»"
-		}},
-		"tarea_movida": {titulo: "Tarea movida", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " movió «" + strField(d, "titulo") + "» a " + lookup(columnas[LangES], strField(d, "columna"))
-		}},
-		"comentario": {titulo: "Nuevo comentario", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " comentó en «" + strField(d, "titulo") + "»"
-		}},
-		"asignacion": {titulo: "Tarea asignada", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " te asignó «" + strField(d, "titulo") + "»"
-		}},
-		"mencion": {titulo: "Te mencionaron", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " te mencionó en «" + strField(d, "titulo") + "»"
-		}},
-		"vencimiento": {titulo: "Resumen de tareas", cuerpo: func(d Datos) string {
-			var p []string
-			if v := intField(d, "vencidas"); v > 0 {
-				p = append(p, vencidasES(v))
-			}
-			if h := intField(d, "hoy"); h > 0 {
-				p = append(p, fmt.Sprintf("%d vence hoy", h))
-			}
-			if pr := intField(d, "pronto"); pr > 0 {
-				p = append(p, fmt.Sprintf("%d en breve", pr))
-			}
-			if len(p) == 0 {
-				return "Sin tareas pendientes"
-			}
-			return strings.Join(p, " · ")
-		}},
-		"resumen": {titulo: "Actividad en Deltos", cuerpo: func(d Datos) string {
-			return fmt.Sprintf("%d cambios mientras estabas en horas de silencio", intField(d, "total"))
-		}},
-		"pago_requerido": {titulo: "Te piden un pago", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " te pide tu parte de «" + strField(d, "titulo") + "» (" + fmtEur(intField(d, "importe")) + " en total)"
-		}},
-		"pago_completado": {titulo: "Pago recibido", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " ha pagado su parte de «" + strField(d, "titulo") + "»"
-		}},
-	},
-	LangEN: {
-		"tarea_creada": {titulo: "New task", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " created “" + strField(d, "titulo") + "”"
-		}},
-		"tarea_movida": {titulo: "Task moved", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " moved “" + strField(d, "titulo") + "” to " + lookup(columnas[LangEN], strField(d, "columna"))
-		}},
-		"comentario": {titulo: "New comment", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " commented on “" + strField(d, "titulo") + "”"
-		}},
-		"asignacion": {titulo: "Task assigned", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " assigned you “" + strField(d, "titulo") + "”"
-		}},
-		"mencion": {titulo: "You were mentioned", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + " mentioned you in “" + strField(d, "titulo") + "”"
-		}},
-		"vencimiento": {titulo: "Task summary", cuerpo: func(d Datos) string {
-			var p []string
-			if v := intField(d, "vencidas"); v > 0 {
-				p = append(p, fmt.Sprintf("%d overdue", v))
-			}
-			if h := intField(d, "hoy"); h > 0 {
-				p = append(p, fmt.Sprintf("%d due today", h))
-			}
-			if pr := intField(d, "pronto"); pr > 0 {
-				p = append(p, fmt.Sprintf("%d soon", pr))
-			}
-			if len(p) == 0 {
-				return "No pending tasks"
-			}
-			return strings.Join(p, " · ")
-		}},
-		"resumen": {titulo: "Deltos activity", cuerpo: func(d Datos) string {
-			return fmt.Sprintf("%d changes during your quiet hours", intField(d, "total"))
-		}},
-		"pago_requerido": {titulo: "Payment requested", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + ` asks for your share of "` + strField(d, "titulo") + `" (` + fmtEurEn(intField(d, "importe")) + " total)"
-		}},
-		"pago_completado": {titulo: "Payment received", cuerpo: func(d Datos) string {
-			return strField(d, "usuario") + ` has paid their share of "` + strField(d, "titulo") + `"`
-		}},
-	},
-}
-
 func langFor(d *db.DB, userID string) Lang {
 	var language string
 	if err := d.QueryRow("SELECT language FROM users WHERE id = ?", userID).Scan(&language); err != nil {
 		return LangES
 	}
-	if language == "en" {
-		return LangEN
+	if IsSupportedLang(language) {
+		return Lang(language)
 	}
 	// 'auto' and unknown fall back to es (house default).
 	return LangES
@@ -375,16 +241,7 @@ func enQuietHours(d *db.DB, userID string) bool {
 // composePayload builds the JSON sent to the push service (flat fields for the
 // SW push handler + the Declarative Web Push block for Safari/iOS 18.4+).
 func composePayload(lang Lang, tipo string, datos Datos, url string) []byte {
-	cat, ok := catalogo[lang]
-	if !ok {
-		cat = catalogo[LangES]
-	}
-	e, ok := cat[tipo]
-	if !ok {
-		e = cat["resumen"]
-	}
-	title := e.titulo
-	body := e.cuerpo(datos)
+	title, body := render(lang, tipo, datos)
 	payload, _ := json.Marshal(map[string]any{
 		"title": title,
 		"body":  body,

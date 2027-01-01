@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck, Check } from 'lucide-react';
+import { BatteryLow, CalendarCheck, Check } from 'lucide-react';
 import { useData } from '@/data/data-context';
 import { useTaskModal } from '@/components/modal-context';
 import { DueBadge, PriorityBadge, TagChip, UnassignedAvatar } from '@/components/badges';
@@ -8,17 +8,11 @@ import { colorOf } from '@/lib/colors';
 import { projectDisplayName } from '@/lib/projects';
 import { fmtFullDate } from '@/i18n';
 import type { Task } from '@/data/types';
-
-function localDayKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function daysBetween(a: string, b: string): number {
-  return Math.round((new Date(`${b}T00:00:00`).getTime() - new Date(`${a}T00:00:00`).getTime()) / 86400000);
-}
+import { useSession } from '@/auth/session-context';
+import { OneThing } from '@/components/OneThing';
+import { SnoozeMenu } from '@/components/SnoozeMenu';
+import { daysBetween, todayKey as currentDay } from '@/lib/dates';
+import { inScope, isOpen, setTodayScope, useTodayScope } from '@/lib/today';
 
 export default function TodayPage() {
   const { t } = useTranslation();
@@ -27,11 +21,17 @@ export default function TodayPage() {
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
-  const todayKey = localDayKey(new Date());
+  const { user } = useSession();
+  const scope = useTodayScope();
+  const [lowEnergy, setLowEnergy] = useState(false);
+  const shared = data.getUsers().length > 1;
 
-  const { overdue, dueToday, doneToday } = useMemo(() => {
-    const tasks = data.getTasks();
-    const open = tasks.filter((tk) => !tk.archived_at && tk.column !== 'hecho');
+  const todayKey = currentDay();
+
+  const { candidates, overdue, dueToday, doneToday } = useMemo(() => {
+    const tasks = data.getTasks().filter((tk) => inScope(tk, scope, user.id));
+    // Con poca energía solo quedan las cortas, en la lista y en la sugerencia.
+    const open = tasks.filter((tk) => isOpen(tk) && (!lowEnergy || tk.size === 's'));
     const overdueList = open
       .filter((tk) => tk.due_date && tk.due_date < todayKey)
       .sort((a, b) => (a.due_date! < b.due_date! ? -1 : a.due_date! > b.due_date! ? 1 : a.created_at - b.created_at));
@@ -42,8 +42,8 @@ export default function TodayPage() {
     const doneList = tasks
       .filter((tk) => tk.done_at !== null && tk.done_at >= startOfDay)
       .sort((a, b) => (b.done_at ?? 0) - (a.done_at ?? 0));
-    return { overdue: overdueList, dueToday: dueList, doneToday: doneList };
-  }, [data, todayKey]);
+    return { candidates: open, overdue: overdueList, dueToday: dueList, doneToday: doneList };
+  }, [data, todayKey, scope, lowEnergy, user.id]);
 
   const complete = (task: Task) => {
     setBusy((prev) => new Set(prev).add(task.id));
@@ -98,6 +98,7 @@ export default function TodayPage() {
             )}
             <DueBadge due={task.due_date} />
             {task.priority && <PriorityBadge priority={task.priority} />}
+            {task.size && <span className="text-faint">{t(`size.${task.size}`)}</span>}
             {task.labels.map((l) => (
               <TagChip key={l.id} label={l} />
             ))}
@@ -114,6 +115,7 @@ export default function TodayPage() {
             </span>
           </span>
         </button>
+        <SnoozeMenu task={task} compact />
       </div>
     );
   };
@@ -157,7 +159,7 @@ export default function TodayPage() {
       items: overdue,
       extra: (tk) =>
         tk.due_date ? (
-          <span className="text-rose-600 dark:text-rose-400 font-medium">
+          <span className="text-faint">
             {t('today.overdueDays', { count: daysBetween(tk.due_date, todayKey) })}
           </span>
         ) : undefined,
@@ -177,9 +179,47 @@ export default function TodayPage() {
             {t('today.subtitle', { date: fmtFullDate(new Date()) })}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <CalendarCheck className="w-5 h-5 text-faint" aria-hidden="true" />
-          <span className="text-[13px] text-muted">{total}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={lowEnergy}
+            onClick={() => setLowEnergy((v) => !v)}
+            title={t('today.lowEnergyHint')}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[13px] font-medium transition-colors ${
+              lowEnergy
+                ? 'border-brand bg-brand/10 text-brand'
+                : 'border-app bg-surface text-muted hover:text-text'
+            }`}
+          >
+            <BatteryLow className="w-4 h-4" aria-hidden="true" />
+            {t('today.lowEnergy')}
+          </button>
+          {shared && (
+            <div
+              role="radiogroup"
+              aria-label={t('today.scopeAria')}
+              className="inline-flex rounded-xl bg-surface2 p-1"
+            >
+              {(['mine', 'all'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={scope === s}
+                  onClick={() => setTodayScope(s)}
+                  className={`h-7 rounded-lg px-3 text-[13px] font-medium transition-colors ${
+                    scope === s ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text'
+                  }`}
+                >
+                  {t(s === 'mine' ? 'board.scopeMine' : 'board.scopeAll')}
+                </button>
+              ))}
+            </div>
+          )}
+          <span className="inline-flex items-center gap-2">
+            <CalendarCheck className="w-5 h-5 text-faint" aria-hidden="true" />
+            <span className="text-[13px] text-muted">{total}</span>
+          </span>
         </div>
       </div>
 
@@ -191,9 +231,13 @@ export default function TodayPage() {
         <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
       )}
 
+      {data.ready && (
+        <OneThing tasks={candidates} today={todayKey} busy={busy} onComplete={complete} />
+      )}
+
       {data.ready && total === 0 && doneToday.length === 0 && (
         <p className="rounded-2xl border border-dashed border-app px-4 py-6 text-center text-[14px] text-muted">
-          {t('today.emptyAll')}
+          {t(lowEnergy ? 'today.emptyLowEnergy' : 'today.emptyAll')}
         </p>
       )}
 

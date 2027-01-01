@@ -4,7 +4,10 @@ export type ColumnId = 'nuevo' | 'encurso' | 'hecho';
 export type ExpenseStep = 'nuevo' | 'en-curso' | 'hecho';
 export type PaymentMethod = 'bizum' | 'transfer' | 'efectivo';
 export type Priority = 'alta' | 'media' | 'baja';
-export type Language = 'auto' | 'es' | 'en';
+export type { Language } from '@/i18n/languages';
+import type { Language } from '@/i18n/languages';
+/** Esfuerzo aproximado; opcional. */
+export type TaskSize = 's' | 'm' | 'l';
 export type Role = 'admin' | 'user';
 
 export interface SessionUser {
@@ -93,6 +96,7 @@ export interface Task {
   archived_at: number | null; // epoch ms; null = activa en el tablero
   labels: Label[];
   counts: { comments: number; attachments: number };
+  size: TaskSize | null;
   /** Cambios de vencimiento desde la última finalización/reinicio (issue #255). */
   slips: number;
 }
@@ -195,6 +199,7 @@ export interface TaskPatch {
   labels?: string[];
   project_id?: string;
   recurrence?: TaskRecurrence | null;
+  size?: TaskSize | null;
 }
 
 export interface ExpenseShare {

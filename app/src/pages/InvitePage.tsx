@@ -183,7 +183,10 @@ export default function InvitePage() {
   }
 
   const { expense, invite, attachments, activity } = data;
-  const shareLabel = `${fmtMoney(invite.share_cents, i18n.language)} de ${fmtMoney(expense.amount_cents, i18n.language)}`;
+  const shareLabel = t('invite.shareOfTotal', {
+    share: fmtMoney(invite.share_cents, i18n.language),
+    total: fmtMoney(expense.amount_cents, i18n.language),
+  });
 
   const TABS: { id: Tab; icon: typeof Info; count: number }[] = [
     { id: 'adjuntos', icon: Paperclip, count: attachments.length },

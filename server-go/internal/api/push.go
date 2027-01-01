@@ -1,10 +1,12 @@
 package api
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/url"
 	"time"
+	_ "time/tzdata" // timezones for quiet hours on hosts without tzdata
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
 	"github.com/gnacho/deltos/server-go/internal/errors"
@@ -21,6 +23,8 @@ func (s *Server) registerPushRoutes(r *rtr) {
 	r.Delete("/api/push/unsubscribe", s.handlePushUnsubscribe)
 	r.Get("/api/push/preferences", s.handlePushPreferencesGet)
 	r.Put("/api/push/preferences", s.handlePushPreferencesPut)
+	r.Get("/api/push/quiet-hours", s.handleQuietHoursGet)
+	r.Put("/api/push/quiet-hours", s.handleQuietHoursPut)
 }
 
 func (s *Server) pushConfigured() bool { return s.Push != nil && s.Push.Configured() }
@@ -202,4 +206,66 @@ func (s *Server) handlePushPreferencesPut(w http.ResponseWriter, r *http.Request
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// quietHoursBody is the quiet window: hours 0-23 in the user's timezone. Both
+// start and end null = no window. It may cross midnight.
+type quietHoursBody struct {
+	Start *int   `json:"start"`
+	End   *int   `json:"end"`
+	TZ    string `json:"tz"`
+}
+
+func (s *Server) handleQuietHoursGet(w http.ResponseWriter, r *http.Request) {
+	var out quietHoursBody
+	err := auth.DBFrom(r).QueryRow("SELECT quiet_start, quiet_end, tz FROM notification_quiet_hours WHERE user_id = ?",
+		auth.UserFrom(r).ID).Scan(&out.Start, &out.End, &out.TZ)
+	if err != nil && err != sql.ErrNoRows {
+		internalErr(w)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleQuietHoursPut(w http.ResponseWriter, r *http.Request) {
+	if auth.DemoFrom(r) {
+		errors.Write(w, errors.New(http.StatusForbidden, errors.DemoReadOnly))
+		return
+	}
+	var body quietHoursBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
+		return
+	}
+	var issues []issue
+	validHour := func(h *int) bool { return h == nil || (*h >= 0 && *h <= 23) }
+	if !validHour(body.Start) {
+		issues = append(issues, issue{Path: []string{"start"}, Message: "hour must be 0-23"})
+	}
+	if !validHour(body.End) {
+		issues = append(issues, issue{Path: []string{"end"}, Message: "hour must be 0-23"})
+	}
+	if (body.Start == nil) != (body.End == nil) {
+		issues = append(issues, issue{Path: []string{"end"}, Message: "start and end go together"})
+	} else if body.Start != nil && *body.Start == *body.End {
+		issues = append(issues, issue{Path: []string{"end"}, Message: "start and end must differ"})
+	}
+	if body.TZ == "" {
+		body.TZ = "Europe/Madrid"
+	}
+	if _, err := time.LoadLocation(body.TZ); err != nil || len(body.TZ) > 64 {
+		issues = append(issues, issue{Path: []string{"tz"}, Message: "invalid timezone"})
+	}
+	if len(issues) > 0 {
+		validationFailed(w, issues)
+		return
+	}
+	if _, err := auth.DBFrom(r).Exec(
+		`INSERT INTO notification_quiet_hours (user_id, quiet_start, quiet_end, tz, updated_at) VALUES (?, ?, ?, ?, ?)
+		 ON CONFLICT(user_id) DO UPDATE SET quiet_start = excluded.quiet_start, quiet_end = excluded.quiet_end, tz = excluded.tz, updated_at = excluded.updated_at`,
+		auth.UserFrom(r).ID, body.Start, body.End, body.TZ, time.Now().UnixMilli()); err != nil {
+		internalErr(w)
+		return
+	}
+	writeJSON(w, http.StatusOK, body)
 }

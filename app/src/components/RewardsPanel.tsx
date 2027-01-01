@@ -14,6 +14,7 @@ import { useSession } from '@/auth/session-context';
 import { apiErrorText } from '@/lib/errors';
 import { Avatar } from '@/components/Avatar';
 import { relTime } from '@/i18n';
+import { useTheme } from '@/theme/theme-context';
 import type { GamificationSummary, Reward } from '@/data/types';
 
 interface Props {
@@ -74,6 +75,7 @@ export default function RewardsPanel({ open, onClose }: Props) {
   const { t } = useTranslation();
   const data = useData();
   const { user: me } = useSession();
+  const { calm } = useTheme();
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [confirm, setConfirm] = useState<ConfirmAction>(null);
   const [busy, setBusy] = useState(false);
@@ -240,7 +242,7 @@ export default function RewardsPanel({ open, onClose }: Props) {
                     <span className="text-[14px] font-medium truncate">
                       {u.display_name ?? u.username}
                     </span>
-                    {u.streak_days > 0 && (
+                    {!calm && u.streak_days > 0 && (
                       <span
                         className="ml-auto inline-flex items-center gap-0.5 text-[12px] font-semibold text-amber-600 dark:text-amber-400"
                         title={t('gamification.streak', { count: u.streak_days })}

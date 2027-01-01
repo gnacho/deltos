@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Label, Priority, Project, TaskRecurrence } from '@/data/types';
+import type { Label, Priority, Project, TaskRecurrence, TaskSize } from '@/data/types';
 import { ProjectSelect } from '@/components/task/ProjectSelect';
 import { LabelsSelect } from '@/components/task/LabelsSelect';
 import { AssigneeSelect } from '@/components/task/AssigneeSelect';
 import { PrioritySelect } from '@/components/task/PrioritySelect';
+import { SizeSelect } from '@/components/task/SizeSelect';
 import { RecurrenceField } from '@/components/task/RecurrenceField';
 import Markdown from '@/components/LazyMarkdown';
 
@@ -18,6 +19,7 @@ export interface TaskFieldsValue {
   due_date: string | null;
   recurrence: TaskRecurrence | null;
   labelIds: string[];
+  size: TaskSize | null;
 }
 
 interface FieldUser {
@@ -42,8 +44,8 @@ function FieldLabel({ children }: { children: ReactNode }) {
  *  la pestaña Tarea solo texto (título + descripción) y la pestaña Detalles
  *  solo las filas de campos.
  *
- *  Orden de filas: etapa | prioridad | asignado · proyecto | etiquetas ·
- *  vencimiento | subtareas | repite. */
+ *  Orden de filas: etapa | prioridad | asignado · proyecto | etiquetas |
+ *  tamaño · vencimiento | subtareas | repite. */
 export function TaskFields({
   value,
   onChange,
@@ -166,9 +168,9 @@ export function TaskFields({
       </div>
       )}
 
-      {/* Fila 2: Proyecto | Etiquetas */}
+      {/* Fila 2: Proyecto | Etiquetas | Tamaño */}
       {showFieldRows && (
-      <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-5">
         <div>
           <FieldLabel>{t('task.project')}</FieldLabel>
           <ProjectSelect
@@ -188,6 +190,15 @@ export function TaskFields({
             selected={value.labelIds}
             onChange={(ids) => onChange({ labelIds: ids })}
             ariaLabel={t('task.labels')}
+          />
+        </div>
+
+        <div className="col-span-2 sm:col-span-1">
+          <FieldLabel>{t('task.size')}</FieldLabel>
+          <SizeSelect
+            value={value.size}
+            onChange={(size) => onChange({ size })}
+            ariaLabel={t('task.size')}
           />
         </div>
       </div>

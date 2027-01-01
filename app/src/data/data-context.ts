@@ -7,6 +7,7 @@ import type {
   TaskDetail,
   TaskPatch,
   TaskRecurrence,
+  TaskSize,
   Expense,
   ExpenseInput,
   ExpensePatch,
@@ -30,6 +31,7 @@ export interface CreateTaskInput {
   assignee_id?: string | null;
   labels?: string[];
   recurrence?: TaskRecurrence | null;
+  size?: TaskSize | null;
   /** Subtareas raíz creadas junto con la tarea. */
   subtasks?: string[];
 }

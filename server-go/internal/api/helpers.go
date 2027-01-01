@@ -59,6 +59,7 @@ type taskJSON struct {
 	Column            string                 `json:"column"`
 	Position          int64                  `json:"position"`
 	Priority          *string                `json:"priority"`
+	Size              *string                `json:"size"`
 	DueDate           *string                `json:"due_date"`
 	Recurrence        *recurrence.Recurrence `json:"recurrence"`
 	RecurrenceGroupID *string                `json:"recurrence_group_id"`
@@ -134,18 +135,19 @@ type taskRow struct {
 	ArchivedAt        sql.NullInt64
 	RecurrencePaused  int64
 	DeletedAt         sql.NullInt64
+	Size              sql.NullString
 }
 
 const taskCols = `id, project_id, short_id, title, description, "column", position, priority,
 	due_date, assignee_id, created_by, created_at, updated_at, recurrence, recurrence_group_id,
-	done_at, archived_at, recurrence_paused, deleted_at`
+	done_at, archived_at, recurrence_paused, deleted_at, size`
 
 func scanTask(sc scanner) (*taskRow, error) {
 	var t taskRow
 	err := sc.Scan(&t.ID, &t.ProjectID, &t.ShortID, &t.Title, &t.Description, &t.Column,
 		&t.Position, &t.Priority, &t.DueDate, &t.AssigneeID, &t.CreatedBy, &t.CreatedAt,
 		&t.UpdatedAt, &t.Recurrence, &t.RecurrenceGroupID, &t.DoneAt, &t.ArchivedAt,
-		&t.RecurrencePaused, &t.DeletedAt)
+		&t.RecurrencePaused, &t.DeletedAt, &t.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -442,13 +444,14 @@ func hydrateTasks(q querier, whereSQL string, params ...any) []taskJSON {
 	}
 	query := `SELECT t.id, t.project_id, t.short_id, t.title, t.description, t."column", t.position,
 		t.priority, t.due_date, t.assignee_id, t.created_by, t.created_at, t.updated_at,
-		t.recurrence, t.recurrence_group_id, t.done_at, t.archived_at, t.recurrence_paused,
+		t.recurrence, t.recurrence_group_id, t.done_at, t.archived_at, t.recurrence_paused, t.size,
 		u.username AS assignee_username, u.color AS assignee_color,
 		(SELECT COUNT(*) FROM comments cm WHERE cm.task_id = t.id) AS comments_count,
 		(SELECT COUNT(*) FROM attachments at WHERE at.task_id = t.id) AS attachments_count,
 		(SELECT COUNT(*) FROM activity_events sl
 			WHERE sl.task_id = t.id AND sl.type = 'due'
 				AND COALESCE(json_extract(sl.data, '$.reset'), 0) != 1
+				AND COALESCE(json_extract(sl.data, '$.to') < json_extract(sl.data, '$.from'), 0) = 0
 				AND sl.created_at > COALESCE(
 					(SELECT MAX(e.created_at) FROM activity_events e
 						WHERE e.task_id = t.id AND (
@@ -480,7 +483,7 @@ func hydrateTasks(q querier, whereSQL string, params ...any) []taskJSON {
 		if err := rows.Scan(&s.ID, &s.ProjectID, &s.ShortID, &s.Title, &s.Description, &s.Column,
 			&s.Position, &s.Priority, &s.DueDate, &s.AssigneeID, &s.CreatedBy, &s.CreatedAt,
 			&s.UpdatedAt, &s.Recurrence, &s.RecurrenceGroupID, &s.DoneAt, &s.ArchivedAt,
-			&s.RecurrencePaused, &s.assigneeUsername, &s.assigneeColor, &s.commentsCount,
+			&s.RecurrencePaused, &s.Size, &s.assigneeUsername, &s.assigneeColor, &s.commentsCount,
 			&s.attachmentsCount, &s.slipsCount); err != nil {
 			rows.Close()
 			return nil
@@ -528,6 +531,7 @@ func hydrateTasks(q querier, whereSQL string, params ...any) []taskJSON {
 			Column:            s.Column,
 			Position:          s.Position,
 			Priority:          nstr(s.Priority),
+			Size:              nstr(s.Size),
 			DueDate:           nstr(s.DueDate),
 			Recurrence:        parseRec(s.Recurrence),
 			RecurrenceGroupID: nstr(s.RecurrenceGroupID),
@@ -588,11 +592,11 @@ func (s *Server) createRecurringInstance(d *db.DB, done *taskRow, actorID string
 	defer func() { _ = tx.Rollback() }()
 	shortID, _ := d.AllocateShortId(tx, done.ProjectID)
 	_, err = tx.Exec(
-		`INSERT INTO tasks (id, project_id, title, description, "column", position, priority, due_date, assignee_id, created_by, created_at, updated_at, recurrence, recurrence_group_id, short_id)
-		 VALUES (?, ?, ?, ?, 'nuevo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO tasks (id, project_id, title, description, "column", position, priority, due_date, assignee_id, created_by, created_at, updated_at, recurrence, recurrence_group_id, short_id, size)
+		 VALUES (?, ?, ?, ?, 'nuevo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, done.ProjectID, done.Title, done.Description, pos,
 		sqlStr(done.Priority), *nextDue, sqlStr(done.AssigneeID), sqlStr(done.CreatedBy), now, now,
-		recurrence.SerializeRecurrence(rec), groupID, shortID)
+		recurrence.SerializeRecurrence(rec), groupID, shortID, sqlStr(done.Size))
 	if err != nil {
 		_ = tx.Rollback()
 		return nil

@@ -9,7 +9,7 @@ import type { Attachment, ActivityEvent, Comment } from '@/data/types';
 import { colorOf } from '@/lib/colors';
 import { Avatar } from '@/components/Avatar';
 import Markdown from '@/components/LazyMarkdown';
-import { relTime } from '@/i18n';
+import { relTime, intlLocale } from '@/i18n';
 import { apiErrorText } from '@/lib/errors';
 import { announce } from '@/lib/announce';
 import { fmtSize, fmtMoney } from '@/lib/format';
@@ -655,7 +655,7 @@ export function ExpenseDetailModal({ expense: initialExpense, onClose, onDeleted
                 })()}
                 <p className="mt-1.5 text-[12px] text-faint">
                   {t('expenses.paidBy', { name: expense.payer_username })} ·{' '}
-                  {new Date(expense.spent_at).toLocaleDateString(i18n.language)}
+                  {new Date(expense.spent_at).toLocaleDateString(intlLocale())}
                   {expense.project_name ? ` · ${expense.project_name}` : ''}
                 </p>
               </div>
@@ -752,7 +752,7 @@ export function ExpenseDetailModal({ expense: initialExpense, onClose, onDeleted
                             {a.filename}
                           </span>
                           <span className="block text-[13px] text-faint">
-                            {fmtSize(a.size, 'es')}
+                            {fmtSize(a.size, i18n.language)}
                           </span>
                         </span>
                       </>

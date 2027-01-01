@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { NavLink, Link, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,7 @@ import {
   Search,
   Sparkles,
   Scale,
+  Zap,
 } from 'lucide-react';
 import { useData } from '@/data/data-context';
 import PullToRefresh from '@/components/PullToRefresh';
@@ -43,6 +44,11 @@ import UpdateDialog from '@/components/UpdateDialog';
 import { VersionFooter } from '@/components/VersionFooter';
 import Toasts from '@/components/Toasts';
 import SearchModal from '@/components/SearchModal';
+import { FocusTimerPill } from '@/components/FocusTimerPill';
+import { QuickCapture } from '@/components/QuickCapture';
+import { prefersReducedMotion } from '@/lib/motion';
+import { todayKey } from '@/lib/dates';
+import { inScope, isOpen, useTodayScope } from '@/lib/today';
 import RewardsPanel from '@/components/RewardsPanel';
 
 /**
@@ -382,6 +388,10 @@ export default function Layout() {
   const [openTask, setOpenTask] = useState<{ id: string; tab: TaskTab } | null>(null);
   const [newTask, setNewTask] = useState<NewTaskDefaults | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const closeCapture = useCallback(() => setCaptureOpen(false), []);
+  const { calm } = useTheme();
+  const todayScope = useTodayScope();
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -397,12 +407,22 @@ export default function Layout() {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  // Atajo global de búsqueda: Cmd/Ctrl+K.
+  // Atajos globales: Cmd/Ctrl+K busca, Q abre la captura rápida.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((v) => !v);
+        return;
+      }
+      if (e.key.toLowerCase() === 'q' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const el = document.activeElement;
+        const typing =
+          el instanceof HTMLElement &&
+          (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+        if (typing || document.querySelector('[role="dialog"]')) return;
+        e.preventDefault();
+        setCaptureOpen(true);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -410,13 +430,10 @@ export default function Layout() {
   }, []);
 
   /* Re-tap del tab activo (o logo): scroll suave arriba. */
-  const reduceMotion = () =>
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   const scrollTopIfActive = (to: string) => () => {
     const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
     if (active && window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     }
   };
 
@@ -437,7 +454,7 @@ export default function Layout() {
       }
       scrollTopIfActive(to)();
       const doNavigate = () => navigate(to);
-      if (typeof document.startViewTransition === 'function') {
+      if (typeof document.startViewTransition === 'function' && !prefersReducedMotion()) {
         document.startViewTransition(() => flushSync(doNavigate));
       } else {
         doNavigate();
@@ -470,15 +487,13 @@ export default function Layout() {
   const projects = data.getProjects();
   const tasks = data.getTasks();
   const openAll = tasks.filter((tk) => tk.column !== 'hecho').length;
-  const todayKey = (() => {
-    const d = new Date();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${d.getFullYear()}-${m}-${day}`;
-  })();
+  const today = todayKey();
   const todayCount = tasks.filter(
     (tk) =>
-      !tk.archived_at && tk.column !== 'hecho' && tk.due_date !== null && tk.due_date <= todayKey,
+      isOpen(tk) &&
+      tk.due_date !== null &&
+      tk.due_date <= today &&
+      inScope(tk, todayScope, user.id),
   ).length;
 
   const boardView: 'todo' | 'project' | null = location.pathname.startsWith('/p/')
@@ -503,7 +518,7 @@ export default function Layout() {
     }`;
 
   const bnCls = (active: boolean) =>
-    `flex min-w-[68px] flex-1 flex-col items-center justify-center gap-1 transition-colors duration-150 rounded-lg ${
+    `flex min-w-[68px] flex-[1_0_auto] px-1.5 flex-col items-center justify-center gap-1 transition-colors duration-150 rounded-lg ${
       active ? 'text-brand' : 'text-faint hover:bg-hover hover:text-text-primary'
     }`;
 
@@ -847,6 +862,9 @@ export default function Layout() {
           <IconNavLink to="/summary" label={t('nav.summary')}>
             <ListTodo className="w-[18px] h-[18px]" aria-hidden="true" />
           </IconNavLink>
+          <IconNavLink to="/today" label={t('nav.today')}>
+            <CalendarCheck className="w-[18px] h-[18px]" aria-hidden="true" />
+          </IconNavLink>
           <IconNavLink to="/" end label={t('nav.todo')}>
             <LayoutGrid className="w-[18px] h-[18px]" aria-hidden="true" />
           </IconNavLink>
@@ -881,7 +899,16 @@ export default function Layout() {
         <h1 className="font-display font-bold text-lg tracking-tight truncate">{title}</h1>
         <div className="flex items-center gap-3">
           {boardSelect}
-          <PointsBadge onOpen={() => setRewardsOpen(true)} />
+          <button
+            type="button"
+            onClick={() => setCaptureOpen(true)}
+            title={`${t('capture.title')} (Q)`}
+            aria-label={t('capture.title')}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-app bg-surface2 text-muted transition-colors hover:text-text"
+          >
+            <Zap className="w-4 h-4" aria-hidden="true" />
+          </button>
+          {!calm && <PointsBadge onOpen={() => setRewardsOpen(true)} />}
           <ThemeTogglePill />
           <div className="flex items-center gap-2">
             <Avatar name={user.username} color={user.color} size="sm" />
@@ -909,7 +936,15 @@ export default function Layout() {
         <div className="flex-1 min-w-0 flex items-center justify-center gap-2">
           {boardView !== null ? boardSelect : <ConnectionDot />}
         </div>
-        <PointsBadge onOpen={() => setRewardsOpen(true)} />
+        {!calm && <PointsBadge onOpen={() => setRewardsOpen(true)} />}
+        <button
+          type="button"
+          onClick={() => setCaptureOpen(true)}
+          aria-label={t('capture.title')}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface2"
+        >
+          <Zap className="w-5 h-5" aria-hidden="true" />
+        </button>
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
@@ -959,6 +994,16 @@ export default function Layout() {
           ref={bottomNavRef}
           className="h-16 flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
+          <NavLink
+            to="/today"
+            data-active={location.pathname === '/today' ? 'true' : undefined}
+            className={({ isActive }) => bnCls(isActive)}
+            aria-label={t('nav.today')}
+            onClick={handleMobileNav('/today')}
+          >
+            <CalendarCheck className="w-5 h-5" aria-hidden="true" />
+            <span className="text-[11px] font-medium">{t('nav.today')}</span>
+          </NavLink>
           <NavLink
             to="/"
             end
@@ -1035,6 +1080,8 @@ export default function Layout() {
       )}
       {newTask && <NewTaskModal defaults={newTask} onClose={() => setNewTask(null)} />}
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      {captureOpen && <QuickCapture onClose={closeCapture} />}
+      <FocusTimerPill />
       <RewardsPanel open={rewardsOpen} onClose={() => setRewardsOpen(false)} />
 
       {/* Avisador discreto para lector de pantalla (movimientos de tarjetas) */}

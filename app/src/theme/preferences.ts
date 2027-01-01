@@ -3,6 +3,33 @@ import type { Density } from './theme-context';
 export const STORAGE_KEY = 'deltos-theme';
 export const DENSITY_KEY = 'deltos-density';
 export const REDUCE_MOTION_KEY = 'deltos-reduce-motion';
+export const CALM_KEY = 'deltos-calm';
+export const LEGIBLE_FONT_KEY = 'deltos-legible-font';
+
+export function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeFlag(key: string, on: boolean) {
+  try {
+    localStorage.setItem(key, on ? '1' : '0');
+  } catch {
+    /* sin localStorage */
+  }
+}
+
+/** Calm mode implies no motion, without touching the Animations preference. */
+export function applyMotion(reduceMotion: boolean, calm: boolean) {
+  document.documentElement.classList.toggle('reduce-motion', reduceMotion || calm);
+}
+
+export function applyLegibleFont(on: boolean) {
+  document.documentElement.classList.toggle('legible-font', on);
+}
 
 export function readDensity(): Density {
   try {
@@ -30,9 +57,8 @@ export function applyDensity(d: Density) {
 export function applyBootPreferences() {
   try {
     applyDensity(readDensity());
-    if (localStorage.getItem(REDUCE_MOTION_KEY) === '1') {
-      document.documentElement.classList.add('reduce-motion');
-    }
+    applyMotion(readFlag(REDUCE_MOTION_KEY), readFlag(CALM_KEY));
+    applyLegibleFont(readFlag(LEGIBLE_FONT_KEY));
   } catch {
     /* sin localStorage */
   }

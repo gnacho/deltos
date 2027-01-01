@@ -1,8 +1,9 @@
 /**
  * Confetti propio en un <canvas> fijo a pantalla completa (sin dependencias).
  * Ráfaga corta (~1.3 s) con la paleta emerald/teal/amber de la app.
- * Respeta prefers-reduced-motion (CONVENTIONS §5): en ese caso no hace nada.
+ * Respeta el movimiento reducido, del sistema o de Ajustes (CONVENTIONS §5).
  */
+import { prefersReducedMotion } from '@/lib/motion';
 
 const COLORS = ['#10b981', '#14b8a6', '#f59e0b', '#34d399', '#2dd4bf', '#fbbf24'];
 const DURATION_MS = 1300;
@@ -31,7 +32,7 @@ export interface ConfettiOptions {
 /** Lanza una ráfaga de confetti desde el punto indicado. */
 export function fireConfetti(opts?: ConfettiOptions): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (prefersReducedMotion()) return;
 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');

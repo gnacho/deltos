@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import i18n from '@/i18n';
+import { nlpLanguage, fmtFullDate, parseISODate } from '@/i18n';
 import { X, Wand2 } from 'lucide-react';
 import { z } from 'zod';
-import type { ColumnId, Priority } from '@/data/types';
+import type { ColumnId, Priority, TaskSize } from '@/data/types';
 import { useData } from '@/data/data-context';
 import { useSession } from '@/auth/session-context';
 import type { NewTaskDefaults } from '@/components/modal-context';
@@ -52,6 +52,7 @@ export function NewTaskModal({
   const [assigneeId, setAssigneeId] = useState<string | null>(me?.id ?? null);
   const [labelIds, setLabelIds] = useState<string[]>([]);
   const [description, setDescription] = useState('');
+  const [size, setSize] = useState<TaskSize | null>(null);
   const [subtasks, setSubtasks] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -61,7 +62,7 @@ export function NewTaskModal({
     recurrence?: TaskRecurrence | null;
     cleanedTitle?: string;
   } | null>(null);
-  const lang: 'es' | 'en' = i18n.language?.startsWith('en') ? 'en' : 'es';
+  const lang = nlpLanguage();
 
   const titleRef = useRef<HTMLInputElement>(null);
   const lastFocus = useRef<Element | null>(null);
@@ -89,7 +90,7 @@ export function NewTaskModal({
   // Parseo automático del título en lenguaje natural (debounce). Solo sugiere
   // cuando el usuario aún no ha fijado due_date/recurrence a mano.
   useEffect(() => {
-    if (!title.trim() || dueDate || recurrence) {
+    if (!lang || !title.trim() || dueDate || recurrence) {
       setSuggested(null);
       return;
     }
@@ -117,6 +118,7 @@ export function NewTaskModal({
     due_date: dueDate,
     recurrence,
     labelIds,
+    size,
   };
 
   const onFieldsChange = (p: Partial<TaskFieldsValue>) => {
@@ -128,6 +130,7 @@ export function NewTaskModal({
     if (p.due_date !== undefined) setDueDate(p.due_date);
     if (p.recurrence !== undefined) setRecurrence(p.recurrence);
     if (p.labelIds !== undefined) setLabelIds(p.labelIds);
+    if (p.size !== undefined) setSize(p.size);
   };
 
   const submit = async (e: FormEvent) => {
@@ -150,6 +153,7 @@ export function NewTaskModal({
         assignee_id: assigneeId,
         labels: labelIds,
         recurrence,
+        size,
         subtasks,
       });
       onClose();
@@ -173,7 +177,7 @@ export function NewTaskModal({
             <p className="text-[13px] text-muted leading-snug">
               {t('newTask.suggestion', {
                 summary: [
-                  suggested.due_date && t('newTask.suggestionDue', { date: suggested.due_date }),
+                  suggested.due_date && t('newTask.suggestionDue', { date: fmtFullDate(parseISODate(suggested.due_date)) }),
                   suggested.recurrence && t(`task.recurrenceFreq.${suggested.recurrence.freq}`),
                 ]
                   .filter(Boolean)

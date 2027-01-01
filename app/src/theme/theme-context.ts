@@ -19,6 +19,12 @@ export interface ThemeApi {
   setDensity: (d: Density) => void;
   reduceMotion: boolean;
   setReduceMotion: (v: boolean) => void;
+  /** Modo calma: sin animaciones, confeti, puntos ni rachas. */
+  calm: boolean;
+  setCalm: (v: boolean) => void;
+  /** Atkinson Hyperlegible en lugar de Inter/Space Grotesk. */
+  legibleFont: boolean;
+  setLegibleFont: (v: boolean) => void;
 }
 
 export const ThemeContext = createContext<ThemeApi | null>(null);
