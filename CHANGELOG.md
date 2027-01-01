@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Turning on "Repeat" fills in an empty due date, so the task shows when it is
+  due. Weekdays start on Monday in the languages that expect it (#454).
 - Filling in a field from a suggestion no longer shows a red error bar (#453).
 - **Open foldables and small tablets:** the task form uses two columns instead of
   three that did not fit, and the repeat options get a full row (#451).

@@ -13,6 +13,7 @@ import { apiErrorText } from '@/lib/errors';
 import { TaskFields, type TaskFieldsValue } from '@/components/task/TaskFields';
 import { StageSelect } from '@/components/task/StageSelect';
 import { DraftSubtaskList } from '@/components/task/DraftSubtaskList';
+import { firstDue } from '@/lib/dates';
 import type { TaskRecurrence } from '@/data/types';
 
 const schema = z.object({
@@ -189,7 +190,10 @@ export function NewTaskModal({
                 type="button"
                 onClick={() => {
                   setTitle(suggested.cleanedTitle ?? title);
-                  setDueDate(suggested.due_date ?? null);
+                  setDueDate(
+                    suggested.due_date ??
+                      (suggested.recurrence ? firstDue(suggested.recurrence) : null),
+                  );
                   if (suggested.recurrence) setRecurrence(suggested.recurrence);
                   setSuggested(null);
                 }}

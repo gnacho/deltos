@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Repeat, RotateCcw } from 'lucide-react';
 import type { TaskRecurrence } from '@/data/types';
+import { weekdayOrder } from '@/lib/dates';
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -21,7 +22,7 @@ export function RecurrenceField({
   onChange: (r: TaskRecurrence | null) => void;
   idPrefix: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rec = value;
 
   const set = (patch: Partial<TaskRecurrence>) => {
@@ -132,7 +133,7 @@ export function RecurrenceField({
                 {t('task.recurrenceWeekdays')}
               </p>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('task.recurrenceWeekdays')}>
-                {[0, 1, 2, 3, 4, 5, 6].map((d) => {
+                {weekdayOrder(i18n.language).map((d) => {
                   const active = (rec.weekdays ?? []).includes(d);
                   return (
                     <button

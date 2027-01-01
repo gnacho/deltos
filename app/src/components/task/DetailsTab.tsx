@@ -57,7 +57,7 @@ export function DetailsTab({ detail, onClose }: { detail: TaskDetail; onClose: (
     }
     if (p.recurrence !== undefined) {
       setRecurrence(p.recurrence);
-      void text.patch({ recurrence: p.recurrence });
+      void text.patch(p);
       return;
     }
     if (p.labelIds !== undefined) {

@@ -8,6 +8,7 @@ import { AssigneeSelect } from '@/components/task/AssigneeSelect';
 import { PrioritySelect } from '@/components/task/PrioritySelect';
 import { SizeSelect } from '@/components/task/SizeSelect';
 import { RecurrenceField } from '@/components/task/RecurrenceField';
+import { firstDue } from '@/lib/dates';
 import Markdown from '@/components/LazyMarkdown';
 
 export interface TaskFieldsValue {
@@ -85,6 +86,18 @@ export function TaskFields({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  // The date filled in by the recurrence, as long as nobody has changed it.
+  const autoDue = useRef<string | null>(null);
+
+  const changeRecurrence = (recurrence: TaskRecurrence | null) => {
+    const patch: Partial<TaskFieldsValue> = { recurrence };
+    if (!value.due_date || value.due_date === autoDue.current) {
+      const due = recurrence ? firstDue(recurrence) : null;
+      autoDue.current = due;
+      if (due !== value.due_date) patch.due_date = due;
+    }
+    onChange(patch);
+  };
   const [descFocused, setDescFocused] = useState(false);
   const descRef = useRef<HTMLTextAreaElement>(null);
 
@@ -208,7 +221,10 @@ export function TaskFields({
             id={`${idPrefix}-due`}
             type="date"
             value={value.due_date ?? ''}
-            onChange={(e) => onChange({ due_date: e.target.value || null })}
+            onChange={(e) => {
+              autoDue.current = null;
+              onChange({ due_date: e.target.value || null });
+            }}
             className="w-full bg-surface2 border border-app rounded-xl px-3 py-2.5 text-[14px] outline-none focus:border-brand"
           />
         </div>
@@ -221,7 +237,7 @@ export function TaskFields({
         <div className={value.recurrence ? 'col-span-full' : wide}>
           <RecurrenceField
             value={value.recurrence}
-            onChange={(r) => onChange({ recurrence: r })}
+            onChange={changeRecurrence}
             idPrefix={idPrefix}
           />
         </div>
