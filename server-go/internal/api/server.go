@@ -651,10 +651,12 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
-	if s.Hub.Size() >= s.Hub.MaxClients() {
+	demo := auth.DemoFrom(r)
+	if !s.Hub.Acquire(demo) {
 		errors.Write(w, errors.New(http.StatusTooManyRequests, errors.SSETooManyClients))
 		return
 	}
+	defer s.Hub.Release(demo)
 	h := w.Header()
 	h.Set("Content-Type", "text/event-stream")
 	h.Set("Cache-Control", "no-cache")
