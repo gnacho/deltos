@@ -58,13 +58,16 @@ func scanInviteRow(sc scanner) (*inviteRow, error) {
 	return &i, nil
 }
 
-// inviteByToken resolves an invite by its SHA-256 token hash (nil when unknown,
+// inviteByToken resolves an invite by its SHA-256 token hash (nil when unknown
+// or when the expense is in the trash,
 // mirroring the Node's silent 404 on unknown tokens).
 func inviteByToken(q querier, rawToken string) (*inviteRow, error) {
 	if rawToken == "" || len(rawToken) > 200 {
 		return nil, nil
 	}
-	row := q.QueryRow("SELECT id, expense_id, invite_name, share_cents, paid, notes, payment_method FROM expense_invites WHERE token_hash = ?", sha256Hex(rawToken))
+	row := q.QueryRow(`SELECT i.id, i.expense_id, i.invite_name, i.share_cents, i.paid, i.notes, i.payment_method
+		 FROM expense_invites i JOIN expenses e ON e.id = i.expense_id
+		 WHERE i.token_hash = ? AND e.deleted_at IS NULL`, sha256Hex(rawToken))
 	i, err := scanInviteRow(row)
 	if err == sql.ErrNoRows {
 		return nil, nil
