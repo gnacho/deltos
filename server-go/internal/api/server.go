@@ -516,8 +516,8 @@ func (s *Server) handlePassword(w http.ResponseWriter, r *http.Request) {
 	if len(body.Current) < 1 {
 		issues = append(issues, issue{Path: []string{"current"}, Message: "indica la contraseña actual"})
 	}
-	if len(body.Next) < 10 || len(body.Next) > 100 {
-		issues = append(issues, issue{Path: []string{"next"}, Message: "la nueva contraseña debe tener al menos 10 caracteres"})
+	if len(body.Next) < 10 || len(body.Next) > maxPasswordBytes {
+		issues = append(issues, issue{Path: []string{"next"}, Message: "la nueva contraseña debe tener al menos 10 caracteres y como máximo 72 bytes"})
 	}
 	if len(issues) > 0 {
 		validationFailed(w, issues)
@@ -579,8 +579,8 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	if len(body.Username) < 1 || len(body.Username) > 50 {
 		issues = append(issues, issue{Path: []string{"username"}, Message: "username must be 1-50 characters"})
 	}
-	if len(body.Password) < 10 || len(body.Password) > 100 {
-		issues = append(issues, issue{Path: []string{"password"}, Message: "la contraseña debe tener al menos 10 caracteres"})
+	if len(body.Password) < 10 || len(body.Password) > maxPasswordBytes {
+		issues = append(issues, issue{Path: []string{"password"}, Message: "la contraseña debe tener al menos 10 caracteres y como máximo 72 bytes"})
 	}
 	color := body.Color
 	if color == "" {

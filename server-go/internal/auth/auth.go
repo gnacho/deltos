@@ -36,7 +36,7 @@ const (
 
 // DUMMY_HASH: bcrypt compare target when the user does not exist, to keep
 // response timing uniform (anti user enumeration).
-const DUMMY_HASH = "$2b$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012"
+const DUMMY_HASH = "$2a$10$2gEZBcVOwxsd3ntcZAJUxef9XlmO0wh2zmkEeTZp8fi4THrMRncOC"
 
 // User is the public session user (no password hash). Pointers serialize as
 // JSON null, matching what better-sqlite3 returned to the frontend.
@@ -537,7 +537,8 @@ func EnsureBootstrapAdmin(d *db.DB, username, password string) (bool, error) {
 // ClientIP for rate limiting and per-IP decisions. Default is the socket
 // peer: X-Forwarded-For is spoofable and trusting it blindly would bypass the
 // login lockout (issue #167). Only when TRUSTED_PROXY is set AND the peer
-// matches it, the first X-Forwarded-For value is used (real client).
+// matches it, the last X-Forwarded-For value is used: it is the one the proxy
+// added itself, the earlier ones come from the client.
 func ClientIP(r *http.Request, trustedProxy string) string {
 	peer, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -547,12 +548,10 @@ func ClientIP(r *http.Request, trustedProxy string) string {
 		peer = "unknown"
 	}
 	if trustedProxy != "" && peer == trustedProxy {
-		xff := r.Header.Get("X-Forwarded-For")
-		if xff != "" {
-			first := strings.TrimSpace(strings.SplitN(xff, ",", 2)[0])
-			if first != "" {
-				return first
-			}
+		xff := strings.Join(r.Header.Values("X-Forwarded-For"), ",")
+		last := strings.TrimSpace(xff[strings.LastIndex(xff, ",")+1:])
+		if last != "" {
+			return last
 		}
 	}
 	return peer

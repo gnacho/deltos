@@ -226,8 +226,12 @@ func TestTrustedProxyForwardedFor(t *testing.T) {
 	if got := ClientIP(req, ""); got != "10.0.0.9" {
 		t.Fatalf("without TRUSTED_PROXY the peer must be used, got %q", got)
 	}
-	if got := ClientIP(req, "10.0.0.9"); got != "203.0.113.7" {
-		t.Fatalf("trusted proxy must take the first XFF value, got %q", got)
+	if got := ClientIP(req, "10.0.0.9"); got != "10.0.0.1" {
+		t.Fatalf("trusted proxy must take the value it added itself, got %q", got)
+	}
+	req.Header.Add("X-Forwarded-For", "198.51.100.4")
+	if got := ClientIP(req, "10.0.0.9"); got != "198.51.100.4" {
+		t.Fatalf("the last X-Forwarded-For line must win, got %q", got)
 	}
 }
 
@@ -327,5 +331,16 @@ func TestChangePasswordDestroysOthers(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatalf("only the current session must survive, got %d", count)
+	}
+}
+
+// The dummy hash must cost the same as a real one, or unknown users answer
+// faster than existing ones.
+func TestDummyHashIsARealBcryptHash(t *testing.T) {
+	if cost, err := bcrypt.Cost([]byte(DUMMY_HASH)); err != nil || cost != 10 {
+		t.Fatalf("cost = %d err = %v, want 10", cost, err)
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(DUMMY_HASH), []byte("x")); err != bcrypt.ErrMismatchedHashAndPassword {
+		t.Fatalf("compare = %v, want a plain mismatch", err)
 	}
 }

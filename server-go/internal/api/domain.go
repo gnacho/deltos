@@ -712,8 +712,8 @@ func (s *Server) handleUserCreate(w http.ResponseWriter, r *http.Request) {
 	if len(body.Username) < 1 || len(body.Username) > 50 {
 		issues = append(issues, issue{Path: []string{"username"}, Message: "username must be 1-50 characters"})
 	}
-	if len(body.Password) < 10 || len(body.Password) > 100 {
-		issues = append(issues, issue{Path: []string{"password"}, Message: "la contraseña inicial debe tener al menos 10 caracteres"})
+	if len(body.Password) < 10 || len(body.Password) > maxPasswordBytes {
+		issues = append(issues, issue{Path: []string{"password"}, Message: "la contraseña inicial debe tener al menos 10 caracteres y como máximo 72 bytes"})
 	}
 	if !validColor(body.Color) {
 		issues = append(issues, issue{Path: []string{"color"}, Message: "invalid color"})
@@ -841,8 +841,8 @@ func (s *Server) handleUserPassword(w http.ResponseWriter, r *http.Request) {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
 		return
 	}
-	if len(body.Password) < 10 || len(body.Password) > 100 {
-		validationFailed(w, []issue{{Path: []string{"password"}, Message: "la contraseña debe tener al menos 10 caracteres"}})
+	if len(body.Password) < 10 || len(body.Password) > maxPasswordBytes {
+		validationFailed(w, []issue{{Path: []string{"password"}, Message: "la contraseña debe tener al menos 10 caracteres y como máximo 72 bytes"}})
 		return
 	}
 	var exists string
@@ -1345,6 +1345,9 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 func nowRFC3339() string {
 	return time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
 }
+
+// maxPasswordBytes is the longest input bcrypt accepts.
+const maxPasswordBytes = 72
 
 func hashPassword(pw string) (string, error) {
 	b, err := bcrypt.GenerateFromPassword([]byte(pw), 10)
