@@ -32,6 +32,13 @@ jobs:
         working-directory: landing
         run: npm ci --no-audit --no-fund && npm run typecheck && npm run build
 
+      - name: Landing scripts exist
+        working-directory: landing
+        run: |
+          for f in $(grep -oE '<script src="[^":?]+' index.html | cut -d'"' -f2); do
+            test -f "$f" || { echo "missing script: $f"; exit 1; }
+          done
+
   app:
     runs-on: ubuntu-latest
     steps:
