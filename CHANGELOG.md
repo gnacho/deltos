@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   language still works in Spanish and English only. CI now checks keys,
   variables and plural forms in every language (#418).
 - Today is now reachable from the tablet rail and the mobile bar.
+- The website is available in the same 15 languages.
 
 ### Changed
 
@@ -55,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   size, and a paused one no longer creates the next task (#427).
 - **Emptying the trash after 30 days left attachment files on disk** (#429).
 - Creating a project together with its members did not add them (#421).
+- The website did not load its scripts, so the language, the theme and the
+  screenshots could not be changed (#430).
 - Open demo sessions used up the live-sync connections of real users (#424).
 - Passwords over 72 bytes get a clear error instead of failing later (#423).
 
