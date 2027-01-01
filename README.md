@@ -62,14 +62,30 @@ Trello or Jira, and for us that was the point.
   settings) is shared with my other apps, so a fix lands everywhere at once.
   It is built once and served as static files by the Go binary.
 
+## ADHD-friendly
+
+Deltos is a board for everyone, not an app for ADHD. But if long lists freeze
+you or you lose the thread easily, these parts are there to help. Use the ones
+you like and ignore the rest.
+
+- **Just one thing.** Today suggests a single task, says why it picked it and
+  shows its next step. Do it, give it 15 minutes or leave it for another day.
+- **Get it out of your head.** Press Q, type, Enter. Paste a whole list and you
+  get one task per line.
+- **Late without the guilt.** Yesterday's tasks are not painted red. You can move
+  them all at once, and one that keeps moving offers to be split into steps.
+- **Low-energy days.** Mark tasks as small, medium or large and see only the
+  small ones.
+- **Less noise.** Calm mode hides points and turns off animations. There is an
+  easy-to-read font and quiet hours for alerts.
+- **Streaks forgive a missed day.**
+
+None of this uses AI, and Deltos is not a medical tool.
+
 ## Features
 
 - **Shared kanban**: New / In progress / Done columns with drag & drop, live
   between sessions over SSE (no refresh, no polling).
-- **Today, one thing at a time**: a single suggestion with the reason behind
-  it, "not today" in two taps, a low-energy filter and an optional focus timer.
-- **Quiet when you want it**: calm mode without points or animations, an
-  easy-to-read font, quiet hours for alerts and one-line quick capture.
 - **Push notifications**: Web Push (VAPID) when someone creates, moves,
   comments on or assigns you a card, even with the app closed. Dormant on
   plain HTTP; turns itself on once the app is served over HTTPS.
@@ -86,13 +102,23 @@ Trello or Jira, and for us that was the point.
 - **Points and rewards**: completing a task earns points. A weekly karma
   board, streaks and a catalog of real-life rewards you define yourselves.
   Ignore it and the board works exactly the same.
-- **Multiuser**: admin/user roles, per-user language (15 to choose from), bcrypt
-  passwords, rate-limited login, audit trail.
+- **Multiuser**: admin/user roles, per-user language, bcrypt passwords, rate-limited login, audit trail.
 - **Installable PWA**: light/dark theme following the system, offline
   service worker, "check for updates" against GitHub releases from Settings.
 - **One-click demo mode**: separate seeded database, no password; can be
   disabled in Settings.
 - **SQLite storage**: WAL mode, single file under `/var/lib/deltos`.
+
+## Languages
+
+The app, its push notifications and the website come in 15 languages:
+
+Español, English, Deutsch, Français, Italiano, Português, Türkçe, Русский,
+Bahasa Indonesia, Tiếng Việt, 简体中文, 日本語, 한국어, हिन्दी, বাংলা.
+
+Typing dates in plain language ("every Monday") works in Spanish and English.
+Most translations have not been reviewed by a native speaker yet, so corrections
+are welcome.
 
 ## Screenshots
 
