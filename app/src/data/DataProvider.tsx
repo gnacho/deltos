@@ -395,23 +395,63 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }>('/api/expenses/parse', { text, lang });
   }, []);
 
-  const moveTask = useCallback(
-    async (id: string, column: string, position: number): Promise<void> => {
-      // Confetti al completar (mover a 'hecho' desde otra columna): el usuario
-      // local acaba de terminar la tarea. Los puntos los concede el server.
-      const wasDone = bootstrapRef.current?.tasks.find((tk) => tk.id === id)?.column === 'hecho';
-      await apiPost<{ task: Task }>(`/api/tasks/${encodeURIComponent(id)}/move`, {
-        column,
-        position,
-      });
-      if (column === 'hecho' && !wasDone) {
+  /** Runs a request that completes a task, then celebrates and offers undo. */
+  const completing = useCallback(
+    async (id: string, request: () => Promise<{ next_id?: string | null }>): Promise<void> => {
+      const before = bootstrapRef.current?.tasks.find((tk) => tk.id === id);
+      const res = await request();
+      // Los puntos los concede el server.
+      if (before?.column !== 'hecho') {
         fireConfetti();
         void fetchGamification();
+      }
+      if (before && before.column !== 'hecho') {
+        showToast({
+          message: i18n.t('task.completed'),
+          action: {
+            label: i18n.t('common.undo'),
+            onAction: async () => {
+              try {
+                await apiPost(`/api/tasks/${encodeURIComponent(id)}/move`, {
+                  column: before.column,
+                  position: before.position,
+                  ...(res.next_id ? { undo_next: res.next_id } : {}),
+                });
+                void fetchGamification();
+                await fetchBootstrap();
+                if (detailCache.current.has(id)) await fetchDetail(id);
+              } catch {
+                showToast({ message: i18n.t('task.undoError') });
+              }
+            },
+          },
+        });
       }
       await fetchBootstrap();
       if (detailCache.current.has(id)) await fetchDetail(id);
     },
     [fetchBootstrap, fetchDetail, fetchGamification],
+  );
+
+  const moveTask = useCallback(
+    async (id: string, column: string, position: number): Promise<void> => {
+      const request = () =>
+        apiPost<{ task: Task; next_id?: string | null }>(
+          `/api/tasks/${encodeURIComponent(id)}/move`,
+          { column, position },
+        );
+      if (column === 'hecho') return completing(id, request);
+      await request();
+      await fetchBootstrap();
+      if (detailCache.current.has(id)) await fetchDetail(id);
+    },
+    [completing, fetchBootstrap, fetchDetail],
+  );
+
+  const completeAndArchive = useCallback(
+    (id: string): Promise<void> =>
+      completing(id, () => apiPost(`/api/tasks/${encodeURIComponent(id)}/done-and-archive`, {})),
+    [completing],
   );
 
   const archiveTask = useCallback(
@@ -890,6 +930,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       patchTask,
       rescheduleTasks,
       moveTask,
+      completeAndArchive,
       archiveTask,
       unarchiveTask,
       doTodayTask,

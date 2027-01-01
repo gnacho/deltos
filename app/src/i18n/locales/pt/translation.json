@@ -208,7 +208,9 @@
     "dragged_one": "Mudou de data {{count}} vez",
     "dragged_other": "Mudou de data {{count}} vezes",
     "draggedBanner_one": "Esta tarefa mudou de data {{count}} vez. Talvez seja mais fácil por partes.",
-    "draggedBanner_other": "Esta tarefa mudou de data {{count}} vezes. Talvez seja mais fácil por partes."
+    "draggedBanner_other": "Esta tarefa mudou de data {{count}} vezes. Talvez seja mais fácil por partes.",
+    "completed": "Tarefa concluída.",
+    "undoError": "Não foi possível desfazer."
   },
   "attachments": {
     "empty": "Sem anexos.",
@@ -482,7 +484,7 @@
     "pwSubmit": "Alterar palavra-passe",
     "pwSubmitting": "A alterar…",
     "pwChanged": "Palavra-passe atualizada",
-    "pwTooShort": "A nova palavra-passe deve ter pelo menos 6 caracteres",
+    "pwTooShort": "A nova palavra-passe deve ter pelo menos 10 caracteres",
     "pwMismatch": "As novas palavras-passe não coincidem",
     "pwRequired": "Indica a palavra-passe atual",
     "pwError": "Não foi possível alterar a palavra-passe",
@@ -873,7 +875,10 @@
         "small": "É pequena.",
         "oldest": "É a mais antiga da tua lista."
       },
-      "nextStep": "Próximo passo:"
+      "nextStep": "Próximo passo:",
+      "any": "Qualquer outra",
+      "smaller": "Uma menor",
+      "tooBig": "Muito grande: dividir em passos"
     },
     "moveAll": {
       "action": "Mover todas",

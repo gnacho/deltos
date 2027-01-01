@@ -208,7 +208,9 @@
     "dragged_one": "A changé de date {{count}} fois",
     "dragged_other": "A changé de date {{count}} fois",
     "draggedBanner_one": "Cette tâche a changé de date {{count}} fois. Ce sera peut-être plus facile par petites étapes.",
-    "draggedBanner_other": "Cette tâche a changé de date {{count}} fois. Ce sera peut-être plus facile par petites étapes."
+    "draggedBanner_other": "Cette tâche a changé de date {{count}} fois. Ce sera peut-être plus facile par petites étapes.",
+    "completed": "Tâche terminée.",
+    "undoError": "Impossible d’annuler."
   },
   "attachments": {
     "empty": "Aucun fichier joint.",
@@ -482,7 +484,7 @@
     "pwSubmit": "Changer le mot de passe",
     "pwSubmitting": "Modification…",
     "pwChanged": "Mot de passe mis à jour",
-    "pwTooShort": "Le nouveau mot de passe doit contenir au moins 6 caractères",
+    "pwTooShort": "Le nouveau mot de passe doit contenir au moins 10 caractères",
     "pwMismatch": "Les nouveaux mots de passe ne correspondent pas",
     "pwRequired": "Saisis ton mot de passe actuel",
     "pwError": "Impossible de changer le mot de passe",
@@ -873,7 +875,10 @@
         "small": "C’est une petite tâche.",
         "oldest": "C’est la plus ancienne de ta liste."
       },
-      "nextStep": "Prochaine étape :"
+      "nextStep": "Prochaine étape :",
+      "any": "N’importe quelle autre",
+      "smaller": "Une plus petite",
+      "tooBig": "Trop grande : la découper en étapes"
     },
     "moveAll": {
       "action": "Tout déplacer",

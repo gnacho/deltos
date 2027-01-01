@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Today celebrates when nothing is left**, with a small animated drawing and
   the number of tasks done. It stays still in calm mode (#443).
+- **Undo after completing a task**, from any view. It also takes back the points
+  and the next occurrence of a recurring task, unless someone has already
+  changed it (#446).
+- **"Another one" asks what you need**: any other task, a smaller one, or
+  splitting this one into steps (#447).
+
+### Fixed
+
+- The password form in Settings asked for 6 characters when the server needs 10
+  (#445).
 
 ## [2.9.0] - 2027-01-01
 

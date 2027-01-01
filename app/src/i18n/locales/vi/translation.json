@@ -204,7 +204,9 @@
     "size": "Độ lớn",
     "split": "Chia thành từng bước",
     "dragged_other": "Đã dời ngày {{count}} lần",
-    "draggedBanner_other": "Việc này đã dời ngày {{count}} lần. Chia thành từng bước nhỏ có thể sẽ dễ hơn."
+    "draggedBanner_other": "Việc này đã dời ngày {{count}} lần. Chia thành từng bước nhỏ có thể sẽ dễ hơn.",
+    "completed": "Đã hoàn thành công việc.",
+    "undoError": "Không thể hoàn tác."
   },
   "attachments": {
     "empty": "Chưa có tệp đính kèm.",
@@ -470,7 +472,7 @@
     "pwSubmit": "Đổi mật khẩu",
     "pwSubmitting": "Đang đổi…",
     "pwChanged": "Đã đổi mật khẩu",
-    "pwTooShort": "Mật khẩu mới phải có ít nhất 6 ký tự",
+    "pwTooShort": "Mật khẩu mới phải có ít nhất 10 ký tự",
     "pwMismatch": "Hai mật khẩu mới không khớp",
     "pwRequired": "Nhập mật khẩu hiện tại",
     "pwError": "Không đổi được mật khẩu",
@@ -853,7 +855,10 @@
         "small": "Đây là một việc nhỏ.",
         "oldest": "Đây là việc cũ nhất trong danh sách của bạn."
       },
-      "nextStep": "Bước tiếp theo:"
+      "nextStep": "Bước tiếp theo:",
+      "any": "Việc khác bất kỳ",
+      "smaller": "Việc nhỏ hơn",
+      "tooBig": "Quá lớn: chia thành từng bước"
     },
     "moveAll": {
       "action": "Dời tất cả",

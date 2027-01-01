@@ -208,7 +208,9 @@
     "dragged_one": "Spostata a un altro giorno {{count}} volta",
     "dragged_other": "Spostata a un altro giorno {{count}} volte",
     "draggedBanner_one": "Questa attività ha cambiato data {{count}} volta. Forse un passo alla volta è più facile.",
-    "draggedBanner_other": "Questa attività ha cambiato data {{count}} volte. Forse un passo alla volta è più facile."
+    "draggedBanner_other": "Questa attività ha cambiato data {{count}} volte. Forse un passo alla volta è più facile.",
+    "completed": "Attività completata.",
+    "undoError": "Impossibile annullare."
   },
   "attachments": {
     "empty": "Nessun allegato.",
@@ -482,7 +484,7 @@
     "pwSubmit": "Cambia password",
     "pwSubmitting": "Modifica in corso…",
     "pwChanged": "Password aggiornata",
-    "pwTooShort": "La nuova password deve avere almeno 6 caratteri",
+    "pwTooShort": "La nuova password deve avere almeno 10 caratteri",
     "pwMismatch": "Le nuove password non coincidono",
     "pwRequired": "Inserisci la password attuale",
     "pwError": "Non è stato possibile cambiare la password",
@@ -873,7 +875,10 @@
         "small": "È una cosa piccola.",
         "oldest": "È la più vecchia della tua lista."
       },
-      "nextStep": "Prossimo passo:"
+      "nextStep": "Prossimo passo:",
+      "any": "Un'altra qualsiasi",
+      "smaller": "Una più piccola",
+      "tooBig": "Troppo grande: dividila in passaggi"
     },
     "moveAll": {
       "action": "Sposta tutte",

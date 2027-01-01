@@ -204,7 +204,9 @@
     "size": "크기",
     "split": "여러 단계로 나누기",
     "dragged_other": "날짜를 {{count}}번 옮겼어요",
-    "draggedBanner_other": "이 작업은 날짜가 {{count}}번 바뀌었어요. 작은 단계로 나누면 더 쉬울 수 있어요."
+    "draggedBanner_other": "이 작업은 날짜가 {{count}}번 바뀌었어요. 작은 단계로 나누면 더 쉬울 수 있어요.",
+    "completed": "작업을 완료했어요.",
+    "undoError": "되돌리지 못했어요."
   },
   "attachments": {
     "empty": "첨부 파일이 없어요.",
@@ -470,7 +472,7 @@
     "pwSubmit": "비밀번호 변경",
     "pwSubmitting": "변경 중…",
     "pwChanged": "비밀번호를 변경했어요",
-    "pwTooShort": "새 비밀번호는 6자 이상이어야 해요",
+    "pwTooShort": "새 비밀번호는 10자 이상이어야 해요",
     "pwMismatch": "새 비밀번호가 서로 달라요",
     "pwRequired": "현재 비밀번호를 입력해 주세요",
     "pwError": "비밀번호를 변경하지 못했어요",
@@ -853,7 +855,10 @@
         "small": "금방 할 수 있는 작은 일이에요.",
         "oldest": "목록에서 가장 오래된 일이에요."
       },
-      "nextStep": "다음 단계:"
+      "nextStep": "다음 단계:",
+      "any": "아무거나 다른 거",
+      "smaller": "더 작은 거",
+      "tooBig": "너무 커요: 여러 단계로 나누기"
     },
     "moveAll": {
       "action": "모두 옮기기",

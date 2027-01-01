@@ -385,7 +385,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const params = useParams<{ projectId?: string }>();
 
-  const [openTask, setOpenTask] = useState<{ id: string; tab: TaskTab } | null>(null);
+  const [openTask, setOpenTask] = useState<{ id: string; tab: TaskTab; split?: boolean } | null>(null);
   const [newTask, setNewTask] = useState<NewTaskDefaults | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
@@ -478,7 +478,8 @@ export default function Layout() {
 
   const modalApi = useMemo(
     () => ({
-      openTask: (id: string, tab?: TaskTab) => setOpenTask({ id, tab: tab ?? 'tarea' }),
+      openTask: (id: string, tab?: TaskTab, split?: boolean) =>
+        setOpenTask({ id, tab: tab ?? 'tarea', split }),
       openNewTask: (defaults?: NewTaskDefaults) => setNewTask(defaults ?? {}),
     }),
     [],
@@ -1075,6 +1076,7 @@ export default function Layout() {
         <TaskModal
           taskId={openTask.id}
           initialTab={openTask.tab}
+          split={openTask.split}
           onClose={() => setOpenTask(null)}
         />
       )}

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Pause, Play, Repeat, Settings2 } from 'lucide-react';
 import { apiFetch, apiPost } from '@/data/api-client';
+import { useData } from '@/data/data-context';
 import { apiErrorText } from '@/lib/errors';
-import { fireConfetti } from '@/lib/confetti';
 import { useTaskModal } from '@/components/modal-context';
 import { colorOf } from '@/lib/colors';
 import { projectDisplayName } from '@/lib/projects';
@@ -43,6 +43,7 @@ function freqLabelKey(freq: TaskRecurrence['freq']) {
 export default function RoutinesPage() {
   const { t } = useTranslation();
   const { openTask } = useTaskModal();
+  const data = useData();
   const [series, setSeries] = useState<RecurringSeries[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +63,8 @@ export default function RoutinesPage() {
 
   useEffect(() => {
     void load();
-  }, [load]);
+    // Also when tasks change, e.g. after undoing a completion.
+  }, [load, data]);
 
   const grouped = useMemo(() => {
     const map = new Map<TaskRecurrence['freq'], RecurringSeries[]>();
@@ -95,8 +97,7 @@ export default function RoutinesPage() {
   const complete = (s: RecurringSeries) => {
     if (!s.active_task_id) return;
     void withBusy(`complete-${s.group_id}`, async () => {
-      await apiPost(`/api/tasks/${s.active_task_id}/move`, { column: 'hecho', position: 0 });
-      fireConfetti(); // rutina completada por el usuario local
+      await data.moveTask(s.active_task_id!, 'hecho', 0);
       await load();
     });
   };

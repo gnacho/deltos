@@ -204,7 +204,9 @@
     "size": "大きさ",
     "split": "ステップに分ける",
     "dragged_other": "日付の変更 {{count}}回",
-    "draggedBanner_other": "このタスクは日付が{{count}}回変わっています。小さく分けると進めやすいかもしれません。"
+    "draggedBanner_other": "このタスクは日付が{{count}}回変わっています。小さく分けると進めやすいかもしれません。",
+    "completed": "タスクを完了しました。",
+    "undoError": "元に戻せませんでした。"
   },
   "attachments": {
     "empty": "添付ファイルはありません。",
@@ -470,7 +472,7 @@
     "pwSubmit": "パスワードを変更",
     "pwSubmitting": "変更中…",
     "pwChanged": "パスワードを変更しました",
-    "pwTooShort": "新しいパスワードは6文字以上にしてください",
+    "pwTooShort": "新しいパスワードは10文字以上にしてください",
     "pwMismatch": "新しいパスワードが一致しません",
     "pwRequired": "現在のパスワードを入力してください",
     "pwError": "パスワードを変更できませんでした",
@@ -853,7 +855,10 @@
         "small": "すぐ終わりそうな小さなタスクです。",
         "oldest": "リストの中でいちばん古いタスクです。"
       },
-      "nextStep": "次のステップ："
+      "nextStep": "次のステップ：",
+      "any": "ほかのどれか",
+      "smaller": "もっと小さいもの",
+      "tooBig": "大きすぎる：ステップに分ける"
     },
     "moveAll": {
       "action": "まとめて移動",

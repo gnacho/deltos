@@ -204,7 +204,9 @@
     "size": "Ukuran",
     "split": "Bagi jadi beberapa langkah",
     "dragged_other": "Sudah {{count}} kali pindah hari",
-    "draggedBanner_other": "Tugas ini sudah {{count}} kali pindah hari. Mungkin lebih mudah kalau dibagi jadi langkah kecil."
+    "draggedBanner_other": "Tugas ini sudah {{count}} kali pindah hari. Mungkin lebih mudah kalau dibagi jadi langkah kecil.",
+    "completed": "Tugas selesai.",
+    "undoError": "Tidak bisa diurungkan."
   },
   "attachments": {
     "empty": "Tidak ada lampiran.",
@@ -470,7 +472,7 @@
     "pwSubmit": "Ubah kata sandi",
     "pwSubmitting": "Mengubah…",
     "pwChanged": "Kata sandi diperbarui",
-    "pwTooShort": "Kata sandi baru minimal 6 karakter",
+    "pwTooShort": "Kata sandi baru minimal 10 karakter",
     "pwMismatch": "Kata sandi baru tidak cocok",
     "pwRequired": "Isi kata sandi saat ini",
     "pwError": "Tidak bisa mengubah kata sandi",
@@ -853,7 +855,10 @@
         "small": "Ini tugas kecil.",
         "oldest": "Ini yang paling lama di daftarmu."
       },
-      "nextStep": "Langkah berikutnya:"
+      "nextStep": "Langkah berikutnya:",
+      "any": "Yang lain, apa saja",
+      "smaller": "Yang lebih kecil",
+      "tooBig": "Terlalu besar: bagi jadi beberapa langkah"
     },
     "moveAll": {
       "action": "Pindahkan semua",

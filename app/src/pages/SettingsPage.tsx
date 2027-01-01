@@ -746,7 +746,7 @@ function PasswordForm() {
     setOk(false);
     const errs: typeof errors = {};
     if (!current) errs.current = t('settings.pwRequired');
-    if (next.length < 6) errs.next = t('settings.pwTooShort');
+    if (next.length < 10) errs.next = t('settings.pwTooShort');
     if (next !== confirm) errs.confirm = t('settings.pwMismatch');
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;

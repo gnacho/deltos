@@ -204,7 +204,9 @@
     "size": "大小",
     "split": "拆成小步骤",
     "dragged_other": "已改期 {{count}} 次",
-    "draggedBanner_other": "这项任务已改期 {{count}} 次。拆成小步骤也许会更轻松。"
+    "draggedBanner_other": "这项任务已改期 {{count}} 次。拆成小步骤也许会更轻松。",
+    "completed": "任务已完成。",
+    "undoError": "无法撤销。"
   },
   "attachments": {
     "empty": "没有附件。",
@@ -470,7 +472,7 @@
     "pwSubmit": "修改密码",
     "pwSubmitting": "修改中…",
     "pwChanged": "密码已更新",
-    "pwTooShort": "新密码至少需要 6 个字符",
+    "pwTooShort": "新密码至少需要 10 个字符",
     "pwMismatch": "两次输入的新密码不一致",
     "pwRequired": "请输入当前密码",
     "pwError": "无法修改密码",
@@ -853,7 +855,10 @@
         "small": "这是件小事。",
         "oldest": "它在你的清单里待得最久。"
       },
-      "nextStep": "下一步："
+      "nextStep": "下一步：",
+      "any": "随便换一个",
+      "smaller": "换个小一点的",
+      "tooBig": "太大了：拆成小步骤"
     },
     "moveAll": {
       "action": "全部移动",

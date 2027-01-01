@@ -208,7 +208,9 @@
     "dragged_one": "Moved to another day {{count}} time",
     "dragged_other": "Moved to another day {{count}} times",
     "draggedBanner_one": "This task has moved to another day {{count}} time. It may be easier in smaller steps.",
-    "draggedBanner_other": "This task has moved to another day {{count}} times. It may be easier in smaller steps."
+    "draggedBanner_other": "This task has moved to another day {{count}} times. It may be easier in smaller steps.",
+    "completed": "Task completed.",
+    "undoError": "Could not undo."
   },
   "attachments": {
     "empty": "No attachments.",
@@ -482,7 +484,7 @@
     "pwSubmit": "Change password",
     "pwSubmitting": "Changing…",
     "pwChanged": "Password updated",
-    "pwTooShort": "The new password must be at least 6 characters long",
+    "pwTooShort": "The new password must be at least 10 characters long",
     "pwMismatch": "The new passwords do not match",
     "pwRequired": "Enter your current password",
     "pwError": "Could not change the password",
@@ -873,7 +875,10 @@
         "small": "It is a small one.",
         "oldest": "It is the oldest on your list."
       },
-      "nextStep": "Next step:"
+      "nextStep": "Next step:",
+      "any": "Any other one",
+      "smaller": "A smaller one",
+      "tooBig": "Too big: split it into steps"
     },
     "moveAll": {
       "action": "Move all",
