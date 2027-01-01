@@ -11,6 +11,7 @@ import (
 	"regexp"
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
+	"github.com/gnacho/deltos/server-go/internal/db"
 	"github.com/gnacho/deltos/server-go/internal/errors"
 	"github.com/gnacho/deltos/server-go/internal/ids"
 )
@@ -796,6 +797,19 @@ func (s *Server) handleSolutionDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
+	failed, err := db.RemoveAttachments(tx, s.UploadsDir, "decision_attachments", "solution_id = ?", solutionID)
+	if err != nil {
+		internalErr(w)
+		return
+	}
+	if failed > 0 {
+		// The solution stays with the attachments that could not be removed, so
+		// deleting it again finishes the job.
+		_ = tx.Commit()
+		s.Hub.Broadcast("decisions")
+		internalErr(w)
+		return
+	}
 	if _, err := tx.Exec("DELETE FROM decision_solutions WHERE id = ?", solutionID); err != nil {
 		_ = tx.Rollback()
 		internalErr(w)
