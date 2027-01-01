@@ -17,8 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **"Another one" asks what you need**: any other task, a smaller one, or
   splitting this one into steps (#447).
 
+### Changed
+
+- **Recurring tasks show what is due at a glance.** A bar is full right after
+  doing a task and runs down until the next one. Those that are due come first,
+  then the rest with the emptiest bar first, and paused ones last (#449).
+
 ### Fixed
 
+- The last time a recurring task was done is now the day it was completed, not
+  the day it was last edited or archived (#449).
 - The password form in Settings asked for 6 characters when the server needs 10
   (#445).
 

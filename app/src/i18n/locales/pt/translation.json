@@ -807,18 +807,15 @@
     "loadError": "Não foi possível carregar as tarefas recorrentes",
     "empty": "Não há tarefas recorrentes.",
     "groups": {
-      "daily": "Diárias",
-      "weekly": "Semanais",
-      "monthly": "Mensais",
-      "custom": "Personalizadas"
+      "due": "Para fazer agora",
+      "later": "Ainda não",
+      "paused": "Em pausa"
     },
-    "nextDue": "Próxima: {{date}}",
+    "lastDone": "Feita {{when}}",
+    "neverDone": "Ainda não feita",
+    "dueNow": "para fazer agora",
+    "dueIn": "próxima: {{when}}",
     "noDue": "Sem data",
-    "interval": "a cada {{days}} dias",
-    "status": {
-      "paused": "Em pausa",
-      "waiting": "À espera"
-    },
     "complete": "Concluir",
     "completeAria": "Concluir tarefa {{title}}",
     "pause": "Pausar",

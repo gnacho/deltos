@@ -789,18 +789,15 @@
     "loadError": "无法加载重复任务",
     "empty": "没有重复任务。",
     "groups": {
-      "daily": "每天",
-      "weekly": "每周",
-      "monthly": "每月",
-      "custom": "自定义"
+      "due": "该做了",
+      "later": "还不急",
+      "paused": "已暂停"
     },
-    "nextDue": "下次：{{date}}",
+    "lastDone": "上次：{{when}}",
+    "neverDone": "还没做过",
+    "dueNow": "该做了",
+    "dueIn": "下次：{{when}}",
     "noDue": "无日期",
-    "interval": "每 {{days}} 天",
-    "status": {
-      "paused": "已暂停",
-      "waiting": "等待中"
-    },
     "complete": "完成",
     "completeAria": "完成任务“{{title}}”",
     "pause": "暂停",

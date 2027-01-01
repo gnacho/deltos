@@ -807,18 +807,15 @@
     "loadError": "Die Routinen konnten nicht geladen werden",
     "empty": "Keine wiederkehrenden Aufgaben.",
     "groups": {
-      "daily": "Täglich",
-      "weekly": "Wöchentlich",
-      "monthly": "Monatlich",
-      "custom": "Individuell"
+      "due": "Jetzt dran",
+      "later": "Noch nicht",
+      "paused": "Pausiert"
     },
-    "nextDue": "Nächstes Mal: {{date}}",
+    "lastDone": "Erledigt: {{when}}",
+    "neverDone": "Noch nie erledigt",
+    "dueNow": "jetzt dran",
+    "dueIn": "wieder dran: {{when}}",
     "noDue": "Kein Datum",
-    "interval": "alle {{days}} Tage",
-    "status": {
-      "paused": "Pausiert",
-      "waiting": "Wartet"
-    },
     "complete": "Erledigen",
     "completeAria": "Aufgabe {{title}} erledigen",
     "pause": "Pausieren",

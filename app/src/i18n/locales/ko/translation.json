@@ -789,18 +789,15 @@
     "loadError": "반복 작업을 불러오지 못했어요",
     "empty": "반복 작업이 없어요.",
     "groups": {
-      "daily": "매일",
-      "weekly": "매주",
-      "monthly": "매월",
-      "custom": "사용자 지정"
+      "due": "할 때가 됐어요",
+      "later": "아직 괜찮아요",
+      "paused": "일시 중지"
     },
-    "nextDue": "다음: {{date}}",
+    "lastDone": "지난번: {{when}}",
+    "neverDone": "아직 안 했어요",
+    "dueNow": "할 때가 됐어요",
+    "dueIn": "다음: {{when}}",
     "noDue": "날짜 없음",
-    "interval": "{{days}}일마다",
-    "status": {
-      "paused": "일시 중지됨",
-      "waiting": "대기 중"
-    },
     "complete": "완료",
     "completeAria": "{{title}} 작업 완료",
     "pause": "일시 중지",

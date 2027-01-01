@@ -807,18 +807,15 @@
     "loadError": "Tekrarlanan görevler yüklenemedi",
     "empty": "Tekrarlanan görev yok.",
     "groups": {
-      "daily": "Günlük",
-      "weekly": "Haftalık",
-      "monthly": "Aylık",
-      "custom": "Özel"
+      "due": "Zamanı geldi",
+      "later": "Henüz değil",
+      "paused": "Duraklatıldı"
     },
-    "nextDue": "Sonraki: {{date}}",
+    "lastDone": "Son yapılış: {{when}}",
+    "neverDone": "Henüz yapılmadı",
+    "dueNow": "zamanı geldi",
+    "dueIn": "sıradaki: {{when}}",
     "noDue": "Tarih yok",
-    "interval": "{{days}} günde bir",
-    "status": {
-      "paused": "Duraklatıldı",
-      "waiting": "Bekliyor"
-    },
     "complete": "Tamamla",
     "completeAria": "Görevi tamamla: {{title}}",
     "pause": "Duraklat",

@@ -807,18 +807,15 @@
     "loadError": "Could not load recurring tasks",
     "empty": "No recurring tasks.",
     "groups": {
-      "daily": "Daily",
-      "weekly": "Weekly",
-      "monthly": "Monthly",
-      "custom": "Custom"
+      "due": "Due now",
+      "later": "Not yet",
+      "paused": "Paused"
     },
-    "nextDue": "Next: {{date}}",
+    "lastDone": "Done {{when}}",
+    "neverDone": "Not done yet",
+    "dueNow": "due now",
+    "dueIn": "due {{when}}",
     "noDue": "No date",
-    "interval": "every {{days}} days",
-    "status": {
-      "paused": "Paused",
-      "waiting": "Waiting"
-    },
     "complete": "Complete",
     "completeAria": "Complete task {{title}}",
     "pause": "Pause",

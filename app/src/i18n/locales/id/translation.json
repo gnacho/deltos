@@ -789,18 +789,15 @@
     "loadError": "Tidak bisa memuat tugas berulang",
     "empty": "Tidak ada tugas berulang.",
     "groups": {
-      "daily": "Harian",
-      "weekly": "Mingguan",
-      "monthly": "Bulanan",
-      "custom": "Khusus"
+      "due": "Sudah waktunya",
+      "later": "Belum waktunya",
+      "paused": "Dijeda"
     },
-    "nextDue": "Berikutnya: {{date}}",
+    "lastDone": "Terakhir: {{when}}",
+    "neverDone": "Belum pernah dikerjakan",
+    "dueNow": "sudah waktunya",
+    "dueIn": "berikutnya: {{when}}",
     "noDue": "Tanpa tanggal",
-    "interval": "setiap {{days}} hari",
-    "status": {
-      "paused": "Dijeda",
-      "waiting": "Menunggu"
-    },
     "complete": "Selesaikan",
     "completeAria": "Selesaikan tugas {{title}}",
     "pause": "Jeda",

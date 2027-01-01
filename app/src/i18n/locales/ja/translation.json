@@ -789,18 +789,15 @@
     "loadError": "繰り返しのタスクを読み込めませんでした",
     "empty": "繰り返しのタスクはありません。",
     "groups": {
-      "daily": "毎日",
-      "weekly": "毎週",
-      "monthly": "毎月",
-      "custom": "カスタム"
+      "due": "そろそろやる",
+      "later": "まだ大丈夫",
+      "paused": "一時停止中"
     },
-    "nextDue": "次回：{{date}}",
+    "lastDone": "前回：{{when}}",
+    "neverDone": "まだ未実施",
+    "dueNow": "そろそろやる時期",
+    "dueIn": "次回：{{when}}",
     "noDue": "日付なし",
-    "interval": "{{days}}日ごと",
-    "status": {
-      "paused": "休止中",
-      "waiting": "待機中"
-    },
     "complete": "完了",
     "completeAria": "タスク「{{title}}」を完了",
     "pause": "休止",
