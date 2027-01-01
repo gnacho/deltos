@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Emptying the trash after 30 days left attachment files on disk** (#429).
 - Creating a project together with its members did not add them (#421).
 - The website did not load its scripts, so the language, the theme and the
-  screenshots could not be changed (#430).
+  screenshots could not be changed (#431).
 - Open demo sessions used up the live-sync connections of real users (#424).
 - Passwords over 72 bytes get a clear error instead of failing later (#423).
 
