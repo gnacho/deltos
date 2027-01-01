@@ -411,6 +411,11 @@ func (s *Server) handleTaskPatch(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		prevRec := parseRec(task.Recurrence)
+		// Clients do not send the remembered month day: editing another part of
+		// a monthly rule must not lose it.
+		if prevRec != nil && newRec != nil && newRec.Freq == "monthly" && newRec.Mode == "due" && newRec.MonthDay == 0 {
+			newRec.MonthDay = prevRec.MonthDay
+		}
 		recChanged := serializeRec(prevRec) != serializeRec(newRec)
 		if recChanged {
 			if _, err := tx.Exec("UPDATE tasks SET recurrence = ? WHERE id = ?", nullableStr(recurrencePtr(newRec)), task.ID); err != nil {

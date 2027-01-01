@@ -96,7 +96,15 @@ Trello or Jira, and for us that was the point.
 
 ## Screenshots
 
-**Card detail:** tabs for details, attachments, comments and activity**
+**Today:** one suggested task, the reason it was picked and the rest of the day
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-today-en-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshot-today-en-light.png">
+  <img alt="Today view with the Just one thing card, its actions, and the day's tasks grouped in columns" src="assets/screenshot-today-en-light.png" width="800">
+</picture>
+
+**Card detail:** tabs for details, attachments, comments and activity
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-task-en-dark.png">
@@ -104,7 +112,7 @@ Trello or Jira, and for us that was the point.
   <img alt="Task modal showing title, project, assignee, priority, due date, labels, description and move-to column actions" src="assets/screenshot-task-en-light.png" width="800">
 </picture>
 
-**Settings:** appearance with accent color, profile, labels, language**
+**Settings:** appearance with accent color, profile, labels, language
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-settings-en-dark.png">
@@ -112,7 +120,7 @@ Trello or Jira, and for us that was the point.
   <img alt="Settings page showing theme previews, accent color swatches, density options, profile card, label manager and language selector" src="assets/screenshot-settings-en-light.png" width="800">
 </picture>
 
-**Points and rewards:** weekly karma, streaks and rewards you define**
+**Points and rewards:** weekly karma, streaks and rewards you define
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-rewards-en-dark.png">
@@ -120,7 +128,7 @@ Trello or Jira, and for us that was the point.
   <img alt="Points and rewards panel showing each person's weekly karma with their streak, a catalog of redeemable rewards and a recent activity list" src="assets/screenshot-rewards-en-light.png" width="800">
 </picture>
 
-**Shared expenses:** who paid, per-person shares, invite by link and settle up**
+**Shared expenses:** who paid, per-person shares, invite by link and settle up
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-expenses-en-dark.png">

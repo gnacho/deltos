@@ -5,7 +5,7 @@ Requires Playwright for Python (`pip install playwright && playwright install
 chromium`). Logs in against the instance seeded by seed.py and writes one PNG
 per subject, language and theme at 1440x900 with a 2x scale factor.
 
-Subjects: board, casa, viaje, trabajo, expenses, decisions, rewards, settings,
+Subjects: board, today, casa, viaje, trabajo, expenses, decisions, rewards, settings,
 task (task modal, details tab) and invite (public invite page).
 
 Usage:
@@ -61,9 +61,12 @@ def capture(browser, base, out, lang, theme, invite_token, user, password):
         page.wait_for_timeout(800)
         shot(page, out, lang, theme, name)
 
-    for name, path in (("expenses", "/expenses"), ("decisions", "/decisions")):
+    for name, path in (("today", "/today"), ("expenses", "/expenses"), ("decisions", "/decisions")):
         page.goto(base + path, wait_until="domcontentloaded")
         page.wait_for_timeout(1000)
+        if name == "today":
+            # Show the whole household: the admin alone has little due today.
+            page.locator("main [role=radiogroup] [role=radio]").last.click()
         shot(page, out, lang, theme, name)
 
     page.goto(base + "/", wait_until="domcontentloaded")

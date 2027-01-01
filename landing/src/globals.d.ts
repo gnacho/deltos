@@ -11,4 +11,5 @@ interface LandingLangApi {
 
 interface Window {
   LandingLang: LandingLangApi
+  LandingFirstLang?: string
 }

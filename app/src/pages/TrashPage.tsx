@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/data/api-client';
 import { useData } from '@/data/data-context';
+import { useSession } from '@/auth/session-context';
 import { relTime } from '@/i18n';
 import { fmtMoney } from '@/lib/format';
 
@@ -18,12 +19,14 @@ interface TrashExpense {
   title: string;
   amount_cents: number;
   deleted_at: number;
+  created_by: string;
   created_by_username: string;
 }
 
 export default function TrashPage() {
   const { t } = useTranslation();
   const { restoreTask, restoreExpense } = useData();
+  const { user } = useSession();
   const [tasks, setTasks] = useState<TrashTask[]>([]);
   const [expenses, setExpenses] = useState<TrashExpense[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,7 +99,10 @@ export default function TrashPage() {
         <div className="space-y-8">
           {tasks.length > 0 && (
             <section aria-labelledby="trash-tasks">
-              <h2 id="trash-tasks" className="mb-3 text-[11px] font-semibold tracking-widest text-faint">
+              <h2
+                id="trash-tasks"
+                className="mb-3 text-[11px] font-semibold tracking-widest text-faint"
+              >
                 {t('trash.tasks')}
               </h2>
               <ul className="space-y-2">
@@ -128,7 +134,10 @@ export default function TrashPage() {
 
           {expenses.length > 0 && (
             <section aria-labelledby="trash-expenses">
-              <h2 id="trash-expenses" className="mb-3 text-[11px] font-semibold tracking-widest text-faint">
+              <h2
+                id="trash-expenses"
+                className="mb-3 text-[11px] font-semibold tracking-widest text-faint"
+              >
                 {t('trash.expenses')}
               </h2>
               <ul className="space-y-2">
@@ -144,15 +153,17 @@ export default function TrashPage() {
                         {relTime(expense.deleted_at, t)}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void onRestoreExpense(expense.id)}
-                      disabled={busy === expense.id}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-app px-3 py-1.5 text-sm font-medium text-muted hover:text-text disabled:opacity-50"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                      {t('trash.restore')}
-                    </button>
+                    {expense.created_by === user.id && (
+                      <button
+                        type="button"
+                        onClick={() => void onRestoreExpense(expense.id)}
+                        disabled={busy === expense.id}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-app px-3 py-1.5 text-sm font-medium text-muted hover:text-text disabled:opacity-50"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        {t('trash.restore')}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

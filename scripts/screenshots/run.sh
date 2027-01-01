@@ -68,10 +68,10 @@ if [ "$WRITE" -eq 1 ]; then
     for lang in en es; do
         for theme in light dark; do
             cp "$OUT/$lang-$theme-board.png" "$ROOT/assets/hero-$lang-$theme.png"
-            for subject in task settings rewards expenses; do
+            for subject in today task settings rewards expenses; do
                 cp "$OUT/$lang-$theme-$subject.png" "$ROOT/assets/screenshot-$subject-$lang-$theme.png"
             done
-            for subject in board casa viaje trabajo expenses rewards invite settings; do
+            for subject in board today casa viaje trabajo expenses rewards invite settings; do
                 magick "$OUT/$lang-$theme-$subject.png" -resize 1440x900 -quality 82 \
                     "$ROOT/landing/assets/shot-$subject-$lang-$theme.webp"
             done

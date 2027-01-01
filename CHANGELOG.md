@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   language still works in Spanish and English only. CI now checks keys,
   variables and plural forms in every language (#418).
 - Today is now reachable from the tablet rail and the mobile bar.
+- The website is available in the same 15 languages.
 
 ### Changed
 
@@ -46,6 +47,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   looked at the system setting (#414).
 - Six labels showed their internal key instead of a text, among them "Move to"
   in the card menu and "Remove" in the expense detail (#418).
+- **Recurring tasks ignored part of their rule.** "Every 2 weeks on Monday" came
+  back every week, and a completion just after midnight counted for the day
+  before. Dates that do not exist are rejected (#425).
+- **Monthly tasks on days 29 to 31 drifted to day 28** after February. They now
+  go back to their day, unless the date was moved by hand (#427).
+- A recurring task completed from Home Assistant keeps its labels, subtasks and
+  size, and a paused one no longer creates the next task (#427).
+- **Emptying the trash after 30 days left attachment files on disk** (#429).
+- Creating a project together with its members did not add them (#421).
+- The website did not load its scripts, so the language, the theme and the
+  screenshots could not be changed (#431).
+- Open demo sessions used up the live-sync connections of real users (#424).
+- Passwords over 72 bytes get a clear error instead of failing later (#423).
+
+### Security
+
+- **Only the person who created an expense can restore it or delete it from the
+  trash**, the same rule as deleting it. Its invite links stop working while it
+  is there (#420).
+- Push notifications are only sent to public HTTPS addresses (#428).
+- Behind a trusted proxy, the client address is the one the proxy adds, and a
+  login with an unknown user name takes as long as any other (#423).
 
 ## [2.8.12] - 2026-12-26
 

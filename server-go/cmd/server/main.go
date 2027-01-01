@@ -216,8 +216,8 @@ func run() error {
 		for {
 			select {
 			case <-t.C:
-				prod.HourlyMaintenance("prod")
-				demo.HourlyMaintenance("demo")
+				prod.HourlyMaintenance("prod", srv.UploadsDir)
+				demo.HourlyMaintenance("demo", srv.UploadsDir)
 				// The production error is logged like its three siblings
 				// below. It used to be discarded by `err == nil && n > 0`,
 				// which is the one branch where auto-archiving could start
