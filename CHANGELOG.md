@@ -30,6 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   app and in push notifications. Each one loads on demand. Typing dates in plain
   language still works in Spanish and English only. CI now checks keys,
   variables and plural forms in every language (#418).
+- **Paste a list into quick capture** and get one task per line, after a preview.
+  Bullets, numbers and checkboxes are left out (#435).
+- **"Just one thing" shows the next step** when the task has subtasks, and it can
+  be ticked from there (#436). The card can be closed, and opened again from the
+  header of Today (#441).
+- **Move everything from earlier days at once**, with undo. It does not count as
+  postponing, and recurring tasks stay where they are (#437).
 - Today is now reachable from the tablet rail and the mobile bar.
 - The website is available in the same 15 languages.
 
@@ -55,6 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A recurring task completed from Home Assistant keeps its labels, subtasks and
   size, and a paused one no longer creates the next task (#427).
 - **Emptying the trash after 30 days left attachment files on disk** (#429).
+- Deleting a solution or a project left the files of its decisions on disk (#434).
+- Text limits counted bytes, so a title in Hindi or Japanese was rejected after
+  66 characters instead of 200 (#438).
 - Creating a project together with its members did not add them (#421).
 - The website did not load its scripts, so the language, the theme and the
   screenshots could not be changed (#431).

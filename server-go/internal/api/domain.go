@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
 	"github.com/gnacho/deltos/server-go/internal/backup"
@@ -276,7 +277,7 @@ func (s *Server) handleProjectCreate(w http.ResponseWriter, r *http.Request) {
 		body.Color = "sky"
 	}
 	var issues []issue
-	if len(body.Name) < 1 || len(body.Name) > 80 {
+	if utf8.RuneCountInString(body.Name) < 1 || utf8.RuneCountInString(body.Name) > 80 {
 		issues = append(issues, issue{Path: []string{"name"}, Message: "name must be 1-80 characters"})
 	}
 	if len(body.Emoji) > 40 {
@@ -393,7 +394,7 @@ func (s *Server) handleProjectPatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if body.Name != nil && (len(*body.Name) < 1 || len(*body.Name) > 80) {
+	if body.Name != nil && (utf8.RuneCountInString(*body.Name) < 1 || utf8.RuneCountInString(*body.Name) > 80) {
 		issues = append(issues, issue{Path: []string{"name"}, Message: "name must be 1-80 characters"})
 	}
 	if body.Emoji != nil && len(*body.Emoji) > 40 {
@@ -591,7 +592,7 @@ func (s *Server) handleLabelCreate(w http.ResponseWriter, r *http.Request) {
 		body.Color = "slate"
 	}
 	var issues []issue
-	if len(body.Name) < 1 || len(body.Name) > 40 {
+	if utf8.RuneCountInString(body.Name) < 1 || utf8.RuneCountInString(body.Name) > 40 {
 		issues = append(issues, issue{Path: []string{"name"}, Message: "name must be 1-40 characters"})
 	}
 	if !validColor(body.Color) {
@@ -639,7 +640,7 @@ func (s *Server) handleLabelPatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if body.Name != nil && (len(*body.Name) < 1 || len(*body.Name) > 40) {
+	if body.Name != nil && (utf8.RuneCountInString(*body.Name) < 1 || utf8.RuneCountInString(*body.Name) > 40) {
 		issues = append(issues, issue{Path: []string{"name"}, Message: "name must be 1-40 characters"})
 	}
 	if body.Color != nil && !validColor(*body.Color) {
@@ -738,7 +739,7 @@ func (s *Server) handleUserCreate(w http.ResponseWriter, r *http.Request) {
 		body.Role = "user"
 	}
 	var issues []issue
-	if len(body.Username) < 1 || len(body.Username) > 50 {
+	if utf8.RuneCountInString(body.Username) < 1 || utf8.RuneCountInString(body.Username) > 50 {
 		issues = append(issues, issue{Path: []string{"username"}, Message: "username must be 1-50 characters"})
 	}
 	if len(body.Password) < 10 || len(body.Password) > maxPasswordBytes {

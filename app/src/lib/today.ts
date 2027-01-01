@@ -34,6 +34,26 @@ export function useTodayScope(): TodayScope {
   );
 }
 
+const ONE_THING_KEY = 'deltos-one-thing-closed';
+
+/** Whether "Just one thing" was closed on this device. */
+export function oneThingClosed(): boolean {
+  try {
+    return localStorage.getItem(ONE_THING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveOneThingClosed(closed: boolean) {
+  try {
+    if (closed) localStorage.setItem(ONE_THING_KEY, '1');
+    else localStorage.removeItem(ONE_THING_KEY);
+  } catch {
+    /* sin localStorage */
+  }
+}
+
 /** Unassigned tasks count as mine: otherwise nobody would see them. */
 export function inScope(task: Task, s: TodayScope, userId: string): boolean {
   return s === 'all' || task.assignee_id === null || task.assignee_id === userId;

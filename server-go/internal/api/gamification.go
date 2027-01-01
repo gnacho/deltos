@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
 	"github.com/gnacho/deltos/server-go/internal/errors"
@@ -522,7 +523,7 @@ func (s *Server) handleRewardCreate(w http.ResponseWriter, r *http.Request) {
 		body.Emoji = "🎁"
 	}
 	var issues []issue
-	if len(body.Title) < 1 || len(body.Title) > 120 {
+	if utf8.RuneCountInString(body.Title) < 1 || utf8.RuneCountInString(body.Title) > 120 {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-120 characters"})
 	}
 	if len(body.Emoji) > 16 {

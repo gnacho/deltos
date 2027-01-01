@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/gnacho/deltos/server-go/internal/db"
 	"github.com/gnacho/deltos/server-go/internal/errors"
@@ -106,7 +107,7 @@ func (s *Server) handleHaTokenCreate(w http.ResponseWriter, r *http.Request) {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
 		return
 	}
-	if len(body.Username) > 50 {
+	if utf8.RuneCountInString(body.Username) > 50 {
 		validationFailed(w, []issue{{Path: []string{"username"}, Message: "username too long"}})
 		return
 	}
@@ -215,7 +216,7 @@ func (s *Server) handleHaTasksCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if len(body.Title) < 1 || len(body.Title) > 200 {
+	if utf8.RuneCountInString(body.Title) < 1 || utf8.RuneCountInString(body.Title) > 200 {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-200 characters"})
 	}
 	if body.ProjectID != nil && len(*body.ProjectID) > 64 {

@@ -99,6 +99,8 @@ export interface Task {
   size: TaskSize | null;
   /** Cambios de vencimiento desde la última finalización/reinicio (issue #255). */
   slips: number;
+  /** Primera subtarea abierta; null si no hay. */
+  next_step: { id: string; title: string } | null;
 }
 
 export interface Bootstrap {

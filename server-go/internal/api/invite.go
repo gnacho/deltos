@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"unicode/utf8"
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
 	"github.com/gnacho/deltos/server-go/internal/errors"
@@ -124,7 +125,7 @@ func (s *Server) handleInviteCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if len(body.InviteName) < 1 || len(body.InviteName) > 100 {
+	if utf8.RuneCountInString(body.InviteName) < 1 || utf8.RuneCountInString(body.InviteName) > 100 {
 		issues = append(issues, issue{Path: []string{"invite_name"}, Message: "invite_name must be 1-100 characters"})
 	}
 	if body.ShareCents < 0 {
@@ -133,7 +134,7 @@ func (s *Server) handleInviteCreate(w http.ResponseWriter, r *http.Request) {
 	if len(body.ExpenseID) < 1 || len(body.ExpenseID) > 100 {
 		issues = append(issues, issue{Path: []string{"expense_id"}, Message: "invalid expense_id"})
 	}
-	if len(body.Notes) > 500 {
+	if utf8.RuneCountInString(body.Notes) > 500 {
 		issues = append(issues, issue{Path: []string{"notes"}, Message: "notes too long"})
 	}
 	if len(issues) > 0 {
@@ -383,7 +384,7 @@ func (s *Server) handleInviteComment(w http.ResponseWriter, r *http.Request) {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
 		return
 	}
-	if len(body.Body) < 1 || len(body.Body) > 5000 {
+	if utf8.RuneCountInString(body.Body) < 1 || utf8.RuneCountInString(body.Body) > 5000 {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "body must be 1-5000 characters"}})
 		return
 	}

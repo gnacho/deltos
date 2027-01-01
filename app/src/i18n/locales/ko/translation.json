@@ -829,6 +829,7 @@
     "notToday": "오늘은 말고",
     "notTodayAria": "“{{title}}” 작업을 다른 날로 옮기기",
     "snooze": {
+      "today": "오늘",
       "tomorrow": "내일",
       "weekend": "이번 주말",
       "nextWeek": "다음 주"
@@ -847,7 +848,14 @@
         "soon": "며칠 안에 할 일이에요.",
         "small": "금방 할 수 있는 작은 일이에요.",
         "oldest": "목록에서 가장 오래된 일이에요."
-      }
+      },
+      "nextStep": "다음 단계:"
+    },
+    "moveAll": {
+      "action": "모두 옮기기",
+      "done_other": "할 일 {{count}}개를 옮겼어요. 새 날짜: {{date}}",
+      "error": "할 일을 옮기지 못했어요.",
+      "recurring": "반복되는 할 일은 그대로 둬요."
     }
   },
   "gamification": {
@@ -907,6 +915,8 @@
     "title": "빠른 추가",
     "placeholder": "입력하고 Enter를 누르세요",
     "add": "수신함에 저장",
-    "hint": "바로 수신함에 들어가요. 정리는 나중에 해도 돼요."
+    "hint": "바로 수신함에 들어가요. 정리는 나중에 해도 돼요.",
+    "pasteCreate_other": "할 일 {{count}}개 만들기",
+    "pasteLimit": "{{total}}개 중 처음 {{max}}개만 만들어요."
   }
 }

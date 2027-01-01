@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Shuffle, Timer } from 'lucide-react';
+import { Check, Shuffle, Timer, X } from 'lucide-react';
 import type { Task } from '@/data/types';
+import { useData } from '@/data/data-context';
 import { useTaskModal } from '@/components/modal-context';
 import { SnoozeMenu } from '@/components/SnoozeMenu';
 import { pickOneThing } from '@/lib/one-thing';
 import { fmtMinutes } from '@/i18n';
+import { showToast } from '@/lib/toast-store';
 import { startFocus, useFocusTimer } from '@/lib/focus-timer';
 
 const FOCUS_MINUTES = 15;
@@ -19,15 +21,19 @@ export function OneThing({
   today,
   busy,
   onComplete,
+  onClose,
 }: {
   tasks: Task[];
   today: string;
   busy: Set<string>;
   onComplete: (task: Task) => void;
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
   const { openTask } = useTaskModal();
   const timer = useFocusTimer();
+  const data = useData();
+  const [ticking, setTicking] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
 
   const pick = useMemo(() => {
@@ -38,6 +44,18 @@ export function OneThing({
 
   if (!pick) return null;
   const { task, reason } = pick;
+
+  const step = task.next_step;
+  const tickStep = async (id: string) => {
+    setTicking(id);
+    try {
+      await data.updateSubtask(task.id, id, { done: true });
+    } catch {
+      showToast({ message: t('task.subtaskUpdateError') });
+    } finally {
+      setTicking(null);
+    }
+  };
 
   const another = () =>
     setSkipped((prev) => {
@@ -65,6 +83,26 @@ export function OneThing({
         >
           {task.title}
         </button>
+        {step && (
+          <div className="mt-2 flex items-start gap-2.5 text-[14px]">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={ticking === step.id}
+              aria-label={t('task.subtaskToggle', { title: step.title })}
+              disabled={ticking !== null}
+              onClick={() => void tickStep(step.id)}
+              className={`group/step -m-1.5 shrink-0 p-1.5 ${ticking === step.id ? 'text-brand' : 'text-transparent'}`}
+            >
+              <span className="flex h-5 w-5 items-center justify-center rounded-md border border-brand group-hover/step:bg-brand/10">
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </button>
+            <p className="min-w-0 [overflow-wrap:anywhere]">
+              <span className="text-muted">{t('today.oneThing.nextStep')}</span> {step.title}
+            </p>
+          </div>
+        )}
       </div>
       <div className="col-span-2 row-start-2 flex flex-wrap gap-2 max-[400px]:gap-1.5 lg:col-span-1 lg:row-start-auto lg:flex-nowrap">
         <button
@@ -90,16 +128,28 @@ export function OneThing({
         )}
         <SnoozeMenu task={task} />
       </div>
-      {tasks.length > 1 && (
+      <div className="col-start-2 row-start-1 -mr-2 -mt-1.5 flex items-center lg:col-start-auto lg:row-start-auto lg:mt-0">
+        {tasks.length > 1 && (
+          <button
+            type="button"
+            onClick={another}
+            title={t('today.oneThing.another')}
+            className={`${secondaryBtn} px-2.5`}
+          >
+            <Shuffle className="w-4 h-4" aria-hidden="true" />
+            <span className="max-[400px]:sr-only">{t('today.oneThing.another')}</span>
+          </button>
+        )}
         <button
           type="button"
-          onClick={another}
-          className={`${secondaryBtn} col-start-2 row-start-1 -mr-2 -mt-1.5 px-2.5 lg:col-start-auto lg:row-start-auto lg:mt-0`}
+          onClick={onClose}
+          aria-label={`${t('common.close')}: ${t('today.oneThing.title')}`}
+          title={t('common.close')}
+          className={`${secondaryBtn} w-10 shrink-0`}
         >
-          <Shuffle className="w-4 h-4" aria-hidden="true" />
-          {t('today.oneThing.another')}
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
-      )}
+      </div>
     </section>
   );
 }

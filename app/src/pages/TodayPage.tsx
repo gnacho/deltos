@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BatteryLow, CalendarCheck, Check } from 'lucide-react';
+import { BatteryLow, CalendarCheck, Check, Lightbulb } from 'lucide-react';
 import { useData } from '@/data/data-context';
 import { useTaskModal } from '@/components/modal-context';
 import { DueBadge, PriorityBadge, TagChip, UnassignedAvatar } from '@/components/badges';
@@ -10,9 +10,17 @@ import { fmtFullDate } from '@/i18n';
 import type { Task } from '@/data/types';
 import { useSession } from '@/auth/session-context';
 import { OneThing } from '@/components/OneThing';
+import { MoveAllMenu } from '@/components/MoveAllMenu';
 import { SnoozeMenu } from '@/components/SnoozeMenu';
 import { daysBetween, todayKey as currentDay } from '@/lib/dates';
-import { inScope, isOpen, setTodayScope, useTodayScope } from '@/lib/today';
+import {
+  inScope,
+  isOpen,
+  oneThingClosed,
+  saveOneThingClosed,
+  setTodayScope,
+  useTodayScope,
+} from '@/lib/today';
 
 export default function TodayPage() {
   const { t } = useTranslation();
@@ -24,6 +32,11 @@ export default function TodayPage() {
   const { user } = useSession();
   const scope = useTodayScope();
   const [lowEnergy, setLowEnergy] = useState(false);
+  const [closed, setClosed] = useState(oneThingClosed);
+  const closeOneThing = (next: boolean) => {
+    setClosed(next);
+    saveOneThingClosed(next);
+  };
   const shared = data.getUsers().length > 1;
 
   const todayKey = currentDay();
@@ -215,6 +228,16 @@ export default function TodayPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {closed && (
+            <button
+              type="button"
+              onClick={() => closeOneThing(false)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-app bg-surface px-3 text-[13px] font-medium text-muted transition-colors hover:text-text"
+            >
+              <Lightbulb className="w-4 h-4" aria-hidden="true" />
+              {t('today.oneThing.title')}
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={lowEnergy}
@@ -270,8 +293,14 @@ export default function TodayPage() {
         </p>
       )}
 
-      {data.ready && (
-        <OneThing tasks={candidates} today={todayKey} busy={busy} onComplete={complete} />
+      {data.ready && !closed && (
+        <OneThing
+          tasks={candidates}
+          today={todayKey}
+          busy={busy}
+          onComplete={complete}
+          onClose={() => closeOneThing(true)}
+        />
       )}
 
       {data.ready && total === 0 && doneToday.length === 0 && (
@@ -283,16 +312,20 @@ export default function TodayPage() {
       <div className={`grid grid-cols-1 items-start gap-x-5 gap-y-7 ${columns}`}>
         {filled.map(({ key, items, done, extra }) => (
           <section key={key} className="min-w-0" aria-labelledby={`today-group-${key}`}>
-            <h2 id={`today-group-${key}`} className="flex items-center gap-3 mb-3">
-              <span className="text-[12px] font-semibold tracking-wide uppercase text-faint">
+            <div className="mb-3 flex min-h-8 items-center gap-3">
+              <h2
+                id={`today-group-${key}`}
+                className="text-[12px] font-semibold tracking-wide uppercase text-faint"
+              >
                 {t(`today.groups.${key}`)}
-              </span>
+              </h2>
               <span
                 className="flex-1 h-px"
                 style={{ backgroundColor: 'var(--border)' }}
                 aria-hidden="true"
               />
-            </h2>
+              {key === 'overdue' && <MoveAllMenu tasks={items} />}
+            </div>
             <div
               className={`grid grid-cols-1 gap-2.5 ${filled.length === 1 ? 'md:grid-cols-2 xl:grid-cols-3' : ''}`}
             >

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"unicode/utf8"
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
 	"github.com/gnacho/deltos/server-go/internal/db"
@@ -440,10 +441,10 @@ func (s *Server) handleDecisionCreate(w http.ResponseWriter, r *http.Request) {
 	if len(body.ProjectID) < 1 || len(body.ProjectID) > 100 {
 		issues = append(issues, issue{Path: []string{"project_id"}, Message: "invalid project_id"})
 	}
-	if len(body.Title) < 1 || len(body.Title) > 200 {
+	if utf8.RuneCountInString(body.Title) < 1 || utf8.RuneCountInString(body.Title) > 200 {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-200 characters"})
 	}
-	if len(body.Description) > 5000 {
+	if utf8.RuneCountInString(body.Description) > 5000 {
 		issues = append(issues, issue{Path: []string{"description"}, Message: "description too long"})
 	}
 	if len(issues) > 0 {
@@ -535,10 +536,10 @@ func (s *Server) handleDecisionPatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if body.Title != nil && (len(*body.Title) < 1 || len(*body.Title) > 200) {
+	if body.Title != nil && (utf8.RuneCountInString(*body.Title) < 1 || utf8.RuneCountInString(*body.Title) > 200) {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-200 characters"})
 	}
-	if body.Description != nil && len(*body.Description) > 5000 {
+	if body.Description != nil && utf8.RuneCountInString(*body.Description) > 5000 {
 		issues = append(issues, issue{Path: []string{"description"}, Message: "description too long"})
 	}
 	if len(issues) > 0 {
@@ -644,10 +645,10 @@ func (s *Server) handleSolutionCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if len(body.Title) < 1 || len(body.Title) > 200 {
+	if utf8.RuneCountInString(body.Title) < 1 || utf8.RuneCountInString(body.Title) > 200 {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-200 characters"})
 	}
-	if len(body.Description) > 5000 {
+	if utf8.RuneCountInString(body.Description) > 5000 {
 		issues = append(issues, issue{Path: []string{"description"}, Message: "description too long"})
 	}
 	if len(issues) > 0 {
@@ -723,10 +724,10 @@ func (s *Server) handleSolutionPatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if body.Title != nil && (len(*body.Title) < 1 || len(*body.Title) > 200) {
+	if body.Title != nil && (utf8.RuneCountInString(*body.Title) < 1 || utf8.RuneCountInString(*body.Title) > 200) {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-200 characters"})
 	}
-	if body.Description != nil && len(*body.Description) > 5000 {
+	if body.Description != nil && utf8.RuneCountInString(*body.Description) > 5000 {
 		issues = append(issues, issue{Path: []string{"description"}, Message: "description too long"})
 	}
 	if len(issues) > 0 {
@@ -1149,7 +1150,7 @@ func (s *Server) handleDecisionCommentCreate(w http.ResponseWriter, r *http.Requ
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
 		return
 	}
-	if len(body.Body) < 1 || len(body.Body) > 5000 {
+	if utf8.RuneCountInString(body.Body) < 1 || utf8.RuneCountInString(body.Body) > 5000 {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "body must be 1-5000 characters"}})
 		return
 	}

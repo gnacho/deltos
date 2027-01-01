@@ -848,6 +848,7 @@
     "notToday": "Bugün değil",
     "notTodayAria": "“{{title}}” görevini başka güne bırak",
     "snooze": {
+      "today": "Bugün",
       "tomorrow": "Yarın",
       "weekend": "Hafta sonu",
       "nextWeek": "Gelecek hafta"
@@ -866,7 +867,15 @@
         "soon": "Tarihi önümüzdeki günlerde.",
         "small": "Küçük bir iş.",
         "oldest": "Listendeki en eski görev."
-      }
+      },
+      "nextStep": "Sıradaki adım:"
+    },
+    "moveAll": {
+      "action": "Hepsini taşı",
+      "done_one": "{{count}} görev taşındı. Yeni tarih: {{date}}",
+      "done_other": "{{count}} görev taşındı. Yeni tarih: {{date}}",
+      "error": "Görevler taşınamadı.",
+      "recurring": "Tekrarlayan görevler olduğu gibi kalır."
     }
   },
   "gamification": {
@@ -931,6 +940,9 @@
     "title": "Hızlı not",
     "placeholder": "Yaz ve Enter’a bas",
     "add": "Gelen kutusuna kaydet",
-    "hint": "Doğrudan gelen kutusuna gider. Sonra düzenlersin."
+    "hint": "Doğrudan gelen kutusuna gider. Sonra düzenlersin.",
+    "pasteCreate_one": "{{count}} görev oluştur",
+    "pasteCreate_other": "{{count}} görev oluştur",
+    "pasteLimit": "Toplam {{total}} satırın ilk {{max}} tanesi oluşturulacak."
   }
 }

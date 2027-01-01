@@ -829,6 +829,7 @@
     "notToday": "Jangan hari ini",
     "notTodayAria": "Tunda “{{title}}” ke hari lain",
     "snooze": {
+      "today": "Hari ini",
       "tomorrow": "Besok",
       "weekend": "Akhir pekan ini",
       "nextWeek": "Minggu depan"
@@ -847,7 +848,14 @@
         "soon": "Tanggalnya beberapa hari lagi.",
         "small": "Ini tugas kecil.",
         "oldest": "Ini yang paling lama di daftarmu."
-      }
+      },
+      "nextStep": "Langkah berikutnya:"
+    },
+    "moveAll": {
+      "action": "Pindahkan semua",
+      "done_other": "{{count}} tugas dipindahkan. Tanggal baru: {{date}}",
+      "error": "Tugas tidak bisa dipindahkan.",
+      "recurring": "Tugas berulang tetap seperti semula."
     }
   },
   "gamification": {
@@ -907,6 +915,8 @@
     "title": "Catat cepat",
     "placeholder": "Ketik lalu tekan Enter",
     "add": "Simpan ke kotak masuk",
-    "hint": "Langsung masuk ke kotak masuk. Kamu bisa merapikannya nanti."
+    "hint": "Langsung masuk ke kotak masuk. Kamu bisa merapikannya nanti.",
+    "pasteCreate_other": "Buat {{count}} tugas",
+    "pasteLimit": "Hanya {{max}} pertama dari {{total}} yang akan dibuat."
   }
 }

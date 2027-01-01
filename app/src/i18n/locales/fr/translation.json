@@ -848,6 +848,7 @@
     "notToday": "Pas aujourd’hui",
     "notTodayAria": "Garder « {{title}} » pour un autre jour",
     "snooze": {
+      "today": "Aujourd’hui",
       "tomorrow": "Demain",
       "weekend": "Ce week-end",
       "nextWeek": "La semaine prochaine"
@@ -866,7 +867,15 @@
         "soon": "Sa date approche.",
         "small": "C’est une petite tâche.",
         "oldest": "C’est la plus ancienne de ta liste."
-      }
+      },
+      "nextStep": "Prochaine étape :"
+    },
+    "moveAll": {
+      "action": "Tout déplacer",
+      "done_one": "{{count}} tâche déplacée. Nouvelle date : {{date}}",
+      "done_other": "{{count}} tâches déplacées. Nouvelle date : {{date}}",
+      "error": "Impossible de déplacer les tâches.",
+      "recurring": "Les tâches récurrentes ne bougent pas."
     }
   },
   "gamification": {
@@ -931,6 +940,9 @@
     "title": "Saisie rapide",
     "placeholder": "Écris et appuie sur Enter",
     "add": "Ajouter à la boîte",
-    "hint": "Ça va directement dans la boîte de réception. Tu pourras trier plus tard."
+    "hint": "Ça va directement dans la boîte de réception. Tu pourras trier plus tard.",
+    "pasteCreate_one": "Créer {{count}} tâche",
+    "pasteCreate_other": "Créer {{count}} tâches",
+    "pasteLimit": "Les {{max}} premières sur {{total}} seront créées."
   }
 }

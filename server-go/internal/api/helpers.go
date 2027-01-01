@@ -74,6 +74,8 @@ type taskJSON struct {
 	Labels            []labelJSON            `json:"labels"`
 	Counts            taskCounts             `json:"counts"`
 	Slips             int                    `json:"slips"`
+	// NextStep is the first open subtask ({id, title}), or null.
+	NextStep json.RawMessage `json:"next_step"`
 }
 
 type memberJSON struct {
@@ -459,6 +461,7 @@ func hydrateTasks(q querier, whereSQL string, params ...any) []taskJSON {
 		(SELECT COUNT(*) FROM activity_events sl
 			WHERE sl.task_id = t.id AND sl.type = 'due'
 				AND COALESCE(json_extract(sl.data, '$.reset'), 0) != 1
+				AND COALESCE(json_extract(sl.data, '$.bulk'), 0) != 1
 				AND COALESCE(json_extract(sl.data, '$.to') < json_extract(sl.data, '$.from'), 0) = 0
 				AND sl.created_at > COALESCE(
 					(SELECT MAX(e.created_at) FROM activity_events e
@@ -468,7 +471,13 @@ func hydrateTasks(q querier, whereSQL string, params ...any) []taskJSON {
 						)),
 					t.created_at
 				)
-		) AS slips_count
+		) AS slips_count,
+		(SELECT json_object('id', st.id, 'title', st.title)
+			FROM task_subtasks st LEFT JOIN task_subtasks pa ON pa.id = st.parent_id
+			WHERE st.task_id = t.id AND st.done = 0 AND COALESCE(pa.done, 0) = 0
+				AND NOT EXISTS (SELECT 1 FROM task_subtasks ch WHERE ch.parent_id = st.id AND ch.done = 0)
+			ORDER BY COALESCE(pa.position, st.position), st.position LIMIT 1
+		) AS next_step
 	FROM tasks t LEFT JOIN users u ON u.id = t.assignee_id
 	WHERE ` + filter + `
 	ORDER BY t."column", t.position`
@@ -480,6 +489,7 @@ func hydrateTasks(q querier, whereSQL string, params ...any) []taskJSON {
 		commentsCount    int
 		attachmentsCount int
 		slipsCount       int
+		nextStep         sql.NullString
 	}
 	rows, err := q.Query(query, params...)
 	if err != nil {
@@ -492,7 +502,7 @@ func hydrateTasks(q querier, whereSQL string, params ...any) []taskJSON {
 			&s.Position, &s.Priority, &s.DueDate, &s.AssigneeID, &s.CreatedBy, &s.CreatedAt,
 			&s.UpdatedAt, &s.Recurrence, &s.RecurrenceGroupID, &s.DoneAt, &s.ArchivedAt,
 			&s.RecurrencePaused, &s.Size, &s.assigneeUsername, &s.assigneeColor, &s.commentsCount,
-			&s.attachmentsCount, &s.slipsCount); err != nil {
+			&s.attachmentsCount, &s.slipsCount, &s.nextStep); err != nil {
 			rows.Close()
 			return nil
 		}
@@ -530,6 +540,10 @@ func hydrateTasks(q querier, whereSQL string, params ...any) []taskJSON {
 		if labels == nil {
 			labels = []labelJSON{}
 		}
+		nextStep := json.RawMessage("null")
+		if s.nextStep.Valid {
+			nextStep = json.RawMessage(s.nextStep.String)
+		}
 		out = append(out, taskJSON{
 			ID:                s.ID,
 			ProjectID:         s.ProjectID,
@@ -554,6 +568,7 @@ func hydrateTasks(q querier, whereSQL string, params ...any) []taskJSON {
 			Labels:            labels,
 			Counts:            taskCounts{Comments: s.commentsCount, Attachments: s.attachmentsCount},
 			Slips:             s.slipsCount,
+			NextStep:          nextStep,
 		})
 	}
 	return out

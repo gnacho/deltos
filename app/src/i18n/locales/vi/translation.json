@@ -829,6 +829,7 @@
     "notToday": "Để hôm khác",
     "notTodayAria": "Để “{{title}}” sang hôm khác",
     "snooze": {
+      "today": "Hôm nay",
       "tomorrow": "Ngày mai",
       "weekend": "Cuối tuần này",
       "nextWeek": "Tuần sau"
@@ -847,7 +848,14 @@
         "soon": "Việc này có ngày hẹn trong vài ngày tới.",
         "small": "Đây là một việc nhỏ.",
         "oldest": "Đây là việc cũ nhất trong danh sách của bạn."
-      }
+      },
+      "nextStep": "Bước tiếp theo:"
+    },
+    "moveAll": {
+      "action": "Dời tất cả",
+      "done_other": "Đã dời {{count}} việc. Ngày mới: {{date}}",
+      "error": "Không dời được các việc này.",
+      "recurring": "Việc định kỳ vẫn giữ nguyên."
     }
   },
   "gamification": {
@@ -907,6 +915,8 @@
     "title": "Ghi nhanh",
     "placeholder": "Nhập rồi nhấn Enter",
     "add": "Lưu vào hộp chờ",
-    "hint": "Việc sẽ vào thẳng hộp chờ. Bạn sắp xếp sau cũng được."
+    "hint": "Việc sẽ vào thẳng hộp chờ. Bạn sắp xếp sau cũng được.",
+    "pasteCreate_other": "Tạo {{count}} việc",
+    "pasteLimit": "Chỉ tạo {{max}} việc đầu tiên trong số {{total}}."
   }
 }

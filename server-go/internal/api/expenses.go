@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
 	"github.com/gnacho/deltos/server-go/internal/errors"
@@ -740,13 +741,13 @@ func (s *Server) handleExpenseCreate(w http.ResponseWriter, r *http.Request) {
 		body.Step = "nuevo"
 	}
 	var issues []issue
-	if len(body.Title) < 1 || len(body.Title) > 200 {
+	if utf8.RuneCountInString(body.Title) < 1 || utf8.RuneCountInString(body.Title) > 200 {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-200 characters"})
 	}
 	if body.AmountCents < 1 {
 		issues = append(issues, issue{Path: []string{"amount_cents"}, Message: "amount_cents must be >= 1"})
 	}
-	if len(body.Notes) > 5000 {
+	if utf8.RuneCountInString(body.Notes) > 5000 {
 		issues = append(issues, issue{Path: []string{"notes"}, Message: "notes too long"})
 	}
 	if body.PayerID != nil && (len(*body.PayerID) < 1 || len(*body.PayerID) > 100) {
@@ -911,13 +912,13 @@ func (s *Server) handleExpenseUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if body.Title != nil && (len(*body.Title) < 1 || len(*body.Title) > 200) {
+	if body.Title != nil && (utf8.RuneCountInString(*body.Title) < 1 || utf8.RuneCountInString(*body.Title) > 200) {
 		issues = append(issues, issue{Path: []string{"title"}, Message: "title must be 1-200 characters"})
 	}
 	if body.AmountCents != nil && *body.AmountCents < 1 {
 		issues = append(issues, issue{Path: []string{"amount_cents"}, Message: "amount_cents must be >= 1"})
 	}
-	if body.Notes != nil && len(*body.Notes) > 5000 {
+	if body.Notes != nil && utf8.RuneCountInString(*body.Notes) > 5000 {
 		issues = append(issues, issue{Path: []string{"notes"}, Message: "notes too long"})
 	}
 	if body.PayerID != nil && (len(*body.PayerID) < 1 || len(*body.PayerID) > 100) {
@@ -1442,7 +1443,7 @@ func (s *Server) handleExpenseCommentCreate(w http.ResponseWriter, r *http.Reque
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "invalid JSON"}})
 		return
 	}
-	if len(body.Body) < 1 || len(body.Body) > 5000 {
+	if utf8.RuneCountInString(body.Body) < 1 || utf8.RuneCountInString(body.Body) > 5000 {
 		validationFailed(w, []issue{{Path: []string{"body"}, Message: "body must be 1-5000 characters"}})
 		return
 	}
