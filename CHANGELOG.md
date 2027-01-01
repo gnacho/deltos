@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.0] - 2027-01-01
+
 ### Added
 
 - **Today suggests just one thing.** One task, the reason it was picked, and
@@ -449,6 +451,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   just dimmed.
 
 ## [Unreleased]
+
+## [2.9.0] - 2027-01-01
 
 ## [2.6.38] - 2026-09-14
 
