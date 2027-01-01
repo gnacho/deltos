@@ -521,8 +521,8 @@ html.js .reveal.in{opacity:1;transform:none}
   .about-wrap{grid-template-columns:1fr;padding:36px}
   .foot-grid{grid-template-columns:1fr 1fr}
 }
+@media(max-width:1180px){.nav-links{display:none}}
 @media(max-width:760px){
-  .nav-links{display:none}
   .stats-row{grid-template-columns:repeat(2,1fr);gap:24px}
   .feat-grid{grid-template-columns:1fr}
   .club-grid{grid-template-columns:1fr}

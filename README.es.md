@@ -64,14 +64,30 @@ en vivo. Hace menos que Trello o Jira, y para nosotros esa era la idea.
   ajustes) es compartida con mis otras apps, así que un arreglo llega a
   todas a la vez. Se compila una vez y el binario Go la sirve como estáticos.
 
+## TDAH friendly
+
+Deltos es un tablero para cualquiera, no una app para el TDAH. Pero si las listas
+largas te bloquean o pierdes el hilo con facilidad, estas partes están para
+ayudarte. Usa las que te gusten e ignora el resto.
+
+- **Solo una cosa.** Hoy te propone una única tarea, te dice por qué y te enseña
+  su siguiente paso. Hazla, ponle 15 minutos o déjala para otro día.
+- **Sácalo de la cabeza.** Pulsa Q, escribe y Enter. Si pegas una lista entera,
+  tendrás una tarea por línea.
+- **Retrasos sin reproches.** Lo de ayer no sale en rojo. Puedes moverlo todo de
+  una vez, y si una tarea se mueve mucho te ofrece partirla en pasos.
+- **Días con poca energía.** Marca las tareas como pequeñas, medianas o grandes y
+  mira solo las pequeñas.
+- **Menos ruido.** El modo calma oculta los puntos y quita las animaciones. Hay
+  una letra más fácil de leer y horas de silencio para los avisos.
+- **Las rachas perdonan un día.**
+
+Nada de esto usa IA, y Deltos no es una herramienta médica.
+
 ## Características
 
 - **Kanban compartido**: columnas Nuevo / En curso / Hecho con arrastrar y
   soltar, en vivo entre sesiones vía SSE (sin recargar, sin polling).
-- **Hoy, de una en una**: una sola sugerencia con su motivo, "hoy no" en dos
-  toques, filtro de poca energía y temporizador de foco opcional.
-- **Tranquila cuando quieres**: modo calma sin puntos ni animaciones, fuente
-  de lectura fácil, horas de silencio y captura rápida de una línea.
 - **Notificaciones push**: Web Push (VAPID) cuando alguien crea, mueve,
   comenta o te asigna una tarjeta, incluso con la app cerrada. Dormido en
   HTTP plano; se activa solo cuando la app se sirve por HTTPS.
@@ -88,7 +104,7 @@ en vivo. Hace menos que Trello o Jira, y para nosotros esa era la idea.
 - **Puntos y recompensas**: completar una tarea da puntos. Karma semanal,
   rachas y un catálogo de recompensas reales que definís vosotros. Si lo
   ignoras, el tablero funciona exactamente igual.
-- **Multiusuario**: roles admin/usuario, idioma por usuario (15 a elegir),
+- **Multiusuario**: roles admin/usuario, idioma por usuario,
   contraseñas bcrypt, login con rate-limit y registro de auditoría.
 - **PWA instalable**: tema claro/oscuro siguiendo al sistema, service
   worker offline y "comprobar actualizaciones" contra GitHub releases desde
@@ -96,6 +112,17 @@ en vivo. Hace menos que Trello o Jira, y para nosotros esa era la idea.
 - **Modo demo con un clic**: base de datos sembrada aparte, sin contraseña;
   desactivable en Ajustes.
 - **Almacenamiento SQLite**: modo WAL, un único fichero en `/var/lib/deltos`.
+
+## Idiomas
+
+La app, sus notificaciones push y la web están en 15 idiomas:
+
+Español, English, Deutsch, Français, Italiano, Português, Türkçe, Русский,
+Bahasa Indonesia, Tiếng Việt, 简体中文, 日本語, 한국어, हिन्दी, বাংলা.
+
+Escribir fechas en lenguaje natural ("todos los lunes") funciona en español e
+inglés. La mayoría de las traducciones aún no las ha revisado un nativo, así que
+se agradecen correcciones.
 
 ## Capturas
 
