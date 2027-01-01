@@ -12,6 +12,7 @@ import (
 
 	"github.com/gnacho/deltos/server-go/internal/auth"
 	"github.com/gnacho/deltos/server-go/internal/backup"
+	"github.com/gnacho/deltos/server-go/internal/db"
 	"github.com/gnacho/deltos/server-go/internal/errors"
 	"github.com/gnacho/deltos/server-go/internal/ids"
 	"github.com/gnacho/deltos/server-go/internal/keyset"
@@ -452,8 +453,28 @@ func (s *Server) handleProjectDelete(w http.ResponseWriter, r *http.Request) {
 		errors.Write(w, errors.New(http.StatusForbidden, errors.ProjectNotOwner))
 		return
 	}
+	tx, err := d.Begin()
+	if err != nil {
+		internalErr(w)
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+	failed, err := db.RemoveAttachments(tx, s.UploadsDir, "decision_attachments",
+		"decision_id IN (SELECT id FROM decisions WHERE project_id = ?)", p.ID)
+	if err != nil {
+		internalErr(w)
+		return
+	}
+	if failed > 0 {
+		// The project stays with the attachments that could not be removed, so
+		// deleting it again finishes the job.
+		_ = tx.Commit()
+		s.Hub.Broadcast("decisions")
+		internalErr(w)
+		return
+	}
 	// remove attachment files of the project's tasks (best effort)
-	trows, _ := d.Query("SELECT id FROM tasks WHERE project_id = ?", p.ID)
+	trows, _ := tx.Query("SELECT id FROM tasks WHERE project_id = ?", p.ID)
 	var taskIDs []string
 	for trows.Next() {
 		var tid string
@@ -463,9 +484,13 @@ func (s *Server) handleProjectDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	trows.Close()
 	for _, tid := range taskIDs {
-		removeAttachmentFiles(d, s.UploadsDir, tid)
+		removeAttachmentFiles(tx, s.UploadsDir, tid)
 	}
-	if _, err := d.Exec("DELETE FROM projects WHERE id = ?", p.ID); err != nil {
+	if _, err := tx.Exec("DELETE FROM projects WHERE id = ?", p.ID); err != nil {
+		internalErr(w)
+		return
+	}
+	if err := tx.Commit(); err != nil {
 		internalErr(w)
 		return
 	}

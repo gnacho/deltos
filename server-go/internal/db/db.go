@@ -732,8 +732,26 @@ func (d *DB) purgeTrash(table, attachments, fk, uploadsDir string, cutoff int64)
 	}
 	defer func() { _ = tx.Rollback() }()
 	const expired = "deleted_at IS NOT NULL AND deleted_at < ?"
-	rows, err := tx.Query("SELECT id, stored_name FROM "+attachments+" WHERE "+fk+
-		" IN (SELECT id FROM "+table+" WHERE "+expired+")", cutoff)
+	if _, err := RemoveAttachments(tx, uploadsDir, attachments, fk+" IN (SELECT id FROM "+table+" WHERE "+expired+")", cutoff); err != nil {
+		return 0, err
+	}
+	res, err := tx.Exec("DELETE FROM "+table+" WHERE "+expired+
+		" AND NOT EXISTS (SELECT 1 FROM "+attachments+" a WHERE a."+fk+" = "+table+".id)", cutoff)
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	return n, nil
+}
+
+// RemoveAttachments deletes the rows of an attachments table that match where,
+// and their files. An attachment whose file cannot be removed keeps its row and
+// is counted in failed; a file another attachment still uses stays on disk.
+func RemoveAttachments(tx *sql.Tx, uploadsDir, attachments, where string, args ...any) (failed int, err error) {
+	rows, err := tx.Query("SELECT id, stored_name FROM "+attachments+" WHERE "+where, args...)
 	if err != nil {
 		return 0, err
 	}
@@ -755,28 +773,20 @@ func (d *DB) purgeTrash(table, attachments, fk, uploadsDir string, cutoff int64)
 		if err := tx.QueryRow(`SELECT (SELECT COUNT(*) FROM attachments WHERE stored_name = ?1)
 			+ (SELECT COUNT(*) FROM expense_attachments WHERE stored_name = ?1)
 			+ (SELECT COUNT(*) FROM decision_attachments WHERE stored_name = ?1)`, f[1]).Scan(&uses); err != nil {
-			return 0, err
+			return failed, err
 		}
 		if uses == 1 {
 			if err := os.Remove(filepath.Join(uploadsDir, filepath.Base(f[1]))); err != nil && !os.IsNotExist(err) {
-				log.Warn("maintenance_file_remove_failed", "table", table, "error", err.Error())
+				log.Warn("attachment_file_remove_failed", "table", attachments, "error", err.Error())
+				failed++
 				continue
 			}
 		}
 		if _, err := tx.Exec("DELETE FROM "+attachments+" WHERE id = ?", f[0]); err != nil {
-			return 0, err
+			return failed, err
 		}
 	}
-	res, err := tx.Exec("DELETE FROM "+table+" WHERE "+expired+
-		" AND NOT EXISTS (SELECT 1 FROM "+attachments+" a WHERE a."+fk+" = "+table+".id)", cutoff)
-	if err != nil {
-		return 0, err
-	}
-	if err := tx.Commit(); err != nil {
-		return 0, err
-	}
-	n, _ := res.RowsAffected()
-	return n, nil
+	return failed, nil
 }
 
 // --- kv -----------------------------------------------------------------------
