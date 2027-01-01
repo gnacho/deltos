@@ -122,6 +122,10 @@ def main():
         ("Huerto", "Comprar sustrato", "baja", None, ["Compras"], args.admin_user),
         ("Huerto", "Podar los tomates", "media", day(3), [], "mar"),
     ]
+    steps = {
+        "Revisar presupuesto reforma baño": ["Comparar los dos presupuestos", "Llamar al fontanero"],
+        "Preparar presentación Q3": ["Pedir las cifras de agosto", "Montar las diapositivas"],
+    }
     ids = {}
     for project, title, priority, due, task_labels, assignee in tasks:
         body = {
@@ -133,6 +137,8 @@ def main():
         }
         if due:
             body["due_date"] = due
+        if title in steps:
+            body["subtasks"] = steps[title]
         ids[title] = admin.req("POST", "/api/tasks", body, 201)["task"]["id"]
 
     for who, title in (
