@@ -311,7 +311,7 @@ func (s *Server) handleProjectCreate(w http.ResponseWriter, r *http.Request) {
 		internalErr(w)
 		return
 	}
-	for _, mid := range validIds {
+	for mid := range validIds {
 		if _, err := tx.Exec("INSERT OR IGNORE INTO project_members (project_id, user_id, role, added_at) VALUES (?, ?, ?, ?)",
 			id, mid, "member", now); err != nil {
 			_ = tx.Rollback()
