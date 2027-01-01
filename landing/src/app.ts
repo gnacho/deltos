@@ -34,7 +34,7 @@
   function langNow() { return root.lang === 'en' ? 'en' : 'es'; }
 
   /* ---------- Capturas: principal + carrusel, por idioma/tema ---------- */
-  const SHOT_ORDER = ['board', 'casa', 'viaje', 'trabajo', 'expenses', 'rewards', 'invite', 'settings'];
+  const SHOT_ORDER = ['board', 'today', 'casa', 'viaje', 'trabajo', 'expenses', 'rewards', 'invite', 'settings'];
   let shotIndex = 0;
   const mainImg = document.getElementById('shotMain') as HTMLImageElement | null;
   const capEl = document.getElementById('shotCap');

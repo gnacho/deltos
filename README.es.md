@@ -99,7 +99,15 @@ en vivo. Hace menos que Trello o Jira, y para nosotros esa era la idea.
 
 ## Capturas
 
-**Detalle de tarjeta:** pestañas de detalles, adjuntos, comentarios y actividad**
+**Hoy:** una tarea propuesta, el motivo y el resto del día
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-today-es-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshot-today-es-light.png">
+  <img alt="Vista Hoy con la tarjeta Solo una cosa, sus acciones y las tareas del día agrupadas en columnas" src="assets/screenshot-today-es-light.png" width="800">
+</picture>
+
+**Detalle de tarjeta:** pestañas de detalles, adjuntos, comentarios y actividad
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-task-es-dark.png">
@@ -107,7 +115,7 @@ en vivo. Hace menos que Trello o Jira, y para nosotros esa era la idea.
   <img alt="Modal de tarea con título, proyecto, asignado, prioridad, vencimiento, etiquetas, descripción y acciones de mover a columna" src="assets/screenshot-task-es-light.png" width="800">
 </picture>
 
-**Ajustes:** apariencia con color de acento, perfil, etiquetas, idioma**
+**Ajustes:** apariencia con color de acento, perfil, etiquetas, idioma
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-settings-es-dark.png">
@@ -115,7 +123,7 @@ en vivo. Hace menos que Trello o Jira, y para nosotros esa era la idea.
   <img alt="Página de ajustes con previews de tema, selector de color de acento, opciones de densidad, tarjeta de perfil, gestor de etiquetas y selector de idioma" src="assets/screenshot-settings-es-light.png" width="800">
 </picture>
 
-**Puntos y recompensas:** karma semanal, rachas y premios que definís vosotros**
+**Puntos y recompensas:** karma semanal, rachas y premios que definís vosotros
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-rewards-es-dark.png">
@@ -123,7 +131,7 @@ en vivo. Hace menos que Trello o Jira, y para nosotros esa era la idea.
   <img alt="Panel de puntos y recompensas con el karma semanal de cada uno y su racha, un catálogo de recompensas para canjear y el historial de actividad" src="assets/screenshot-rewards-es-light.png" width="800">
 </picture>
 
-**Gastos compartidos:** quién pagó, partes por persona, invitar por enlace y saldar cuentas**
+**Gastos compartidos:** quién pagó, partes por persona, invitar por enlace y saldar cuentas
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-expenses-es-dark.png">

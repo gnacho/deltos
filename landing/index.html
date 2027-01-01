@@ -28,8 +28,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="boot.js?v=13"></script>
-<link rel="stylesheet" href="styles.249a.css">
+<script src="dist/boot.js?v=14"></script>
+<link rel="stylesheet" href="styles.249a.css?v=2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -257,7 +257,7 @@
         <p data-i18n="sc3.text">Tareas compartidas y cada persona en su idioma. Con roles, exportación y copias automáticas.</p>
         <div class="scene-chips">
           <span class="mini-chip" data-i18n="sc3.c1">multiusuario con roles</span>
-          <span class="mini-chip" data-i18n="sc3.c2">ES y EN por persona</span>
+          <span class="mini-chip" data-i18n="sc3.c2">15 idiomas, uno por persona</span>
           <span class="mini-chip" data-i18n="sc3.c3">exportación y backups</span>
         </div>
       </article>
@@ -302,6 +302,9 @@
       <button class="thumb active" role="tab" aria-selected="true" data-shot="board" aria-label="El tablero">
         <img src="assets/shot-board-es-dark.webp" alt="" aria-hidden="true" loading="lazy">
       </button>
+      <button class="thumb" role="tab" aria-selected="false" data-shot="today" aria-label="La vista Hoy">
+        <img src="assets/shot-today-es-dark.webp" alt="" aria-hidden="true" loading="lazy">
+      </button>
       <button class="thumb" role="tab" aria-selected="false" data-shot="casa" aria-label="El proyecto Casa">
         <img src="assets/shot-casa-es-dark.webp" alt="" aria-hidden="true" loading="lazy">
       </button>
@@ -333,7 +336,7 @@
     <div class="section-head reveal">
       <span class="h-eyebrow"><span class="num">03</span><span data-i18n="feat.eyebrow">Qué lleva dentro</span></span>
       <h2 data-i18n="feat.title">Todo lo que hace el tablero</h2>
-      <p class="lede" data-i18n="feat.lede">Trece piezas que encajan entre sí, incluido el plugin de gastos. Ni una función de relleno.</p>
+      <p class="lede" data-i18n="feat.lede">Quince piezas que encajan entre sí, incluido el plugin de gastos. Ni una función de relleno.</p>
     </div>
     <div class="feat-grid">
       <div class="feat reveal" style="--fc:#34d399"><div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg></div><h3 data-i18n="f1.t">Sincronización en vivo</h3><p data-i18n="f1.p">Arrastra una tarjeta y todos lo ven al instante, sin recargar. Todo por SSE.</p></div>
@@ -349,6 +352,8 @@
       <div class="feat reveal d1" style="--fc:#34d399"><div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><h3 data-i18n="f11.t">Liquidar cuentas</h3><p data-i18n="f11.p">Un clic y la app calcula quién debe a quién. Listo.</p></div>
       <div class="feat reveal d2" style="--fc:#38bdf8"><div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9l-5 5M9 9h.01M15 15h.01"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg></div><h3 data-i18n="f12.t">Arrastra tus tarjetas</h3><p data-i18n="f12.p">Mantén y arrastra en el móvil, o desliza la columna entera.</p></div>
       <div class="feat reveal" style="--fc:#f472b6"><div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div><h3 data-i18n="f13.t">Puntos y recompensas</h3><p data-i18n="f13.p">Completa una tarea y gana puntos. Karma semanal, rachas y un catálogo de recompensas reales que definís vosotros.</p></div>
+      <div class="feat reveal d1" style="--fc:#34d399"><div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div><h3 data-i18n="f14.t">Solo una cosa</h3><p data-i18n="f14.p">Hoy te propone una tarea y te dice por qué. Hazla, ponle 15 minutos o déjala para otro día, sin reproches.</p></div>
+      <div class="feat reveal d2" style="--fc:#38bdf8"><div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div><h3 data-i18n="f15.t">Modo calma</h3><p data-i18n="f15.p">Oculta puntos y rachas y quita las animaciones. También hay una letra más fácil de leer y horas sin avisos.</p></div>
     </div>
   </div>
 </section>
@@ -403,7 +408,7 @@
             <tr><td data-i18n="cmp.r.demo">Modo demo</td><td class="hl"><span class="ok">✓</span></td><td><span class="note" data-i18n="cmp.templates">plantillas</span></td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc11">no doc.</span></td><td><span class="ok">✓</span></td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc12">no doc.</span></td><td><span class="ok">✓</span></td></tr>
             <tr><td data-i18n="cmp.r.pwa">PWA instalable</td><td class="hl"><span class="ok">✓</span></td><td><span class="note" data-i18n="cmp.native">apps nativas</span></td><td><span class="note" data-i18n="cmp.native2">apps nativas</span></td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc13">no doc.</span></td><td><span class="note" data-i18n="cmp.native3">apps nativas</span></td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc14">no doc.</span></td></tr>
             <tr><td data-i18n="cmp.r.split">Gastos compartidos con reparto</td><td class="hl"><span class="ok">✓</span></td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc15">no doc.</span></td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc16">no doc.</span></td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc17">no doc.</span></td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc18">no doc.</span></td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc19">no doc.</span></td></tr>
-            <tr><td>i18n ES/EN</td><td class="hl"><span class="ok">✓</span></td><td>multi</td><td>multi</td><td><span class="no">✗</span> <span class="note" data-i18n="cmp.nodoc20">no doc.</span></td><td>multi</td><td>multi</td></tr>
+            <tr><td data-i18n="cmp.r.langs">Varios idiomas</td><td class="hl"><span class="ok">✓</span> (15)</td><td><span class="ok">✓</span></td><td><span class="ok">✓</span></td><td><span class="ok">✓</span></td><td><span class="ok">✓</span></td><td><span class="ok">✓</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -546,8 +551,8 @@
   <p class="lightbox-caption" id="lightboxCaption"></p>
 </div>
 
-<script src="i18n.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="dist/i18n.js?v=16"></script>
+<script src="dist/app.js?v=16"></script>
 <script defer src="https://stat.domatix.com/script.js" data-website-id="f1fb2c4e-d967-5a85-b15a-722f30b7ff3b"></script>
 </body>
 </html>

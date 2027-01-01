@@ -560,7 +560,7 @@ html.js .reveal.in{opacity:1;transform:none}
 }
 .shot-stage:hover{border-color:var(--border-strong);box-shadow:var(--shadow)}
 .shot-stage img{
-  width:100%;aspect-ratio:3/2;object-fit:contain;
+  width:100%;height:auto;aspect-ratio:8/5;object-fit:contain;
   display:block;background:var(--surface-2);
 }
 .shot-stage figcaption{

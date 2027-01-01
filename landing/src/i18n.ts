@@ -18,6 +18,7 @@
      para todas menos la primera. */
   Object.assign(esDict, {
     'shot.board.cap': 'El tablero, con las tres etapas y los filtros',
+    'shot.today.cap': 'Hoy: una tarea propuesta y el resto del día en grupos',
     'shot.casa.cap': 'El proyecto Casa, con etiquetas y prioridades',
     'shot.viaje.cap': 'El viaje a Lisboa, con fechas y responsables',
     'shot.trabajo.cap': 'El tablero de Trabajo, para equipos pequeños',
@@ -28,6 +29,7 @@
   });
   Object.assign(esAlt, {
     'shot.board.alt': 'Tablero de Deltos en modo demo con las etapas Nuevo, En curso y Hecho, y tarjetas de casa, trabajo y viaje',
+    'shot.today.alt': 'Vista Hoy de Deltos con la tarjeta Solo una cosa, sus botones para hacerla, ponerle 15 minutos o dejarla, y las tareas del día en columnas',
     'shot.casa.alt': 'Tablero del proyecto Casa con tarjetas como pedir cita para la ITV o revisar el presupuesto de la reforma',
     'shot.viaje.alt': 'Tablero del viaje a Lisboa con la reserva del hotel, los trenes y una lista de restaurantes',
     'shot.trabajo.alt': 'Tablero de Trabajo con la presentación del trimestre, una factura y un bug de login',
@@ -65,7 +67,7 @@
     "sc2.c1": "comments on every card", "sc2.c2": "due dates", "sc2.c3": "push to your phone",
     "sc3.title": "School and work",
     "sc3.text": "Shared tasks, each person in their own language. With roles, export and automatic backups.",
-    "sc3.c1": "multi-user with roles", "sc3.c2": "ES and EN per person", "sc3.c3": "export and backups",
+    "sc3.c1": "multi-user with roles", "sc3.c2": "15 languages, one per person", "sc3.c3": "export and backups",
     "sc4.title": "Shared expenses",
     "sc4.text": "Who paid what and how much each one owes, no spreadsheets. Split, settle in one click, invite with a link.",
     "sc4.c1": "expense splitting", "sc4.c2": "invite without an account", "sc4.c3": "one-click settle",
@@ -74,6 +76,7 @@
     "shots.title": "The app, inside",
     "shots.lede": "Real screenshots from the demo, in your language and your theme. Click any of them for full size.",
     "shot.board.cap": "The board, with its three stages and filters",
+    "shot.today.cap": "Today: one suggested task and the rest of the day in groups",
     "shot.casa.cap": "The Home project, with labels and priorities",
     "shot.viaje.cap": "The Lisbon trip, with dates and owners",
     "shot.trabajo.cap": "The Work board, for small teams",
@@ -83,7 +86,7 @@
     "shot.settings.cap": "Settings: theme, accent, density and labels",
     "shots.close": "Close",
     "feat.eyebrow": "What's in it", "feat.title": "Everything the board can do",
-    "feat.lede": "Thirteen pieces that fit together, including the expense plugin. Not a single filler feature.",
+    "feat.lede": "Fifteen pieces that fit together, including the expense plugin. Not a single filler feature.",
     "f1.t": "Live sync", "f1.p": "Drag a card and everyone sees it instantly, no refresh. All over SSE.",
     "f2.t": "Phone alerts", "f2.p": "Web Push with the app closed: assigns and comments reach you.",
     "f3.t": "Cards with everything", "f3.p": "Comments, cropped attachments, priority, due dates and activity.",
@@ -97,6 +100,8 @@
     "f11.t": "Settle up", "f11.p": "One click and the app calculates who owes whom. Done.",
     "f12.t": "Drag your cards", "f12.p": "Hold and drag on mobile, or swipe the whole column.",
     "f13.t": "Points and rewards", "f13.p": "Complete a task and earn points. Weekly karma, streaks and a catalog of real-life rewards you define yourselves.",
+    "f14.t": "Just one thing", "f14.p": "Today suggests one task and tells you why. Do it, give it 15 minutes or leave it for another day, no scolding.",
+    "f15.t": "Calm mode", "f15.p": "Hides points and streaks and turns animations off. There is also an easier-to-read font and hours without alerts.",
     "cmp.eyebrow": "Compare",
     "cmp.title": "The category that was missing: a light board for real life",
     "cmp.lede": "This is a comparison of task boards, not office suites. Data cross-checked against each project's public sources in August 2026.",
@@ -115,12 +120,13 @@
     "cmp.r.due": "Due dates", "cmp.r.roles": "Multi-user roles", "cmp.r.export": "Data export", "cmp.premium": "paid CSV",
     "cmp.r.demo": "Demo mode", "cmp.templates": "templates", "cmp.r.pwa": "Installable PWA",
     "cmp.native": "native apps", "cmp.native2": "native apps", "cmp.native3": "native apps",
+    "cmp.r.langs": "Several languages",
     "cmp.r.split": "Shared expenses with splits",
     "cmp.nodoc": "not doc.", "cmp.nodoc2": "not doc.", "cmp.nodoc3": "not doc.", "cmp.nodoc4": "not doc.",
     "cmp.nodoc5": "not doc.", "cmp.nodoc6": "not doc.", "cmp.nodoc7": "not doc.",
     "cmp.nodoc10": "not doc.", "cmp.nodoc11": "not doc.", "cmp.nodoc12": "not doc.", "cmp.nodoc13": "not doc.",
     "cmp.nodoc14": "not doc.", "cmp.nodoc15": "not doc.", "cmp.nodoc16": "not doc.", "cmp.nodoc17": "not doc.",
-    "cmp.nodoc18": "not doc.", "cmp.nodoc19": "not doc.", "cmp.nodoc20": "not doc.",
+    "cmp.nodoc18": "not doc.", "cmp.nodoc19": "not doc.",
     "honest.t": "The honest side",
     "honest.p1": "Deltos deliberately does less: no swimlanes, no Gantt view, no CalDAV, no integrations and no complex automations. If you run software sprints, use Jira. If you want an all-in-one manager with Gantt and calendars, Vikunja fits you better. And Trello is still a great product if you don't mind your boards living in Atlassian's cloud.",
     "honest.p2": "But if what you want is <strong>a shared board for home life, on your own server, with your data in one file you just copy</strong>, Deltos is the only tool in that category. And the only one that alerts your phone with the app closed, splits household expenses, and installs in a single line.",
@@ -157,6 +163,7 @@
 
   const enAlt: Record<string, string> = {
     "shot.board.alt": "Deltos board in demo mode with the New, In progress and Done stages, and cards for home, work and trip",
+    "shot.today.alt": "Deltos Today view with the Just one thing card, its buttons to finish it, start 15 minutes or leave it, and the day's tasks in columns",
     "shot.casa.alt": "Deltos Home project board with cards like booking the car inspection or reviewing the renovation quote",
     "shot.viaje.alt": "Deltos Trip to Lisbon project board with hotel bookings, tickets and a restaurant list",
     "shot.trabajo.alt": "Deltos Work project board with the quarterly presentation, an invoice and a login bug",
