@@ -409,7 +409,15 @@ func copySubtasksWithReset(q querier, fromTaskID, toTaskID string) {
 }
 
 func removeAttachmentFiles(q querier, uploadsDir, taskID string) {
-	rows, err := q.Query("SELECT stored_name FROM attachments WHERE task_id = ?", taskID)
+	removeStoredFiles(q, uploadsDir, "SELECT stored_name FROM attachments WHERE task_id = ?", taskID)
+}
+
+func removeExpenseAttachmentFiles(q querier, uploadsDir, expenseID string) {
+	removeStoredFiles(q, uploadsDir, "SELECT stored_name FROM expense_attachments WHERE expense_id = ?", expenseID)
+}
+
+func removeStoredFiles(q querier, uploadsDir, query, id string) {
+	rows, err := q.Query(query, id)
 	if err != nil {
 		return
 	}

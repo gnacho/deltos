@@ -1459,10 +1459,14 @@ func (s *Server) handleTrashEmpty(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleExpenseTrashRestore(w http.ResponseWriter, r *http.Request) {
 	d := auth.DBFrom(r)
 	id := param(r, "id")
-	var step string
-	if err := d.QueryRow("SELECT step FROM expenses WHERE id = ? AND deleted_at IS NOT NULL", id).Scan(&step); err != nil {
+	var step, createdBy string
+	if err := d.QueryRow("SELECT step, created_by FROM expenses WHERE id = ? AND deleted_at IS NOT NULL", id).Scan(&step, &createdBy); err != nil {
 		// The Node reuses TASK_NOT_FOUND here (not EXPENSE_NOT_FOUND).
 		errors.Write(w, errors.New(http.StatusNotFound, errors.TaskNotFound))
+		return
+	}
+	if createdBy != auth.UserFrom(r).ID {
+		errors.Write(w, errors.New(http.StatusForbidden, errors.ProjectNotMember))
 		return
 	}
 	var pos int64
@@ -1478,11 +1482,16 @@ func (s *Server) handleExpenseTrashRestore(w http.ResponseWriter, r *http.Reques
 func (s *Server) handleExpenseTrashDelete(w http.ResponseWriter, r *http.Request) {
 	d := auth.DBFrom(r)
 	id := param(r, "id")
-	var exists string
-	if err := d.QueryRow("SELECT id FROM expenses WHERE id = ? AND deleted_at IS NOT NULL", id).Scan(&exists); err != nil {
+	var createdBy string
+	if err := d.QueryRow("SELECT created_by FROM expenses WHERE id = ? AND deleted_at IS NOT NULL", id).Scan(&createdBy); err != nil {
 		errors.Write(w, errors.New(http.StatusNotFound, errors.TaskNotFound))
 		return
 	}
+	if createdBy != auth.UserFrom(r).ID {
+		errors.Write(w, errors.New(http.StatusForbidden, errors.ProjectNotMember))
+		return
+	}
+	removeExpenseAttachmentFiles(d, s.UploadsDir, id)
 	if _, err := d.Exec("DELETE FROM expenses WHERE id = ?", id); err != nil {
 		internalErr(w)
 		return
@@ -1493,7 +1502,13 @@ func (s *Server) handleExpenseTrashDelete(w http.ResponseWriter, r *http.Request
 
 func (s *Server) handleExpenseTrashEmpty(w http.ResponseWriter, r *http.Request) {
 	d := auth.DBFrom(r)
-	if _, err := d.Exec("DELETE FROM expenses WHERE deleted_at IS NOT NULL"); err != nil {
+	user := auth.UserFrom(r)
+	for _, m := range queryMaps(d, "SELECT id FROM expenses WHERE deleted_at IS NOT NULL AND created_by = ?", user.ID) {
+		if id, ok := m["id"].(string); ok {
+			removeExpenseAttachmentFiles(d, s.UploadsDir, id)
+		}
+	}
+	if _, err := d.Exec("DELETE FROM expenses WHERE deleted_at IS NOT NULL AND created_by = ?", user.ID); err != nil {
 		internalErr(w)
 		return
 	}
