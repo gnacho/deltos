@@ -31,7 +31,7 @@
   }
 
   function themeNow() { return root.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
-  function langNow() { return root.lang === 'en' ? 'en' : 'es'; }
+  function langNow() { return root.lang === 'es' ? 'es' : 'en'; }
 
   /* ---------- Capturas: principal + carrusel, por idioma/tema ---------- */
   const SHOT_ORDER = ['board', 'today', 'casa', 'viaje', 'trabajo', 'expenses', 'rewards', 'invite', 'settings'];
@@ -142,7 +142,7 @@
       const prev = span ? span.textContent : '';
       const done = function () {
         copyBtn.classList.add('copied');
-        if (span) span.textContent = langNow() === 'en' ? 'Copied!' : '¡Copiado!';
+        if (span) span.textContent = window.LandingLang.textFor('inst.copied');
         setTimeout(function () {
           copyBtn.classList.remove('copied');
           if (span) span.textContent = prev;

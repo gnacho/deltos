@@ -162,14 +162,14 @@ h2{font-size:clamp(28px,4vw,42px);margin-bottom:16px}
 }
 .icon-btn:hover{color:var(--text);border-color:var(--border-strong);transform:translateY(-1px)}
 .icon-btn svg{width:17px;height:17px}
-.lang-switch{
-  display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface);
+.lang-select{
+  height:38px;max-width:150px;padding:0 10px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface);color:var(--text);font:600 13px var(--font-body,inherit);cursor:pointer;
 }
-.lang-switch button{
-  font-family:var(--font-mono);font-size:12px;font-weight:600;padding:9px 12px;color:var(--faint);
-  transition:all .2s;
-}
-.lang-switch button.active{background:var(--accent);color:var(--on-accent)}
+.lang-select:hover{border-color:var(--border-strong)}
+.lang-select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lang-select option{background:var(--bg);color:var(--text)}
+html.lang-wait body{visibility:hidden}
 
 /* ============ BUTTONS ============ */
 .btn{

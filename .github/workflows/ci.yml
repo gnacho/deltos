@@ -30,7 +30,7 @@ jobs:
 
       - name: Landing typecheck + build
         working-directory: landing
-        run: npm ci --no-audit --no-fund && npm run typecheck && npm run build
+        run: npm ci --no-audit --no-fund && npm run typecheck && npm run build && npm run check:i18n
 
   app:
     runs-on: ubuntu-latest
