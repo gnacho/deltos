@@ -34,7 +34,13 @@ export default function TodayPage() {
     const open = tasks.filter((tk) => isOpen(tk) && (!lowEnergy || tk.size === 's'));
     const overdueList = open
       .filter((tk) => tk.due_date && tk.due_date < todayKey)
-      .sort((a, b) => (a.due_date! < b.due_date! ? -1 : a.due_date! > b.due_date! ? 1 : a.created_at - b.created_at));
+      .sort((a, b) =>
+        a.due_date! < b.due_date!
+          ? -1
+          : a.due_date! > b.due_date!
+            ? 1
+            : a.created_at - b.created_at,
+      );
     const dueList = open
       .filter((tk) => tk.due_date === todayKey)
       .sort((a, b) => a.position - b.position || a.created_at - b.created_at);
@@ -91,8 +97,13 @@ export default function TodayPage() {
           <span className="block text-[14px] font-medium leading-snug truncate">{task.title}</span>
           <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
             {project && (
-              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium ${colorOf(project.color).chip}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${colorOf(project.color).dot}`} aria-hidden="true" />
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium ${colorOf(project.color).chip}`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${colorOf(project.color).dot}`}
+                  aria-hidden="true"
+                />
                 {projectDisplayName(project, t)}
               </span>
             )}
@@ -106,7 +117,10 @@ export default function TodayPage() {
             <span className="inline-flex items-center gap-1 text-faint">
               {task.assignee ? (
                 <>
-                  <span className={`w-4 h-4 rounded-full ${colorOf(task.assignee.color).dot}`} aria-hidden="true" />
+                  <span
+                    className={`w-4 h-4 rounded-full ${colorOf(task.assignee.color).dot}`}
+                    aria-hidden="true"
+                  />
                   {task.assignee.username}
                 </>
               ) : (
@@ -141,8 +155,13 @@ export default function TodayPage() {
           </span>
           <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
             {project && (
-              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium ${colorOf(project.color).chip}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${colorOf(project.color).dot}`} aria-hidden="true" />
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium ${colorOf(project.color).chip}`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${colorOf(project.color).dot}`}
+                  aria-hidden="true"
+                />
                 {projectDisplayName(project, t)}
               </span>
             )}
@@ -153,7 +172,12 @@ export default function TodayPage() {
     );
   };
 
-  const sections: { key: string; items: Task[]; done?: boolean; extra?: (tk: Task) => ReactNode }[] = [
+  const sections: {
+    key: string;
+    items: Task[];
+    done?: boolean;
+    extra?: (tk: Task) => ReactNode;
+  }[] = [
     {
       key: 'overdue',
       items: overdue,
@@ -168,13 +192,24 @@ export default function TodayPage() {
     { key: 'doneToday', items: doneToday, done: true },
   ];
 
+  // Varios grupos: uno por columna. Uno solo: sus tarjetas ocupan el ancho.
+  const filled = sections.filter((s) => s.items.length > 0);
+  const columns =
+    filled.length > 2
+      ? 'md:grid-cols-2 xl:grid-cols-3'
+      : filled.length === 2
+        ? 'md:grid-cols-2'
+        : '';
+
   const total = overdue.length + dueToday.length;
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-7">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
         <div>
-          <h1 className="font-display font-bold text-2xl lg:text-[28px] tracking-tight">{t('today.title')}</h1>
+          <h1 className="font-display font-bold text-2xl lg:text-[28px] tracking-tight">
+            {t('today.title')}
+          </h1>
           <p className="text-sm text-muted mt-0.5">
             {t('today.subtitle', { date: fmtFullDate(new Date()) })}
           </p>
@@ -224,11 +259,15 @@ export default function TodayPage() {
       </div>
 
       {!data.ready && (
-        <p className="text-sm text-muted animate-pulse" role="status">{t('common.loading')}</p>
+        <p className="text-sm text-muted animate-pulse" role="status">
+          {t('common.loading')}
+        </p>
       )}
 
       {data.ready && error && (
-        <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+        <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">
+          {error}
+        </p>
       )}
 
       {data.ready && (
@@ -241,22 +280,26 @@ export default function TodayPage() {
         </p>
       )}
 
-      <div className="space-y-8">
-        {sections.map(({ key, items, done, extra }) =>
-          items.length === 0 ? null : (
-            <section key={key} aria-labelledby={`today-group-${key}`}>
-              <h2 id={`today-group-${key}`} className="flex items-center gap-3 mb-3">
-                <span className="text-[12px] font-semibold tracking-wide uppercase text-faint">
-                  {t(`today.groups.${key}`)}
-                </span>
-                <span className="flex-1 h-px" style={{ backgroundColor: 'var(--border)' }} aria-hidden="true" />
-              </h2>
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-                {items.map((tk) => (done ? renderDoneRow(tk) : renderRow(tk, extra?.(tk))))}
-              </div>
-            </section>
-          )
-        )}
+      <div className={`grid grid-cols-1 items-start gap-x-5 gap-y-7 ${columns}`}>
+        {filled.map(({ key, items, done, extra }) => (
+          <section key={key} className="min-w-0" aria-labelledby={`today-group-${key}`}>
+            <h2 id={`today-group-${key}`} className="flex items-center gap-3 mb-3">
+              <span className="text-[12px] font-semibold tracking-wide uppercase text-faint">
+                {t(`today.groups.${key}`)}
+              </span>
+              <span
+                className="flex-1 h-px"
+                style={{ backgroundColor: 'var(--border)' }}
+                aria-hidden="true"
+              />
+            </h2>
+            <div
+              className={`grid grid-cols-1 gap-2.5 ${filled.length === 1 ? 'md:grid-cols-2 xl:grid-cols-3' : ''}`}
+            >
+              {items.map((tk) => (done ? renderDoneRow(tk) : renderRow(tk, extra?.(tk))))}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );

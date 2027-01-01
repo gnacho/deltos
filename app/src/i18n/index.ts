@@ -162,3 +162,7 @@ export function relTime(
 }
 
 export default i18n;
+
+/** "15 min", short form in each language. */
+export const fmtMinutes = (n: number): string =>
+  new Intl.NumberFormat(intlLocale(), { style: 'unit', unit: 'minute', unitDisplay: 'short' }).format(n);

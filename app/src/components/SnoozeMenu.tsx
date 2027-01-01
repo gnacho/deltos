@@ -51,7 +51,7 @@ export function SnoozeMenu({ task, compact }: { task: Task; compact?: boolean })
   };
 
   return (
-    <div className="relative shrink-0" ref={ref}>
+    <div className={`relative ${compact ? 'shrink-0' : 'flex-1 lg:flex-none'}`} ref={ref}>
       <button
         type="button"
         aria-haspopup="menu"
@@ -62,16 +62,19 @@ export function SnoozeMenu({ task, compact }: { task: Task; compact?: boolean })
         className={
           compact
             ? 'p-1.5 rounded-lg text-faint hover:text-text hover:bg-surface2 transition-colors'
-            : 'inline-flex h-10 items-center gap-2 rounded-xl border border-app bg-surface px-4 text-[14px] font-medium text-muted hover:bg-surface2 hover:text-text'
+            : 'inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-app bg-surface px-3 max-[400px]:px-2 lg:px-4 text-[14px] font-medium text-muted hover:bg-surface2 hover:text-text'
         }
       >
-        <CalendarArrowDown className="w-4 h-4" aria-hidden="true" />
+        <CalendarArrowDown
+          className={`w-4 h-4 ${compact ? '' : 'max-[400px]:hidden'}`}
+          aria-hidden="true"
+        />
         {!compact && t('today.notToday')}
       </button>
       {open && (
         <div
           role="menu"
-          className={`absolute z-30 mt-1.5 w-max min-w-56 max-w-[calc(100vw-3rem)] rounded-xl border border-app bg-surface py-1 shadow-2xl ${compact ? 'right-0' : 'left-0'}`}
+          className="absolute right-0 z-30 mt-1.5 w-max min-w-56 max-w-[calc(100vw-3rem)] rounded-xl border border-app bg-surface py-1 shadow-2xl"
         >
           {snoozeOptions().map((o) => (
             <button
@@ -82,7 +85,9 @@ export function SnoozeMenu({ task, compact }: { task: Task; compact?: boolean })
               className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-[14px] hover:bg-surface2"
             >
               <span>{t(`today.snooze.${o.key}`)}</span>
-              <span className="whitespace-nowrap text-[12px] text-faint">{fmtWeekday(parseISODate(o.date))}</span>
+              <span className="whitespace-nowrap text-[12px] text-faint">
+                {fmtWeekday(parseISODate(o.date))}
+              </span>
             </button>
           ))}
         </div>
