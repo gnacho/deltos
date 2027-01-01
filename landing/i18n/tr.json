@@ -244,7 +244,13 @@
     "f18.p": "Görevleri küçük, orta ya da büyük diye işaretle. Yorgun bir günde Bugün yalnızca küçükleri gösterir.",
     "f19.t": "Sessiz saatler",
     "f19.p": "Ne zaman bildirim istemediğini seç. Gelenler bekler ve sonunda topluca ulaşır.",
-    "nav.calm": "DEHB"
+    "nav.calm": "DEHB",
+    "f20.t": "Geri al",
+    "f20.p": "Yanlış görevi mi tamamladın? Her görünümden geri al. Puanlar da geri gelir.",
+    "f21.t": "Başka bir tane mi? Nedenini söyle",
+    "f21.p": "Öneri sana uymuyorsa başkasını, daha küçüğünü iste ya da adımlara böl.",
+    "f22.t": "Tekrarlananlar bir bakışta",
+    "f22.p": "Tekrarlanan her görevin günler geçtikçe boşalan bir çubuğu var. Zamanı gelenler üstte, kırmızı yok."
   },
   "alt": {
     "shot.board.alt": "Demo modunda Deltos panosu: Yeni, Devam ediyor ve Bitti aşamaları ile ev, iş ve gezi kartları",

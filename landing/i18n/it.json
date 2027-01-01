@@ -244,7 +244,13 @@
     "f18.p": "Segna le attività come piccole, medie o grandi. Nei giorni fiacchi Oggi ti mostra solo le piccole.",
     "f19.t": "Ore di silenzio",
     "f19.p": "Scegli quando non vuoi notifiche. Aspettano e arrivano insieme alla fine.",
-    "nav.calm": "ADHD"
+    "nav.calm": "ADHD",
+    "f20.t": "Annulla",
+    "f20.p": "Hai completato l'attività sbagliata? Annulla da qualsiasi vista. Anche i punti tornano indietro.",
+    "f21.t": "Un'altra? Dimmi perché",
+    "f21.p": "Se la proposta non va bene, chiedine un'altra, una più piccola o dividila in passaggi.",
+    "f22.t": "Le ricorrenti a colpo d'occhio",
+    "f22.p": "Ogni attività che si ripete ha una barra che si svuota con i giorni. In cima c'è quello che tocca fare, senza rosso."
   },
   "alt": {
     "shot.board.alt": "Bacheca di Deltos in modalità demo con le fasi Nuovo, In corso e Fatto, e schede per casa, lavoro e viaggio",

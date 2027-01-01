@@ -244,7 +244,13 @@
     "f18.p": "Marque les tâches comme petites, moyennes ou grandes. Les jours sans énergie, Aujourd’hui ne montre que les petites.",
     "f19.t": "Heures de silence",
     "f19.p": "Choisis quand tu ne veux pas d’alertes. Elles attendent et arrivent ensemble après.",
-    "nav.calm": "TDAH"
+    "nav.calm": "TDAH",
+    "f20.t": "Annuler",
+    "f20.p": "Tu as terminé la mauvaise tâche ? Annule depuis n’importe quelle vue. Les points reviennent aussi en arrière.",
+    "f21.t": "Une autre ? Dis pourquoi",
+    "f21.p": "Si la proposition ne te convient pas, demande-en une autre, une plus petite, ou découpe-la en étapes.",
+    "f22.t": "Les tâches récurrentes d’un coup d’œil",
+    "f22.p": "Chaque tâche récurrente a une barre qui se vide au fil des jours. Ce qui est à faire vient en premier, sans rouge."
   },
   "alt": {
     "shot.board.alt": "Tableau Deltos en mode démo avec les étapes Nouveau, En cours et Terminé, et des cartes pour la maison, le travail et le voyage",

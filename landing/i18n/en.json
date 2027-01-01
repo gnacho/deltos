@@ -244,7 +244,13 @@
     "f18.p": "Mark tasks as small, medium or large. On a slow day, Today shows you only the small ones.",
     "f19.t": "Quiet hours",
     "f19.p": "Choose when you want no alerts. Any that come up wait and arrive together afterwards.",
-    "nav.calm": "ADHD"
+    "nav.calm": "ADHD",
+    "f20.t": "Undo",
+    "f20.p": "Completed the wrong task? Undo it from any view. The points go back too.",
+    "f21.t": "Another one? Say why",
+    "f21.p": "If the suggestion does not fit, ask for another, a smaller one, or split it into steps.",
+    "f22.t": "Recurring tasks at a glance",
+    "f22.p": "Each repeating task has a bar that runs down as days pass. What is due comes first, with no red."
   },
   "alt": {
     "shot.board.alt": "Deltos board in demo mode with the New, In progress and Done stages, and cards for home, work and trip",

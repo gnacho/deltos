@@ -78,6 +78,10 @@ you like and ignore the rest.
   small ones.
 - **Less noise.** Calm mode hides points and turns off animations. There is an
   easy-to-read font and quiet hours for alerts.
+- **Changed your mind?** Undo a completed task from any view. If a suggestion does
+  not fit, ask for another, a smaller one, or split it into steps.
+- **Recurring tasks at a glance.** Each one has a bar that runs down as days pass,
+  with what is due at the top.
 - **Streaks forgive a missed day.**
 
 None of this uses AI, and Deltos is not a medical tool.
