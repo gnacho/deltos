@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Filling in a field from a suggestion no longer shows a red error bar (#453).
 - **Open foldables and small tablets:** the task form uses two columns instead of
   three that did not fit, and the repeat options get a full row (#451).
 - The header and the bottom bar no longer cover the expense, decision and project

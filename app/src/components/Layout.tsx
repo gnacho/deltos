@@ -419,12 +419,14 @@ export default function Layout() {
   // Atajos globales: Cmd/Ctrl+K busca, Q abre la captura rápida.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      // Al rellenar un campo con una sugerencia, el navegador envía keydown sin key.
+      const key = e.key?.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && key === 'k') {
         e.preventDefault();
         setSearchOpen((v) => !v);
         return;
       }
-      if (e.key.toLowerCase() === 'q' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (key === 'q' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const el = document.activeElement;
         const typing =
           el instanceof HTMLElement &&

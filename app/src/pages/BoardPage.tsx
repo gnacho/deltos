@@ -212,7 +212,7 @@ export default function BoardPage() {
         }
         return;
       }
-      if (e.key.startsWith('Arrow')) {
+      if (e.key?.startsWith('Arrow')) {
         e.preventDefault();
         move(
           e.key === 'ArrowLeft'
