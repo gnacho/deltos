@@ -95,6 +95,19 @@ func TestPushRoutes(t *testing.T) {
 		}
 	})
 
+	t.Run("subscribe accepts only public HTTPS endpoints", func(t *testing.T) {
+		ts, _, _, _ := bootAPIPush(t)
+		s := loginAdmin(t, ts)
+		for _, endpoint := range []string{"http://push.example.com/sub", "https://127.0.0.1:9000/x", "https://192.168.1.10/x"} {
+			body := subBody()
+			body["endpoint"] = endpoint
+			res, b := doReq(t, ts, http.MethodPost, "/api/push/subscribe", body, s.headers())
+			if res.StatusCode != 422 {
+				t.Errorf("subscribe %s = %d %s, want 422", endpoint, res.StatusCode, b)
+			}
+		}
+	})
+
 	t.Run("subscribe upserts by endpoint and unsubscribe deletes only own", func(t *testing.T) {
 		ts, prod, _, _ := bootAPIPush(t)
 		s := loginAdmin(t, ts)

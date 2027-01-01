@@ -16,7 +16,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand"
-	"net/http"
 	"strconv"
 	"time"
 
@@ -120,7 +119,7 @@ func New(publicKey, privateKey, subject string) *Service {
 		PublicKey:  publicKey,
 		PrivateKey: privateKey,
 		Subject:    subject,
-		httpClient: http.DefaultClient,
+		httpClient: newPublicClient(),
 	}
 	s.configured = publicKey != "" && privateKey != "" && subject != ""
 	if s.configured {
