@@ -76,7 +76,7 @@ func (s *Server) handlePushSubscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var issues []issue
-	if !validURL(body.Endpoint, 1000) {
+	if !validURL(body.Endpoint, 1000) || !push.ValidEndpoint(body.Endpoint) {
 		issues = append(issues, issue{Path: []string{"endpoint"}, Message: "invalid URL"})
 	}
 	if len(body.Keys.P256dh) < 1 || len(body.Keys.P256dh) > 200 {
